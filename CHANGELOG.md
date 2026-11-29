@@ -2,6 +2,8 @@
 
 ### Wallet and navigation
 
+- Home is the landing page. It shows total bitcoin, active trades, and open offers, with Receive, Send, and Swap. Wallet details stay on the wallet page.
+- Lightning is optional. Until a node can receive, the app does not offer a Lightning invoice. A local node creates its own recovery phrase, separate from the on-chain wallet. The light appearance can be chosen again.
 - Collapse the desktop sidebar to icons with the arrow next to the logo. The app remembers your preference.
 - New installations open the mainnet wallet. Create an offline RGB wallet with a 12-word recovery phrase, or restore an existing phrase. During backup verification, choose the requested word from three words in your phrase. Sending and receiving mainnet funds are planned for a future release.
 - A macOS 15 or later build provisioned for Desktop passkeys can also create a wallet using a passkey. Its 24-word backup restores the same wallet on supported Desktop platforms.
@@ -11,6 +13,8 @@
 
 ### P2P trading on test networks
 
+- A new beta install opens Mutinynet. Switching to Bitcoin mainnet asks for confirmation. Review, place, and confirm stay disabled until the wallet can cover the full reserve.
+- The market says when the relays are unreachable and when nobody is selling. Makers have their own desk and are told when an offer is taken and when that trade settles. The wallet shows the sats held with an asset.
 - The Nostr market now opens on the order book. Compare bids and asks alongside market depth, select an order to review its terms, or open Simple swap from the market header. Your own orders appear below the book.
 - Large RGB swap messages can travel across multiple encrypted Nostr messages. Both participants need an updated daemon for these swaps. Verified with a confirmed 1 USDT on-chain swap on Mutinynet.
 - Create a separate trading wallet on Mutinynet or Signet. The 12-word recovery phrase restores bitcoin. Restoring RGB assets also requires the wallet data.
