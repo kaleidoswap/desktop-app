@@ -9,8 +9,8 @@ import {
   MAINNET_MARKET_PATH,
   MAINNET_NODE_PATH,
   MAINNET_SETTINGS_PATH,
-  MAINNET_WALLET_PATH,
-  P2P_BALANCE_PATH,
+  MAINNET_HOME_PATH,
+  P2P_HOME_PATH,
   P2P_NODE_PATH,
   P2P_SETTINGS_PATH,
   P2P_TRADE_PATH,
@@ -65,7 +65,7 @@ describe('unified wallet entry', () => {
       if (cmd === 'p2p_profile_get') return null
       throw new Error(cmd)
     })
-    expect(await startupPath(false)).toBe(MAINNET_WALLET_PATH)
+    expect(await startupPath(false)).toBe(MAINNET_HOME_PATH)
     expect(vi.mocked(invoke).mock.calls.map(([cmd]) => cmd)).toEqual([
       'get_accounts',
       'p2p_networks',
@@ -81,7 +81,7 @@ describe('unified wallet entry', () => {
       if (cmd === 'p2p_profile_get') return null
       throw new Error(cmd)
     })
-    expect(await startupPath(false)).toBe(P2P_BALANCE_PATH)
+    expect(await startupPath(false)).toBe(P2P_HOME_PATH)
     expect(savedNetwork()).toBe('SignetCustom')
   })
   it('can enter mainnet when the test wallet service is unavailable', async () => {
@@ -89,11 +89,11 @@ describe('unified wallet entry', () => {
       if (cmd === 'get_accounts') return []
       throw new Error('test wallet unavailable')
     })
-    expect(await startupPath(false)).toBe(MAINNET_WALLET_PATH)
+    expect(await startupPath(false)).toBe(MAINNET_HOME_PATH)
   })
-  it('keeps the existing node chooser for an upgraded installation', async () => {
+  it('opens home for an upgraded installation that already has a node', async () => {
     vi.mocked(invoke).mockResolvedValue([{ name: 'remote test node' }])
-    expect(await startupPath(false)).toBe(WALLET_SETUP_PATH)
+    expect(await startupPath(false)).toBe(MAINNET_HOME_PATH)
     expect(vi.mocked(invoke).mock.calls).toEqual([['get_accounts']])
   })
   it('finds an older extra wallet even when it is on the second test network', async () => {
@@ -105,16 +105,16 @@ describe('unified wallet entry', () => {
         ? { version: 1 }
         : null
     })
-    expect(await startupPath(false)).toBe(P2P_BALANCE_PATH)
+    expect(await startupPath(false)).toBe(P2P_HOME_PATH)
     expect(savedNetwork()).toBe(localNetwork.key)
     expect(readSelectedWalletId('regtest')).toBe('desk')
   })
   it('resumes the last explicit profile before running native discovery', async () => {
     for (const [profile, to] of [
-      ['test', P2P_BALANCE_PATH],
-      ['node', WALLET_SETUP_PATH],
+      ['test', P2P_HOME_PATH],
+      ['node', P2P_HOME_PATH],
       ['mind', KALEIDO_MIND_PATH],
-      ['mainnet', MAINNET_WALLET_PATH],
+      ['mainnet', MAINNET_HOME_PATH],
     ] as const) {
       rememberProfile(profile)
       expect(await startupPath(false)).toBe(to)
@@ -126,7 +126,7 @@ describe('unified wallet entry', () => {
     localStorage.setItem('kaleidoswap.desktop.last-profile', 'test')
     rememberProfile('node')
     expect(lastWalletContext()).toBe('test')
-    expect(await startupPath(false)).toBe(WALLET_SETUP_PATH)
+    expect(await startupPath(false)).toBe(P2P_HOME_PATH)
     rememberProfile('mainnet')
     expect(lastWalletContext()).toBe('mainnet')
   })

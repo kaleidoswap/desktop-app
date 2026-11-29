@@ -92,9 +92,7 @@ function SwapSession({
                 variant="surface"
               >
                 <ArrowLeft aria-hidden size={16} />
-                {t('p2pMarket.market.book.title', {
-                  defaultValue: 'Order book',
-                })}
+                {t('ia.advancedBook')}
               </Button>
             )}
           </div>

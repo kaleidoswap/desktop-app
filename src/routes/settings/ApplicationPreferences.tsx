@@ -19,6 +19,7 @@ import {
   setAppMode,
   setBitcoinUnit,
   setFiatCurrency,
+  setTheme,
   type AppMode,
 } from '../../slices/settings/settings.slice'
 
@@ -28,10 +29,25 @@ export function ApplicationPreferences() {
   const { t } = useTranslation()
   const fiatDescriptionId = useId()
   const dispatch = useAppDispatch()
-  const { appMode, bitcoinUnit, fiatCurrency } = useAppSelector(
+  const { appMode, bitcoinUnit, fiatCurrency, theme } = useAppSelector(
     (state) => state.settings
   )
-  const modeLabel = (mode: AppMode) => t(`launcher.modes.${mode}.title`)
+  const modeLabel = (mode: AppMode) =>
+    t(
+      mode === 'both'
+        ? 'ia.modeWalletMind'
+        : mode === 'node'
+          ? 'ia.modeWallet'
+          : 'ia.modeMind'
+    )
+  const modeDescription = (mode: AppMode) =>
+    t(
+      mode === 'both'
+        ? 'ia.modeWalletMindDesc'
+        : mode === 'node'
+          ? 'ia.modeWalletDesc'
+          : 'ia.modeMindDesc'
+    )
 
   return (
     <div className="flex flex-col gap-3">
@@ -108,9 +124,28 @@ export function ApplicationPreferences() {
             </SelectContent>
           </Select>
         }
-        description={t('settings.capabilitiesDescription')}
+        description={modeDescription(appMode)}
         icon={<SlidersHorizontal aria-hidden size={20} />}
-        title={t('settings.capabilities')}
+        title={t('ia.whatToShow')}
+      />
+      <SettingsSelectorRow
+        className="flex-col sm:flex-row sm:items-center"
+        control={
+          <Select
+            onValueChange={(value) => dispatch(setTheme(value))}
+            value={theme}
+          >
+            <SelectTrigger aria-label={t('ia.theme')} compact>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end">
+              <SelectItem value="dark">{t('settings.themeDark')}</SelectItem>
+              <SelectItem value="light">{t('settings.themeLight')}</SelectItem>
+            </SelectContent>
+          </Select>
+        }
+        icon={<SlidersHorizontal aria-hidden size={20} />}
+        title={t('ia.theme')}
       />
     </div>
   )

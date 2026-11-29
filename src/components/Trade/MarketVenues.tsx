@@ -7,6 +7,7 @@ import {
   P2P_TRADE_PATH,
   TRADE_MARKET_MAKER_PATH,
 } from '../../app/router/paths'
+import { lightningConnected } from '../../app/ia/routing'
 import { useAppSelector } from '../../app/store/hooks'
 import {
   nodeWalletNetworkKey,
@@ -23,6 +24,11 @@ export function MarketVenues({
 }) {
   const { t } = useTranslation()
   const account = useAppSelector((state) => state.nodeSettings.data)
+  const reachability = useAppSelector((state) => state.node.reachability)
+  const nodeLive = lightningConnected({
+    accountName: account.name,
+    reachability,
+  })
   const networks = useDesktopTestNetworks(context === 'node' ? undefined : [])
   const mainnet =
     context === 'mainnet' ||
@@ -51,7 +57,7 @@ export function MarketVenues({
           ? TRADE_MARKET_MAKER_PATH
           : walletMarket + '?venue=lightning',
     },
-  ]
+  ].filter((venue) => venue.icon !== 'bolt' || nodeLive || context === 'node')
   return (
     <div className="shrink-0 border-b border-divider/20 bg-surface-elevated px-3 py-2 sm:px-5">
       <nav

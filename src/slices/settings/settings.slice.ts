@@ -43,7 +43,12 @@ const getInitialFiatCurrency = (): FiatCurrency => {
 }
 
 const getInitialTheme = (): Theme => {
-  // Light mode temporarily disabled until styling is fixed
+  try {
+    const stored = localStorage.getItem('kaleidoswap_theme')
+    if (stored === 'light' || stored === 'dark') return stored
+  } catch {
+    /* Storage can be unavailable in a private window. */
+  }
   return 'dark'
 }
 

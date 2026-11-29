@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { Provider } from 'react-redux'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { expect, it, vi } from 'vitest'
 
 import { i18n } from '../../../i18n'
@@ -44,11 +44,13 @@ vi.mock('../../trade/nostr-p2p/session', () => ({
 it('opens direct links to the node chooser without starting a trading wallet session', async () => {
   await i18n.changeLanguage('en')
   render(
-    <MemoryRouter initialEntries={['/P2P/NODE/']}>
-      <Component />
-    </MemoryRouter>
+    <Provider store={store}>
+      <MemoryRouter initialEntries={['/P2P/NODE/']}>
+        <Component />
+      </MemoryRouter>
+    </Provider>
   )
-  expect(screen.getByRole('heading', { name: 'Lightning node' })).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Lightning' })).toBeVisible()
   expect(P2pSessionProvider).not.toHaveBeenCalled()
 })
 
@@ -128,7 +130,7 @@ it.each([true, false])(
           'aria-current',
           'page'
         )
-        fireEvent.click(nav.getByRole('link', { name: 'Lightning node' }))
+        fireEvent.click(nav.getByRole('link', { name: 'Lightning' }))
         expect(screen.getByText('Node balances')).toBeVisible()
       } else expect(sources).toBeNull()
     } finally {

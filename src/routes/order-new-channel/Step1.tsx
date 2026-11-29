@@ -17,6 +17,8 @@ import {
   getModalPortalTarget,
   getModalPositionClass,
 } from '../../helpers/modalPortal'
+import { lspIsUnavailable } from '../../app/ia/lsp'
+import { LspUnavailable } from '../../components/Lightning/LspUnavailable'
 import { toast } from 'react-toastify'
 
 import { RootState } from '../../app/store'
@@ -123,12 +125,16 @@ export const Step1: React.FC<Props> = ({ onNext }) => {
         } else {
           throw new Error(t('orderChannel.step1.lspUrlMissing'))
         }
-      } catch (error: any) {
-        const msg =
-          error instanceof Error
-            ? error.message
-            : t('orderChannel.step1.kaleidoLspFailed')
-        setKaleidoError(msg)
+      } catch (error: unknown) {
+        if (lspIsUnavailable(error)) {
+          setKaleidoError('unavailable')
+        } else {
+          setKaleidoError(
+            error instanceof Error
+              ? error.message
+              : t('orderChannel.step1.kaleidoLspFailed')
+          )
+        }
       } finally {
         setIsLoadingKaleido(false)
       }
@@ -372,6 +378,11 @@ export const Step1: React.FC<Props> = ({ onNext }) => {
               <div className="flex-1 flex items-center justify-center h-40">
                 <Spinner color="#15E99A" overlay={false} size={32} />
               </div>
+            ) : kaleidoError === 'unavailable' ? (
+              <LspUnavailable
+                onRetry={() => setRetryAttempt((attempt) => attempt + 1)}
+                status={502}
+              />
             ) : kaleidoError ? (
               <div className="flex-1 flex flex-col gap-4">
                 <p className="text-sm text-red-400" role="alert">

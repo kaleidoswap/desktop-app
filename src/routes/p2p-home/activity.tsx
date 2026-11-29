@@ -17,12 +17,12 @@ export const Component = () => {
     },
     {
       Panel: DepositsHistory,
-      label: t('p2pMarket.tabDeposits', { defaultValue: 'Deposits' }),
+      label: t('p2pMarket.tabDeposits', { defaultValue: 'Receive' }),
       value: 'deposits',
     },
     {
       Panel: WithdrawalsHistory,
-      label: t('p2pMarket.tabWithdrawals', { defaultValue: 'Withdrawals' }),
+      label: t('p2pMarket.tabWithdrawals', { defaultValue: 'Send' }),
       value: 'withdrawals',
     },
     {

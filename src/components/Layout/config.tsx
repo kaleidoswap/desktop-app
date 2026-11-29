@@ -53,7 +53,7 @@ export const getMindLinks = (t: TFunction): SectionLink[] => [
     to: KALEIDO_MIND_PATH,
   },
   {
-    icon: <Icon name="psychology" size="sm" />,
+    icon: <Icon name="smart_toy" size="sm" />,
     label: t('navigation.brain'),
     otherPaths: [
       KALEIDO_MIND_MODELS_PATH,

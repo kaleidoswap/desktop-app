@@ -6,9 +6,8 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { toast } from 'react-toastify'
-
 import { useTranslation } from 'react-i18next'
+import { toast } from 'react-toastify'
 
 import { availableSats, type Balance, type Info } from '../api'
 import { fmtSats, fmtUnits, short } from '../format'
@@ -263,7 +262,7 @@ export function WalletCard({
             type="button"
           >
             <ArrowDownToLine aria-hidden size={14} />
-            {tr('wallet.deposit', 'Deposit')}
+            {t('ia.receive')}
           </button>
           <button
             className="flex items-center justify-center gap-2 rounded-xl bg-surface-raised px-3 py-2 text-caption font-medium text-content-primary transition-colors hover:bg-surface-high disabled:opacity-40"
@@ -272,7 +271,7 @@ export function WalletCard({
             type="button"
           >
             <ArrowUpFromLine aria-hidden size={14} />
-            {tr('wallet.withdraw', 'Withdraw')}
+            {t('ia.send')}
           </button>
         </div>
       )}

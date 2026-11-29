@@ -5,12 +5,18 @@ import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import {
   desktopPathname,
   MAINNET_ACTIVITY_PATH,
+  MAINNET_HOME_PATH,
+  MAINNET_MAKER_PATH,
   MAINNET_MARKET_PATH,
   MAINNET_NODE_PATH,
   MAINNET_SETTINGS_PATH,
+  MAINNET_SWAP_PATH,
   P2P_ACTIVITY_PATH,
+  P2P_HOME_PATH,
+  P2P_MAKER_PATH,
   P2P_NODE_PATH,
   P2P_SETTINGS_PATH,
+  P2P_SWAP_PATH,
   P2P_TRADE_PATH,
   TRADE_MARKET_MAKER_PATH,
 } from '../../app/router/paths'
@@ -34,22 +40,31 @@ import { WalletNodeSources } from './WalletNodeSources'
 import { MarketVenues } from '../../components/Trade/MarketVenues'
 import { rememberProfile } from './navigation'
 import { P2pGuide } from './P2pGuide'
+import { EnableLightningCard } from '../../components/Lightning/EnableLightningCard'
 
 const sections: Record<string, DesktopSection> = {
   [MAINNET_ACTIVITY_PATH]: 'activity',
+  [MAINNET_HOME_PATH]: 'home',
+  [MAINNET_MAKER_PATH]: 'maker',
   [MAINNET_MARKET_PATH]: 'market',
   [MAINNET_NODE_PATH]: 'node',
   [MAINNET_SETTINGS_PATH]: 'settings',
+  [MAINNET_SWAP_PATH]: 'market',
   [P2P_ACTIVITY_PATH]: 'activity',
+  [P2P_HOME_PATH]: 'home',
+  [P2P_MAKER_PATH]: 'maker',
   [P2P_NODE_PATH]: 'node',
   [P2P_SETTINGS_PATH]: 'settings',
+  [P2P_SWAP_PATH]: 'market',
   [P2P_TRADE_PATH]: 'market',
 }
 const labels = {
   activity: 'unified.activity',
-  market: 'unified.markets',
+  home: 'ia.home',
+  maker: 'ia.maker',
+  market: 'ia.swap',
   mind: 'navigation.kaleidoMind',
-  node: 'unified.node',
+  node: 'ia.lightning',
   settings: 'navigation.settings',
   wallet: 'p2pShell.wallet',
 }
@@ -92,6 +107,7 @@ function Shell({ mainnet = false }: { mainnet?: boolean }) {
   const { t } = useTranslation()
   const session = useOptionalP2pSession()
   const lightning = useLightningVenue()
+  const accountName = useAppSelector((state) => state.nodeSettings.data.name)
   const pathname = desktopPathname(useLocation().pathname)
   useEffect(() => {
     rememberProfile(mainnet ? 'mainnet' : 'test')
@@ -121,7 +137,9 @@ function Shell({ mainnet = false }: { mainnet?: boolean }) {
               source={mainnet ? 'mainnet' : 'trading'}
             />
           )}
-          {lightning ? (
+          {lightning && !accountName ? (
+            <EnableLightningCard />
+          ) : lightning ? (
             <MarketMakerEntry mainnet={mainnet} />
           ) : session && section !== 'settings' ? (
             <P2pGate key={session.account} session={session}>

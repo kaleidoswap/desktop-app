@@ -14,10 +14,16 @@ import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import {
+  homePath,
+  lightningConnected,
+  makerPath,
+  marketsSubtitleKey,
+  swapEntryPath,
+} from '../../app/ia/routing'
+import {
   CHANNELS_PATH,
   KALEIDO_MIND_PATH,
   MAINNET_ACTIVITY_PATH,
-  MAINNET_MARKET_PATH,
   MAINNET_NODE_PATH,
   MAINNET_SETTINGS_PATH,
   MAINNET_WALLET_PATH,
@@ -25,9 +31,7 @@ import {
   P2P_BALANCE_PATH,
   P2P_NODE_PATH,
   P2P_SETTINGS_PATH,
-  P2P_TRADE_PATH,
   SETTINGS_PATH,
-  TRADE_MARKET_MAKER_PATH,
   WALLET_DASHBOARD_PATH,
   WALLET_HISTORY_DEPOSITS_PATH,
   WALLET_SETUP_PATH,
@@ -46,7 +50,14 @@ import { SupportModal } from '../SupportModal'
 import { LanguagePicker } from './LanguagePicker'
 
 export type DesktopSection =
-  'wallet' | 'market' | 'activity' | 'node' | 'settings' | 'mind'
+  | 'home'
+  | 'wallet'
+  | 'market'
+  | 'maker'
+  | 'activity'
+  | 'node'
+  | 'settings'
+  | 'mind'
 type Context = 'mainnet' | 'test' | 'node'
 
 interface Props {
@@ -106,9 +117,8 @@ export function DesktopFrame({
   const menuButton = useRef<HTMLButtonElement>(null)
   const mobileOpen = !navigationLocked && openAt === location.key
   const account = useAppSelector((state) => state.nodeSettings.data)
-  const reachable = useAppSelector(
-    (state) => state.node.reachability === 'reachable'
-  )
+  const reachability = useAppSelector((state) => state.node.reachability)
+  const reachable = reachability === 'reachable'
   const { data: savedAccounts = [] } = useSavedNodeAccountsQuery()
   const hasNode =
     context === 'node' && section !== 'mind' && Boolean(account.name)
@@ -125,11 +135,22 @@ export function DesktopFrame({
     : mainnet
       ? MAINNET_WALLET_PATH
       : P2P_BALANCE_PATH
+  const nodeLive = lightningConnected({
+    accountName: account.name,
+    reachability,
+  })
+  const homeTo = homePath(mainnet)
   const HeaderTitle =
     section === 'activity' || (section === 'wallet' && context !== 'node')
       ? 'h1'
       : 'strong'
   const primary: Entry[] = [
+    {
+      icon: 'grid_view',
+      label: t('ia.home'),
+      section: 'home',
+      to: homeTo,
+    },
     {
       icon: 'account_balance_wallet',
       label: t('p2pShell.wallet'),
@@ -138,13 +159,15 @@ export function DesktopFrame({
     },
     {
       icon: 'swap_horiz',
-      label: t('unified.markets'),
+      label: t('ia.swap'),
       section: 'market',
-      to: hasNode
-        ? TRADE_MARKET_MAKER_PATH
-        : mainnet
-          ? MAINNET_MARKET_PATH
-          : P2P_TRADE_PATH,
+      to: swapEntryPath(mainnet),
+    },
+    {
+      icon: 'payments',
+      label: t('ia.maker'),
+      section: 'maker',
+      to: makerPath(mainnet),
     },
     {
       icon: 'history',
@@ -160,7 +183,7 @@ export function DesktopFrame({
 
   const node: Entry = {
     icon: 'bolt',
-    label: t('unified.node'),
+    label: t('ia.lightning'),
     section: 'node',
     to: hasNode ? CHANNELS_PATH : mainnet ? MAINNET_NODE_PATH : P2P_NODE_PATH,
   }
@@ -200,7 +223,7 @@ export function DesktopFrame({
           <span className="flex flex-col items-start gap-0.5">
             {entry.label}
             <span className="text-xs font-normal text-content-secondary">
-              Nostr · Lightning
+              {t(marketsSubtitleKey(nodeLive))}
             </span>
           </span>
         ) : (
@@ -213,7 +236,9 @@ export function DesktopFrame({
         onClick={() => {
           if (entry.section === 'mind') rememberWalletContext(walletContext)
           follow(
-            ['wallet', 'market', 'activity', 'mind'].includes(entry.section)
+            ['home', 'wallet', 'market', 'maker', 'activity', 'mind'].includes(
+              entry.section
+            )
           )
         }}
         to={entry.to}
@@ -226,7 +251,7 @@ export function DesktopFrame({
       aria-label={t('p2pShell.home')}
       className="rounded-md text-foreground focus-visible:outline-ring"
       onClick={() => follow(true)}
-      to={walletPath}
+      to={homeTo}
     >
       <KaleidoswapLogo className="h-7 w-auto" title="" />
     </Link>
@@ -318,7 +343,7 @@ export function DesktopFrame({
               )}
             </div>
             {renderEntry({
-              icon: 'psychology',
+              icon: 'smart_toy',
               label: t('navigation.kaleidoMind'),
               section: 'mind',
               to: KALEIDO_MIND_PATH,

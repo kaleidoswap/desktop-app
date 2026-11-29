@@ -8,6 +8,14 @@ vi.mock('../../utils/logger', () => ({ logger: { error: vi.fn() } }))
 const mockedInvoke = vi.mocked(invoke)
 beforeEach(() => vi.resetAllMocks())
 
+it('prefers the native binary when Docker is also available', async () => {
+  mockedInvoke.mockResolvedValue({ docker: true, native: true })
+  const { result } = renderHook(useLocalNodeCapabilities)
+  await waitFor(() => expect(result.current.capabilitiesLoaded).toBe(true))
+  expect(result.current.localNodeMode).toBe('native')
+  expect(result.current.isDockerAvailable).toBe(true)
+})
+
 it('detects Docker started after setup and clears a disconnected backend', async () => {
   mockedInvoke.mockResolvedValueOnce({ docker: false, native: false })
   const { result } = renderHook(useLocalNodeCapabilities)

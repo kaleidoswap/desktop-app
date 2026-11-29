@@ -6,19 +6,19 @@ import {
   CardHeader,
   PageHeader,
 } from 'kaleido-ui'
-import { Cloud, Server } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   desktopPathname,
   MAINNET_NODE_PATH,
   P2P_NODE_PATH,
   P2P_TRADE_PATH,
   CHANNELS_PATH,
-  WALLET_REMOTE_PATH,
+  ORDER_CHANNEL_PATH,
   WALLET_SETUP_PATH,
 } from '../../app/router/paths'
 import { useAppDispatch, useAppSelector } from '../../app/store/hooks'
+import { EnableLightningCard } from '../../components/Lightning/EnableLightningCard'
 import { getNetworkDisplayName } from '../../constants'
 import { setAppMode } from '../../slices/settings/settings.slice'
 import { useSavedNodeAccountsQuery } from '../../slices/nodeAccounts'
@@ -65,6 +65,7 @@ export function TestNetworkGate() {
 
 export function Component() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const dispatch = useAppDispatch()
   const account = useAppSelector((s) => s.nodeSettings.data)
   const reachable = useAppSelector((s) => s.node.reachability === 'reachable')
@@ -81,86 +82,79 @@ export function Component() {
     <section className="mx-auto flex w-full max-w-5xl flex-col items-start gap-5">
       <PageHeader
         className="sr-only"
-        title={t('unified.node', { defaultValue: 'Lightning node' })}
+        title={t('ia.lightning', { defaultValue: 'Lightning' })}
         variant="page"
       />
-      {connected && (
-        <Button
-          asChild
-          className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-left [overflow-wrap:anywhere]"
-        >
-          <Link onClick={activateNode} to={CHANNELS_PATH}>
-            {t('unified.openNode', {
-              defaultValue: 'Open {{name}} · {{network}}',
-              name: account.name,
-              network: getNetworkDisplayName(account.network),
-            })}
-          </Link>
-        </Button>
-      )}
-      {savedAccounts.length > 0 && (
-        <Card className="w-full" role="region">
-          <CardHeader>
-            <h2 className="text-subhead font-bold">
-              {t('unified.manageNodes', { defaultValue: 'Saved nodes' })}
-            </h2>
-          </CardHeader>
-          <CardFooter className="flex-wrap gap-2">
-            {savedAccounts.map(({ name }) => {
-              const isConnected = reachable && name === account.name
-              return (
-                <Button asChild key={name} size="sm" variant="surface">
-                  <Link
-                    onClick={activateNode}
-                    state={{ selectNodeAccount: name, walletContext: 'test' }}
-                    to={isConnected ? CHANNELS_PATH : WALLET_SETUP_PATH}
-                  >
-                    <span
-                      className={`size-2 rounded-full ${isConnected ? 'bg-status-success' : 'border border-content-tertiary'}`}
-                    />
-                    {name}
-                  </Link>
-                </Button>
-              )
-            })}
-          </CardFooter>
-        </Card>
-      )}
-      <Card aria-labelledby="node-setup-title" className="w-full" role="region">
-        <CardHeader>
-          <h2 className="text-subhead font-bold" id="node-setup-title">
-            {t('launcher.setUpNode')}
-          </h2>
-          <CardDescription>{t('unified.nodeTestOnly')}</CardDescription>
-        </CardHeader>
-        <CardFooter className="flex-wrap gap-3">
-          <Button asChild variant="surface">
-            <Link
-              onClick={activateNode}
-              state={{ from: P2P_NODE_PATH }}
-              to={`${WALLET_SETUP_PATH}?node=local`}
-            >
-              <Server aria-hidden size={18} />
-              {t('launcher.cards.local', { defaultValue: 'Run a node here' })}
+      {connected ? (
+        <>
+          <Button
+            asChild
+            className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-left [overflow-wrap:anywhere]"
+          >
+            <Link onClick={activateNode} to={CHANNELS_PATH}>
+              {t('unified.openNode', {
+                defaultValue: 'Open {{name}} · {{network}}',
+                name: account.name,
+                network: getNetworkDisplayName(account.network),
+              })}
             </Link>
           </Button>
-          <Button asChild variant="surface">
-            <Link
-              onClick={activateNode}
-              state={{ from: P2P_NODE_PATH }}
-              to={WALLET_REMOTE_PATH}
-            >
-              <Cloud aria-hidden size={18} />
-              {t('launcher.cards.remote', { defaultValue: 'Connect a node' })}
-            </Link>
+          <Card className="w-full">
+            <CardHeader>
+              <h2 className="text-subhead font-bold">
+                {t('ia.buyChannelTitle')}
+              </h2>
+              <CardDescription>{t('ia.buyChannelBody')}</CardDescription>
+            </CardHeader>
+            <CardFooter className="flex-wrap gap-2">
+              <Button asChild>
+                <Link to={ORDER_CHANNEL_PATH}>{t('ia.buyChannelAction')}</Link>
+              </Button>
+            </CardFooter>
+          </Card>
+        </>
+      ) : (
+        <EnableLightningCard />
+      )}
+      <Card className="w-full" id="lightning-accounts">
+        <CardHeader>
+          <h2 className="text-subhead font-bold">{t('ia.manageLightning')}</h2>
+        </CardHeader>
+        <CardFooter className="flex-wrap gap-2">
+          {savedAccounts.map(({ name }) => {
+            const isConnected = reachable && name === account.name
+            return (
+              <Button
+                key={name}
+                onClick={() => {
+                  activateNode()
+                  navigate(isConnected ? CHANNELS_PATH : WALLET_SETUP_PATH, {
+                    state: { selectNodeAccount: name, walletContext: 'test' },
+                  })
+                }}
+                size="sm"
+                type="button"
+                variant="surface"
+              >
+                <span
+                  className={`size-2 rounded-full ${isConnected ? 'bg-status-success' : 'border border-content-tertiary'}`}
+                />
+                {name}
+              </Button>
+            )
+          })}
+          <Button
+            onClick={() =>
+              navigate(WALLET_SETUP_PATH, { state: { walletContext: 'test' } })
+            }
+            size="sm"
+            type="button"
+            variant="quiet"
+          >
+            {t('ia.manageLightning')}
           </Button>
         </CardFooter>
       </Card>
-      <Button asChild className="px-0" size="sm" variant="link">
-        <Link state={{ walletContext: 'test' }} to={WALLET_SETUP_PATH}>
-          {t('unified.manageNodes')}
-        </Link>
-      </Button>
     </section>
   )
 }

@@ -172,7 +172,7 @@ describe('network selection on a Lightning node', () => {
     )
     await chooseNetwork('Mutinynet · test')
     expect(
-      screen.getByRole('heading', { name: 'Lightning node' })
+      screen.getByRole('heading', { name: 'Lightning' })
     ).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Open Alice/ })).toBeNull()
     await chooseNetwork('Signet · test')
@@ -319,7 +319,7 @@ describe('network selection on a Lightning node', () => {
     )
     await chooseNetwork('Signet · test')
     expect(
-      screen.getByRole('heading', { name: 'Lightning node' })
+      screen.getByRole('heading', { name: 'Lightning' })
     ).toBeInTheDocument()
     expect(savedNetwork()).toBe('Signet')
   })

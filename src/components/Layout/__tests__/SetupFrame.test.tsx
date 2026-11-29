@@ -44,9 +44,10 @@ function renderWizard(path: string) {
 it('keeps the recovery step open across Back until it completes', async () => {
   const router = renderWizard('/init')
   const nav = screen.getByRole('navigation', { name: 'Main' })
-  expect(
-    within(nav).getByRole('link', { name: 'Lightning node' })
-  ).toHaveAttribute('aria-current', 'page')
+  expect(within(nav).getByRole('link', { name: 'Lightning' })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
   await act(() => router.navigate(-1))
   expect(router.state.location.pathname).toBe('/init')
   await userEvent.click(

@@ -19,9 +19,9 @@ import {
   TRADE_MARKET_MAKER_PATH,
   TRADE_MANUAL_PATH,
   P2P_WALLET_PATH,
-  P2P_BALANCE_PATH,
+  P2P_HOME_PATH,
   MAINNET_PATH,
-  MAINNET_WALLET_PATH,
+  MAINNET_HOME_PATH,
   TRADE_NOSTR_P2P_PATH,
   TRADE_DCA_PATH,
   TRADE_LIMIT_PATH,
@@ -57,7 +57,19 @@ export const router = createBrowserRouter([
   },
   {
     children: [
-      { element: <WalletRedirect to={MAINNET_WALLET_PATH} />, index: true },
+      { element: <WalletRedirect to={MAINNET_HOME_PATH} />, index: true },
+      {
+        lazy: () => import('../../routes/home'),
+        path: 'home',
+      },
+      {
+        lazy: () => import('../../routes/swap-entry'),
+        path: 'swap',
+      },
+      {
+        lazy: () => import('../../routes/maker-desk'),
+        path: 'maker',
+      },
       {
         lazy: async () => ({
           Component: (await import('../../routes/mainnet-wallet')).Component,
@@ -96,7 +108,10 @@ export const router = createBrowserRouter([
   },
   {
     children: [
-      { element: <WalletRedirect to={P2P_BALANCE_PATH} />, index: true },
+      { element: <WalletRedirect to={P2P_HOME_PATH} />, index: true },
+      { lazy: () => import('../../routes/home'), path: 'home' },
+      { lazy: () => import('../../routes/swap-entry'), path: 'swap' },
+      { lazy: () => import('../../routes/maker-desk'), path: 'maker' },
       {
         children: [
           { lazy: () => import('../../routes/p2p-home/trade'), path: 'trade' },

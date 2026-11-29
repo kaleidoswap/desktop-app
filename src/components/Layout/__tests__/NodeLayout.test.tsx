@@ -73,19 +73,19 @@ it.each([
     selector: 'nav',
   })
   expect(primary.querySelector('a[aria-current="page"]')).toHaveTextContent(
-    'Lightning node'
+    'Lightning'
   )
   const sidebar = within(primary)
   expect(sidebar.getByRole('link', { name: 'Wallet' })).toHaveAttribute(
     'href',
     '/wallet-dashboard'
   )
-  expect(sidebar.getByRole('link', { name: 'Lightning node' })).toHaveAttribute(
+  expect(sidebar.getByRole('link', { name: 'Lightning' })).toHaveAttribute(
     'href',
     '/channels'
   )
   expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull()
-  const secondary = screen.getByLabelText('Lightning node', { selector: 'nav' })
+  const secondary = screen.getByLabelText('Lightning', { selector: 'nav' })
   const activeLinks = secondary.querySelectorAll('a[aria-current="page"]')
   expect(activeLinks).toHaveLength(1)
   expect(activeLinks[0]).toHaveTextContent(label)
@@ -119,7 +119,7 @@ it('opens a legacy Nostr market link in Markets while preserving its wallet back
   const primary = within(
     screen.getByRole('navigation', { name: i18n.t('p2pShell.menu') })
   )
-  expect(primary.getByRole('link', { name: /Markets/ })).toHaveAttribute(
+  expect(primary.getByRole('link', { name: /Swap/ })).toHaveAttribute(
     'aria-current',
     'page'
   )
@@ -141,13 +141,11 @@ it('groups Lightning orders with the market maker', () => {
   const primary = within(
     screen.getByRole('navigation', { name: i18n.t('p2pShell.menu') })
   )
-  expect(primary.getByRole('link', { name: /Markets/ })).toHaveAttribute(
+  expect(primary.getByRole('link', { name: /Swap/ })).toHaveAttribute(
     'aria-current',
     'page'
   )
-  expect(
-    screen.queryByRole('navigation', { name: 'Lightning node' })
-  ).toBeNull()
+  expect(screen.queryByRole('navigation', { name: 'Lightning' })).toBeNull()
   expect(
     screen.getByRole('link', { name: i18n.t('navigation.limitOrders') })
   ).toHaveAttribute('aria-current', 'page')
@@ -243,7 +241,5 @@ it('opens support inside the node content and keeps the workspace menu available
     'aria-current',
     'page'
   )
-  expect(
-    screen.queryByRole('navigation', { name: 'Lightning node' })
-  ).toBeNull()
+  expect(screen.queryByRole('navigation', { name: 'Lightning' })).toBeNull()
 })

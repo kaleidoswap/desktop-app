@@ -3,14 +3,20 @@ import {
   desktopPathname,
   KALEIDO_MIND_PATH,
   MAINNET_ACTIVITY_PATH,
+  MAINNET_HOME_PATH,
+  MAINNET_MAKER_PATH,
   MAINNET_MARKET_PATH,
   MAINNET_NODE_PATH,
   MAINNET_SETTINGS_PATH,
+  MAINNET_SWAP_PATH,
   MAINNET_WALLET_PATH,
   P2P_ACTIVITY_PATH,
   P2P_BALANCE_PATH,
+  P2P_HOME_PATH,
+  P2P_MAKER_PATH,
   P2P_NODE_PATH,
   P2P_SETTINGS_PATH,
+  P2P_SWAP_PATH,
   P2P_TRADE_PATH,
   WALLET_SETUP_PATH,
 } from '../../app/router/paths'
@@ -25,19 +31,24 @@ import {
 } from '../trade/nostr-p2p/wallets'
 
 const sections = [
+  [MAINNET_HOME_PATH, P2P_HOME_PATH],
   [MAINNET_MARKET_PATH, P2P_TRADE_PATH],
+  [MAINNET_SWAP_PATH, P2P_SWAP_PATH],
+  [MAINNET_MAKER_PATH, P2P_MAKER_PATH],
   [MAINNET_ACTIVITY_PATH, P2P_ACTIVITY_PATH],
   [MAINNET_NODE_PATH, P2P_NODE_PATH],
   [MAINNET_WALLET_PATH, P2P_BALANCE_PATH],
   [MAINNET_SETTINGS_PATH, P2P_SETTINGS_PATH],
 ] as const
 
+const walletPair = [MAINNET_WALLET_PATH, P2P_BALANCE_PATH] as const
+
 export function switchNetworkPath(path: string, mainnet: boolean): string {
   const pathname = desktopPathname(path)
   const pair = sections.find(
     ([main, test]) => pathname === main || pathname === test
   )
-  return (pair ?? sections[3])[mainnet ? 0 : 1]
+  return (pair ?? walletPair)[mainnet ? 0 : 1]
 }
 
 type Profile = 'mainnet' | 'test' | 'node' | 'mind'
@@ -97,23 +108,24 @@ async function findTradingWallet() {
 export async function startupPath(mindOnly: boolean): Promise<string> {
   try {
     const last = localStorage.getItem(entryKey)
-    if (last === 'mainnet') return MAINNET_WALLET_PATH
-    if (last === 'test') return P2P_BALANCE_PATH
+    if (last === 'mainnet') return MAINNET_HOME_PATH
+    if (last === 'test') return P2P_HOME_PATH
     if (last === 'mind') return KALEIDO_MIND_PATH
     if (last === 'node') {
       // Older Mind-only sessions were tagged as node sessions even after disconnecting.
       if (mindOnly && !(await invoke('get_current_account')))
         return KALEIDO_MIND_PATH
-      return WALLET_SETUP_PATH
+      if (mindOnly) return WALLET_SETUP_PATH
+      return lastWalletContext() === 'test' ? P2P_HOME_PATH : MAINNET_HOME_PATH
     }
   } catch {
     // Continue with native account discovery.
   }
   if (mindOnly) return KALEIDO_MIND_PATH
-  if (!('__TAURI_INTERNALS__' in window)) return MAINNET_WALLET_PATH
+  if (!('__TAURI_INTERNALS__' in window)) return MAINNET_HOME_PATH
   try {
     const accounts = await invoke<unknown[]>('get_accounts')
-    if (accounts.length) return WALLET_SETUP_PATH
+    if (accounts.length) return MAINNET_HOME_PATH
   } catch {
     // Keep the account picker accessible when the native node database is unavailable.
     return WALLET_SETUP_PATH
@@ -128,7 +140,8 @@ export async function startupPath(mindOnly: boolean): Promise<string> {
         if (networks.some((network) => network.key === 'SignetCustom')) {
           saveNetwork('SignetCustom')
           rememberProfile('test')
-          return P2P_BALANCE_PATH
+          // Home is the landing page; Mutinynet is the network a fresh beta opens.
+          return P2P_HOME_PATH
         }
       } catch {
         // A beta build without the test daemon still opens mainnet.
@@ -142,7 +155,7 @@ export async function startupPath(mindOnly: boolean): Promise<string> {
         // No test networks to offer.
       }
     }
-    return MAINNET_WALLET_PATH
+    return MAINNET_HOME_PATH
   }
   saveNetwork(existing.network.key)
   try {
@@ -150,5 +163,5 @@ export async function startupPath(mindOnly: boolean): Promise<string> {
   } catch {
     // A restricted storage environment can still open the test wallet.
   }
-  return P2P_BALANCE_PATH
+  return P2P_HOME_PATH
 }

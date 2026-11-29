@@ -507,6 +507,12 @@ export const Step2 = ({
 
   return (
     <form className="max-w-3xl mx-auto" onSubmit={handleSubmit(onSubmit)}>
+      <p className="mb-4 rounded-lg border border-divider/40 bg-surface-overlay px-4 py-3 text-sm text-content-secondary">
+        {t('ia.channelMinimum', {
+          amount: formatNumber(MIN_CHANNEL_CAPACITY),
+          have: formatNumber(maxCapacity),
+        })}
+      </p>
       <div className="bg-surface-overlay/50 backdrop-blur-sm rounded-xl border border-border-default/50 p-8">
         {/* PubKey display section */}
         <div className="mb-12">

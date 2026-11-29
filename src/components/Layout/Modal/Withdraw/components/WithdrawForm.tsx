@@ -9,6 +9,10 @@ import React, { useState, useEffect } from 'react'
 import { Controller } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
+import { sendPlaceholderKey } from '../../../../../app/ia/routing'
+import { lightningConnected } from '../../../../../app/ia/routing'
+import { useAppSelector } from '../../../../../app/store/hooks'
+
 import { BTC_ASSET_ID } from '../../../../../constants'
 import {
   getAssetPrecision,
@@ -257,6 +261,13 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
   onSubmit,
 }) => {
   const { t } = useTranslation()
+  const nodeName = useAppSelector((state) => state.nodeSettings.data.name)
+  const reachability = useAppSelector((state) => state.node.reachability)
+  const sendPlaceholder = t(
+    sendPlaceholderKey(
+      lightningConnected({ accountName: nodeName, reachability })
+    )
+  )
   const {
     control,
     formState: { errors },
@@ -367,7 +378,7 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
                     clearValidationError()
                   }
                 }}
-                placeholder={t('withdrawModal.form.addressPlaceholder')}
+                placeholder={sendPlaceholder}
                 type="text"
               />
             )}

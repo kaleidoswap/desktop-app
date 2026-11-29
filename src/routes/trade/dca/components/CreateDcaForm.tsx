@@ -131,9 +131,7 @@ export function CreateDcaForm({ currentBtcPrice, onCreated }: Props) {
     onCreated?.()
   }
 
-  const noUsdtChannel = hasReadyUsdtChannel === false
-
-  if (noUsdtChannel) {
+  if (hasReadyUsdtChannel !== true) {
     return (
       <div className="flex flex-col items-center gap-6 py-4 text-center">
         <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
@@ -144,10 +142,9 @@ export function CreateDcaForm({ currentBtcPrice, onCreated }: Props) {
             {t('dca.noChannel.title', 'No USDT Lightning channel')}
           </h4>
           <p className="text-sm text-content-secondary leading-relaxed max-w-xs">
-            {t(
-              'dca.noChannel.description',
-              'You need a USDT Lightning channel to run DCA orders. Buy one to get started.'
-            )}
+            {hasReadyUsdtChannel === undefined
+              ? t('common.loading')
+              : t('ia.dcaNeedChannel')}
           </p>
         </div>
         <button
