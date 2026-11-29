@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 interface Props {
   phrase: string
-  wordCount?: 'three' | 'all'
+  wordCount?: 'three' | 'four' | 'all'
   onBack: () => void
   /** Resolve false if the caller displayed an error and wants to allow retry. */
   onVerified: () => boolean | void | Promise<boolean | void>
@@ -35,16 +35,19 @@ function createQuestions(phrase: string, wordCount: Props['wordCount']) {
   if (distinctWords.length < 3) return []
 
   const positions = words.map((_, position) => position)
+  const asked =
+    wordCount === 'all' ? positions.length : wordCount === 'three' ? 3 : 4
+  const optionCount = wordCount === 'three' ? 3 : 4
   const selected =
     wordCount === 'all'
       ? positions
       : shuffle(positions)
-          .slice(0, 3)
+          .slice(0, Math.min(asked, distinctWords.length))
           .sort((a, b) => a - b)
   return selected.map((position) => {
     const answer = words[position]
     const otherWords = shuffle(distinctWords.filter((word) => word !== answer))
-    const choices = shuffle([answer, ...otherWords.slice(0, 2)])
+    const choices = shuffle([answer, ...otherWords.slice(0, optionCount - 1)])
     return { answer, choices, position }
   })
 }
@@ -102,7 +105,7 @@ function WordChoices({
           <legend className="mb-2 text-body font-semibold text-content-primary">
             {t('mnemonicCheck.word', { number: position + 1 })}
           </legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex min-h-11 flex-wrap gap-2">
             {choices.map((word) => (
               <label className="relative" key={word}>
                 <input
@@ -118,7 +121,7 @@ function WordChoices({
                 <span
                   className={cn(
                     buttonVariants({ size: 'sm', variant: 'surface' }),
-                    'cursor-pointer peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:cursor-default'
+                    'inline-flex h-9 min-w-[6.5rem] cursor-pointer items-center justify-center peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:cursor-default'
                   )}
                 >
                   {word}
@@ -128,15 +131,18 @@ function WordChoices({
           </div>
         </fieldset>
       ))}
-      {error && (
-        <p className="text-body text-status-danger" role="alert">
-          {t(
-            error === 'mismatch'
-              ? 'mnemonicCheck.mismatch'
-              : 'walletInit.verifyStep.unexpectedError'
-          )}
-        </p>
-      )}
+      <p
+        className="min-h-6 text-body text-status-danger"
+        role={error ? 'alert' : undefined}
+      >
+        {error
+          ? t(
+              error === 'mismatch'
+                ? 'mnemonicCheck.mismatch'
+                : 'walletInit.verifyStep.unexpectedError'
+            )
+          : ''}
+      </p>
       <div className="flex flex-wrap justify-between gap-2">
         <Button
           disabled={locked}
@@ -160,7 +166,7 @@ function WordChoices({
 
 export function MnemonicVerifyForm(props: Props) {
   const phrase = props.phrase.trim().split(/\s+/).join(' ')
-  const wordCount = props.wordCount ?? 'three'
+  const wordCount = props.wordCount ?? 'four'
   // A new phrase gets a fresh challenge without putting recovery words in a React key.
   const [session, setSession] = useState({ generation: 0, phrase, wordCount })
   if (session.phrase !== phrase || session.wordCount !== wordCount) {

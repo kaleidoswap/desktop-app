@@ -1,6 +1,7 @@
 import { availableSats, type Balance, type Order, type Side } from './api'
 import { planMarket, type MarketPlan } from './book'
 import { isPrecision, tickerOf } from './format'
+import { fundsBlock } from './funds'
 
 /** An asset the swap can trade: one with offers in the book, or one the wallet holds. */
 export interface SwapAsset {
@@ -89,6 +90,7 @@ export type SwapProblem =
   | 'no_offers'
   | 'too_small'
   | 'not_enough_btc'
+  | 'reserve_unknown'
   | 'not_enough_asset'
   | 'no_free_coin'
   | 'partial'
@@ -173,7 +175,19 @@ export function quoteSwapAmount(
   if (!Number.isSafeInteger(amount) || amount <= 0) problem = 'no_amount'
   else if (!orders.length) problem = 'no_offers'
   else if (!estimate.picks.length) problem = 'too_small'
-  else if ((plan.picks.length ? plan.reserveSat : estimate.reserveSat) > btc)
+  else if (
+    fundsBlock(
+      plan.picks.length ? plan.reserveSat : estimate.reserveSat,
+      balance ? btc : null
+    ) === 'unknown'
+  )
+    problem = 'reserve_unknown'
+  else if (
+    fundsBlock(
+      plan.picks.length ? plan.reserveSat : estimate.reserveSat,
+      btc
+    ) === 'short'
+  )
     problem = 'not_enough_btc'
   else if (side === 'sell' && estimate.baseAmount > held)
     problem = 'not_enough_asset'

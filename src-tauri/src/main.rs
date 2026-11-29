@@ -85,6 +85,16 @@ fn p2p_networks() -> Vec<p2p_networks::NetworkInfo> {
     p2p_networks::list()
 }
 
+/// Beta builds default the first launch to Mutinynet. Stable builds keep mainnet.
+#[tauri::command]
+fn app_channel() -> &'static str {
+    if cfg!(kaleidoswap_beta) {
+        "beta"
+    } else {
+        "stable"
+    }
+}
+
 /// The daemon's data directory, where the user's relay lists are kept too.
 fn p2p_base(app: &AppHandle) -> Result<std::path::PathBuf, String> {
     Ok(app
@@ -422,6 +432,7 @@ fn main() {
             p2p_profile_set,
             p2p_available,
             p2p_networks,
+            app_channel,
             mainnet_wallet::mainnet_wallet_status,
             mainnet_wallet::mainnet_wallet_generate,
             mainnet_wallet::mainnet_wallet_create,

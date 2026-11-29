@@ -57,9 +57,10 @@ describe('unified wallet entry', () => {
     vi.unstubAllGlobals()
   })
 
-  it('starts a fresh installation on mainnet without starting a daemon', async () => {
+  it('starts a fresh stable installation on mainnet without starting a daemon', async () => {
     vi.mocked(invoke).mockImplementation(async (cmd) => {
       if (cmd === 'get_accounts') return []
+      if (cmd === 'app_channel') return 'stable'
       if (cmd === 'p2p_networks') return [defaultNetwork]
       if (cmd === 'p2p_profile_get') return null
       throw new Error(cmd)
@@ -69,7 +70,19 @@ describe('unified wallet entry', () => {
       'get_accounts',
       'p2p_networks',
       'p2p_profile_get',
+      'app_channel',
     ])
+  })
+  it('opens Mutinynet on a fresh beta build', async () => {
+    vi.mocked(invoke).mockImplementation(async (cmd) => {
+      if (cmd === 'get_accounts') return []
+      if (cmd === 'app_channel') return 'beta'
+      if (cmd === 'p2p_networks') return [defaultNetwork]
+      if (cmd === 'p2p_profile_get') return null
+      throw new Error(cmd)
+    })
+    expect(await startupPath(false)).toBe(P2P_BALANCE_PATH)
+    expect(savedNetwork()).toBe('SignetCustom')
   })
   it('can enter mainnet when the test wallet service is unavailable', async () => {
     vi.mocked(invoke).mockImplementation(async (cmd) => {

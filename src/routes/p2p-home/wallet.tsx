@@ -1,5 +1,5 @@
 import { CopyButton } from 'kaleido-ui'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useNavigate } from 'react-router-dom'
@@ -14,6 +14,7 @@ import { UTXOManagementModal } from '../../components/UTXOManagementModal'
 import { useSettings } from '../../hooks/useSettings'
 import { uiSliceActions } from '../../slices/ui/ui.slice'
 import { marketApi } from '../trade/nostr-p2p/api'
+import { heldWithAssets } from '../trade/nostr-p2p/notices'
 import {
   fmtSats,
   fmtUnits,
@@ -47,6 +48,23 @@ export const Component = () => {
   )
   const balance = usePoll(marketApi.balance, 5_000)
   const info = usePoll(marketApi.info, 60_000)
+  const trades = usePoll(marketApi.trades, 5_000)
+  const held = heldWithAssets(trades.data ?? [])
+  const settled = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    if (!trades.data) return
+    const ids = new Set(
+      trades.data
+        .filter((trade) => trade.status === 'settled')
+        .map((trade) => `${trade.role}:${trade.id}`)
+    )
+    if (settled.current && [...ids].some((id) => !settled.current?.has(id)))
+      void marketApi
+        .refresh()
+        .catch(() => undefined)
+        .finally(() => balance.refresh())
+    settled.current = ids
+  }, [trades.data, balance])
   const [coins, setCoins] = useState(false)
   const [issue, setIssue] = useState(false)
 
@@ -101,6 +119,20 @@ export const Component = () => {
                 {t('p2pWallet.pending', { sats: fmtSats(btc.pending) })}
               </span>
             )}
+            {(held.sat > 0 || held.incomplete) && (
+              <span
+                className="text-sm text-content-secondary"
+                title={t('p2pUx.heldHelp', {
+                  defaultValue:
+                    'Bitcoin locked to RGB assets you bought. It stays in this wallet and is not part of the spendable balance.',
+                })}
+              >
+                {t('p2pUx.heldWithAssets', {
+                  defaultValue: '{{n}} sats held with assets',
+                  n: fmtSats(held.sat),
+                })}
+              </span>
+            )}
             {coinSizes && (
               <div className="flex flex-col gap-2">
                 <span className="text-sm text-content-secondary">
@@ -118,7 +150,7 @@ export const Component = () => {
                     ))}
                   </div>
                 )}
-                <span className="text-xs text-content-tertiary">
+                <span className="text-xs text-content-secondary">
                   {t('p2pWallet.coinsWhy')}
                 </span>
               </div>
@@ -157,8 +189,13 @@ export const Component = () => {
           dispatch(uiSliceActions.setModal({ assetId, type: 'deposit' }))
         }
         onRefresh={() => {
-          balance.refresh()
-          info.refresh()
+          void marketApi
+            .refresh()
+            .catch(() => undefined)
+            .finally(() => {
+              balance.refresh()
+              info.refresh()
+            })
         }}
         onSend={(assetId) =>
           dispatch(uiSliceActions.setModal({ assetId, type: 'withdraw' }))

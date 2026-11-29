@@ -25,6 +25,17 @@ import { EmptyState, Panel, Pill, cx, type Tone } from './ui'
 
 type Tab = 'orders' | 'trades' | 'balances'
 
+const TAB_KEY = 'p2p-trade.activity'
+
+const savedTab = (): Tab => {
+  try {
+    const value = localStorage.getItem(TAB_KEY)
+    return value === 'trades' || value === 'balances' ? value : 'orders'
+  } catch {
+    return 'orders'
+  }
+}
+
 interface Props {
   expectedNpub?: string
   orders: Order[]
@@ -38,6 +49,8 @@ interface Props {
   onChanged: () => void
   onOpenFunds?: () => void
   initialTab?: Tab
+  /** Changes when a maker notice asks to show trades. */
+  focusTrades?: number
 }
 
 export function Activity({
@@ -51,9 +64,25 @@ export function Activity({
   onChanged,
   onOpenFunds,
   initialTab = 'orders',
+  focusTrades = 0,
 }: Props) {
   const tr = useTr()
-  const [tab, setTab] = useState<Tab>(initialTab)
+  const [tab, setTab] = useState<Tab>(
+    initialTab === 'orders' ? savedTab() : initialTab
+  )
+  const chooseTab = (next: Tab) => {
+    setTab(next)
+    try {
+      localStorage.setItem(TAB_KEY, next)
+    } catch {
+      // The tab is still selected for this visit.
+    }
+  }
+  const [seenFocus, setSeenFocus] = useState(focusTrades)
+  if (focusTrades !== seenFocus) {
+    setSeenFocus(focusTrades)
+    if (focusTrades > 0) chooseTab('trades')
+  }
   const live = orders.filter(
     (o) => o.state === 'open' || o.state === 'matching'
   )
@@ -120,20 +149,20 @@ export function Activity({
         </span>
       </header>
       <div
-        className="flex gap-1 self-start rounded-xl bg-surface-inset p-1"
+        className="flex h-10 shrink-0 items-center gap-1 self-start overflow-anchor-none rounded-xl bg-surface-inset p-1"
         role="tablist"
       >
         {tabs.map(([id, label, n]) => (
           <button
             aria-selected={tab === id}
             className={cx(
-              'rounded-lg px-3 py-1.5 text-caption font-medium transition-colors',
+              'inline-flex h-8 items-center rounded-lg px-3 text-caption font-medium transition-colors',
               tab === id
-                ? 'bg-surface-raised text-content-primary'
-                : 'text-content-tertiary hover:text-content-secondary'
+                ? 'bg-surface-base text-content-primary ring-1 ring-content-primary/30'
+                : 'text-content-secondary hover:text-content-primary'
             )}
             key={id}
-            onClick={() => setTab(id)}
+            onClick={() => chooseTab(id)}
             role="tab"
             type="button"
           >

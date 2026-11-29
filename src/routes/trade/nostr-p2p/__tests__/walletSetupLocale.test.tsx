@@ -58,8 +58,8 @@ it('preserves the custom name and translates the BTC/RGB recovery instructions a
   )
   fireEvent.click(screen.getByRole('button', { name: t('written') }))
   const groups = screen.getAllByRole('group', { name: /^Parola.*\d+/i })
-  expect(groups).toHaveLength(3)
+  expect(groups).toHaveLength(4)
   for (const group of groups) {
-    expect(within(group).getAllByRole('radio')).toHaveLength(3)
+    expect(within(group).getAllByRole('radio')).toHaveLength(4)
   }
 })

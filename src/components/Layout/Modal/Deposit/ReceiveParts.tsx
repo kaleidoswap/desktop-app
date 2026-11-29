@@ -85,6 +85,7 @@ interface ReceivedPanelProps {
   kind: 'btc' | 'rgb'
   amountLabel?: string
   txid?: string
+  confirmations?: number
   onDone: () => void
 }
 
@@ -93,6 +94,7 @@ export const ReceivedPanel = ({
   kind,
   amountLabel,
   txid,
+  confirmations = 0,
   onDone,
 }: ReceivedPanelProps) => {
   const { t } = useTranslation()
@@ -134,7 +136,7 @@ export const ReceivedPanel = ({
             <span className="relative inline-flex h-2 w-2 rounded-full bg-status-warning" />
           </span>
           {t('depositModal.step2.received.confirmations', {
-            count: 0,
+            count: confirmations,
             defaultValue: '{{count}}/{{required}} confirmations',
             required: REQUIRED_CONFIRMATIONS,
           })}

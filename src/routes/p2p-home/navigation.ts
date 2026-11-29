@@ -15,7 +15,7 @@ import {
   WALLET_SETUP_PATH,
 } from '../../app/router/paths'
 import { walletAccountFor } from '../../constants/p2p'
-import { p2pNetworks, p2pProfileGet } from '../trade/nostr-p2p/p2p'
+import { appChannel, p2pNetworks, p2pProfileGet } from '../trade/nostr-p2p/p2p'
 import {
   readWalletList,
   readSelectedWalletId,
@@ -41,6 +41,8 @@ export function switchNetworkPath(path: string, mainnet: boolean): string {
 }
 
 type Profile = 'mainnet' | 'test' | 'node' | 'mind'
+export const CHOOSE_NETWORK = 'choose-network'
+
 const entryKey = 'kaleidoswap.desktop.last-profile'
 const walletContextKey = 'kaleidoswap.desktop.last-wallet-context'
 
@@ -118,7 +120,30 @@ export async function startupPath(mindOnly: boolean): Promise<string> {
   }
   // A build without the test daemon can still open its mainnet wallet.
   const existing = await findTradingWallet().catch(() => null)
-  if (!existing) return MAINNET_WALLET_PATH
+  if (!existing) {
+    const channel = await appChannel()
+    if (channel === 'beta') {
+      try {
+        const networks = await p2pNetworks()
+        if (networks.some((network) => network.key === 'SignetCustom')) {
+          saveNetwork('SignetCustom')
+          rememberProfile('test')
+          return P2P_BALANCE_PATH
+        }
+      } catch {
+        // A beta build without the test daemon still opens mainnet.
+      }
+    }
+    if (channel === null) {
+      try {
+        const networks = await p2pNetworks()
+        if (networks.length > 0) return CHOOSE_NETWORK
+      } catch {
+        // No test networks to offer.
+      }
+    }
+    return MAINNET_WALLET_PATH
+  }
   saveNetwork(existing.network.key)
   try {
     writeSelectedWalletId(existing.network.network, existing.wallet.id)

@@ -1,5 +1,5 @@
-import { KeyRound, RadioTower, RefreshCw } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { KeyRound, Loader2, RadioTower, RefreshCw } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -65,6 +65,7 @@ export function P2pGate({
 }) {
   const { t } = useTranslation()
   const [params] = useSearchParams()
+  const seenRunning = useRef(false)
   const {
     config,
     createWallet,
@@ -77,6 +78,11 @@ export function P2pGate({
     walletId,
     walletLabel,
   } = session
+  if (phase === 'running') seenRunning.current = true
+  // A restart flips through `starting`. Keep the page mounted so the last
+  // market tab survives; the first start still waits for the daemon.
+  const keepPage =
+    phase === 'running' || (phase === 'starting' && seenRunning.current)
   let body
   if (!isTauri()) {
     body = <Alert variant="info">{t('p2pMarket.desktopOnly')}</Alert>
@@ -141,15 +147,40 @@ export function P2pGate({
         </div>
       </div>
     )
-  } else if (phase !== 'running') {
+  } else if (!keepPage) {
     body = (
-      <p className="py-16 text-center text-content-secondary">
-        {phase === 'starting'
-          ? t('p2pMarket.starting', {
-              defaultValue: 'Starting your trading wallet…',
-            })
-          : t('p2pMarket.loading', { defaultValue: 'Loading…' })}
-      </p>
+      <div className="flex flex-col items-center gap-3 py-16 text-center">
+        <Loader2 aria-hidden className="h-6 w-6 animate-spin text-primary" />
+        <p className="text-content-primary">
+          {phase === 'starting'
+            ? t('p2pMarket.starting', {
+                defaultValue: 'Starting your trading wallet…',
+              })
+            : t('p2pMarket.loading', { defaultValue: 'Loading…' })}
+        </p>
+        {phase === 'starting' && (
+          <p className="max-w-sm text-sm text-content-secondary">
+            {t('p2pUx.startingHint', {
+              defaultValue:
+                'This usually takes a few seconds while the wallet unlocks.',
+            })}
+          </p>
+        )}
+      </div>
+    )
+  } else if (keepPage && phase !== 'running') {
+    body = (
+      <>
+        <div className="flex flex-col items-center gap-3 py-16 text-center">
+          <Loader2 aria-hidden className="h-6 w-6 animate-spin text-primary" />
+          <p className="text-content-primary">
+            {t('p2pUx.restarting', {
+              defaultValue: 'Restarting your trading wallet…',
+            })}
+          </p>
+        </div>
+        <div hidden>{children}</div>
+      </>
     )
   } else {
     body = children
@@ -321,7 +352,19 @@ function MarketView({
       {standalone && tab === 'withdrawals' && <WithdrawalsHistory />}
       {(!standalone || tab === 'market') &&
         (view === 'swap' ? (
-          <SwapView onShowOffers={() => choose('book')} />
+          <SwapView
+            onDeposit={() =>
+              standalone
+                ? dispatch(
+                    uiSliceActions.setModal({
+                      assetId: undefined,
+                      type: 'deposit',
+                    })
+                  )
+                : setDeposit(true)
+            }
+            onShowOffers={() => choose('book')}
+          />
         ) : (
           <Market
             node={

@@ -2,20 +2,24 @@ import { NostrParticipants } from '../NostrParticipants'
 import { Button, DisclosureCard } from 'kaleido-ui'
 import { Copy } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'react-toastify'
 
 import { Modal } from '../../../../components/ui'
 import {
   ANSWER_WINDOW_AWAY_SECS,
   ANSWER_WINDOW_SECS,
+  availableSats,
   marketApi,
   type AssetFacts,
+  type Balance,
   type Info,
   type Order,
   type Trade,
 } from '../api'
 import { nextMakers } from '../book'
 import { combineSettlements, takerSettlement } from '../costs'
+import { fundsBlock } from '../funds'
 import { ago, fmtPrice, fmtSats, fmtUnits, short, tickerOf } from '../format'
 
 import { useTr } from './hooks'
@@ -33,6 +37,9 @@ interface Props {
   onSwitch?: (order: Order) => void
   trades: Trade[]
   info: Info
+  /** Spendable bitcoin. Missing means the reserve cannot be checked. */
+  balance?: Balance
+  onDeposit?: () => void
   onClose: () => void
   onChanged: () => void
 }
@@ -47,10 +54,13 @@ export function TakeSheet({
   onSwitch,
   trades,
   info,
+  balance,
+  onDeposit,
   onClose,
   onChanged,
 }: Props) {
   const tr = useTr()
+  const { t } = useTranslation()
   const [reviewedNpub] = useState(() =>
     info.nostr_profiles ? info.npub : undefined
   )
@@ -90,6 +100,10 @@ export function TakeSheet({
   const priceText =
     settlement?.priceSat == null ? '–' : `${fmtSats(settlement.priceSat)} sats`
 
+  const funds = fundsBlock(
+    settlement?.reserveSat ?? null,
+    balance ? availableSats(balance) : null
+  )
   const unverified = orders.some((o) => !o.verified)
   const imitation = orders.find((o) => o.impersonates)?.impersonates ?? null
   const away = orders.some((o) => o.away)
@@ -276,7 +290,7 @@ export function TakeSheet({
             : tr('take.titleSell', 'Confirm sale')
       }
     >
-      <div className="flex flex-col gap-5 p-5">
+      <div className="flex min-h-[32rem] flex-col gap-5 p-5">
         <NostrParticipants
           makers={orders.map((order) => order.maker_npub ?? order.maker)}
           taker={info.npub}
@@ -353,8 +367,37 @@ export function TakeSheet({
               </p>
               {diagram}
             </DisclosureCard>
+            {funds === 'short' && settlement?.reserveSat != null && (
+              <div className="flex flex-col items-start gap-2 rounded-xl bg-status-warning-subtle p-3 text-caption text-content-primary">
+                <p>
+                  {t('p2pUx.insufficient', {
+                    defaultValue:
+                      'Not enough bitcoin. This sets aside {{need}} sats and you have {{have}} available.',
+                    have: fmtSats(availableSats(balance)),
+                    need: fmtSats(settlement.reserveSat),
+                  })}
+                </p>
+                {onDeposit && (
+                  <button
+                    className="font-medium text-primary hover:underline"
+                    onClick={onDeposit}
+                    type="button"
+                  >
+                    {t('p2pUx.deposit', { defaultValue: 'Deposit' })}
+                  </button>
+                )}
+              </div>
+            )}
+            {funds === 'unknown' && (
+              <p className="rounded-xl bg-status-warning-subtle p-3 text-caption text-content-primary">
+                {t('p2pUx.reserveUnknown', {
+                  defaultValue:
+                    'The amount to set aside is not known yet, so this stays disabled.',
+                })}
+              </p>
+            )}
             <Button
-              disabled={busy || (unverified && !checked)}
+              disabled={busy || (unverified && !checked) || funds !== 'ok'}
               onClick={() => void confirm()}
               type="button"
             >

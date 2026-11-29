@@ -52,6 +52,11 @@ export interface Info {
   fee_bps: number
   min_fee_sat: number
   network_fee_sat: number
+  /**
+   * Sats the daemon will put on the buyer's RGB output. Absent until the
+   * daemon reports it; a missing value is not zero.
+   */
+  rgb_output_sat?: number
   min_confirmations: number
   taker_wait_secs: number
   /** The RGBMap index being read, and how many assets it listed at the last fetch. */

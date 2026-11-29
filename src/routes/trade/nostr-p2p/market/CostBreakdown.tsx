@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import type { Settlement } from '../costs'
 import { fmtSats } from '../format'
 
@@ -11,7 +13,7 @@ interface Props {
   /** Unit price, such as "100 sats / DEMO". */
   priceHint?: string
   /** Figures taken from the current schedule, not from an accepted offer. */
-  estimates?: { network?: boolean; platform?: boolean }
+  estimates?: { network?: boolean; platform?: boolean; rgb?: boolean }
 }
 
 const sats = (n: number) => `${fmtSats(n)} sats`
@@ -28,6 +30,7 @@ export function CostBreakdown({
   estimates,
 }: Props) {
   const tr = useTr()
+  const { t } = useTranslation()
   const unavailable = tr('cost.unavailable', 'Unavailable')
   const money = (n: number | null) => (n === null ? unavailable : sats(n))
   const buying = s.side === 'buy'
@@ -63,6 +66,7 @@ export function CostBreakdown({
       value: money(s.networkFeeSat),
     },
     {
+      hint: estimates?.rgb ? estimate : undefined,
       label: s.youFundRgb
         ? tr('offers.retained', 'Sats kept with the RGB asset')
         : tr('cost.buyerOutput', 'Sat retained by the buyer with the asset'),
@@ -91,13 +95,38 @@ export function CostBreakdown({
         </div>
       </dl>
       <SummaryRows rows={rows} />
+      <p className="text-caption text-content-secondary">
+        {t('p2pUx.staysInWallet', {
+          defaultValue:
+            'These sats stay in the buyer’s wallet with the asset. They are not a fee and are not paid to anyone else.',
+        })}
+      </p>
       {!s.youPayFees && (
-        <p className="text-caption text-content-secondary">
-          {tr(
-            'cost.feesByTaker',
-            'The trader who accepts the offer reserves both fees.'
-          )}
-        </p>
+        <div className="flex flex-col gap-1 text-caption text-content-secondary">
+          <p>
+            {t('p2pUx.makerPaysNone', {
+              defaultValue:
+                'You pay no fees. The taker pays both the platform fee and the network fee.',
+            })}
+          </p>
+          <p className="text-content-primary">
+            {s.side === 'sell'
+              ? s.receiveSat === null
+                ? unavailable
+                : t('p2pUx.makerNetSell', {
+                    defaultValue:
+                      'Your net: you receive {{n}} sats. Nothing is reserved for fees.',
+                    n: fmtSats(s.receiveSat),
+                  })
+              : s.priceSat === null
+                ? unavailable
+                : t('p2pUx.makerNetBuy', {
+                    defaultValue:
+                      'Your net: you pay the {{n}} sat price. The sats kept with the asset stay in your wallet.',
+                    n: fmtSats(s.priceSat),
+                  })}
+          </p>
+        </div>
       )}
     </div>
   )

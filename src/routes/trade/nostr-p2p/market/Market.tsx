@@ -1,10 +1,12 @@
 import { Button, PageHeader, cardSurface } from 'kaleido-ui'
 import { ArrowLeftRight, Plus, RadioTower, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
+import { toast } from 'react-toastify'
 
 import { useTranslation } from 'react-i18next'
 
 import { availableSats, marketApi, type Info, type Order } from '../api'
+import { heldWithAssets, useMakerNotices } from '../notices'
 import { NostrProfilesMenu } from '../NostrProfilesMenu'
 import { ORIGINAL_WALLET_LABEL } from '../wallets'
 import { ordersAwaitingRelay, ordersOnScreen, splitBook } from '../book'
@@ -144,11 +146,52 @@ function SignedMarket({
   }
 
   const refreshAll = () => {
-    book.refresh()
-    mine.refresh()
-    balance.refresh()
-    trades.refresh()
+    void marketApi
+      .refresh()
+      .catch(() => undefined)
+      .finally(() => {
+        book.refresh()
+        mine.refresh()
+        balance.refresh()
+        trades.refresh()
+      })
   }
+  const activityRef = useRef<HTMLDivElement>(null)
+  const [focusTrades, setFocusTrades] = useState(0)
+  useMakerNotices(trades.data, mine.data, (event) => {
+    const settled = event.kind === 'settled'
+    const title = t(
+      settled ? 'p2pUx.noticeSettledTitle' : 'p2pUx.noticeStartedTitle',
+      { defaultValue: settled ? 'Trade settled' : 'Your offer was taken' }
+    )
+    const body = t(
+      settled ? 'p2pUx.noticeSettledBody' : 'p2pUx.noticeStartedBody',
+      {
+        defaultValue: settled
+          ? 'A swap you made an offer for has settled.'
+          : 'A trade has started. Open Activity to follow it.',
+      }
+    )
+    toast.info(`${title}. ${body}`, {
+      onClick: () => {
+        setFocusTrades((n) => n + 1)
+        activityRef.current?.scrollIntoView({ block: 'start' })
+      },
+    })
+    if (typeof Notification !== 'undefined') {
+      const send = () => new Notification(title, { body })
+      if (Notification.permission === 'granted') send()
+      else if (Notification.permission === 'default')
+        void Notification.requestPermission().then((permission) => {
+          if (permission === 'granted') send()
+        })
+    }
+    if (settled)
+      void marketApi
+        .refresh()
+        .catch(() => undefined)
+        .finally(() => balance.refresh())
+  })
 
   const orders = useMemo(
     () => ordersOnScreen(book.data ?? [], mine.data ?? []),
@@ -226,6 +269,10 @@ function SignedMarket({
   )
 
   const deposit = onOpenFunds ? () => onOpenFunds('toTrading') : undefined
+  const bought = (trades.data ?? []).some(
+    (trade) => trade.side === 'buy' && trade.status !== 'failed'
+  )
+  const relayNames = (inf.relays ?? []).join(' · ')
   const funded =
     availableSats(balance.data) > 0 ||
     (balance.data?.btc_pending_sat ?? 0) > 0 ||
@@ -282,6 +329,23 @@ function SignedMarket({
                 })}
               </Button>
             )}
+            {onManageRelays && (book.error || book.data) && (
+              <span
+                className={
+                  book.error
+                    ? 'text-caption text-status-danger'
+                    : 'text-caption text-status-success'
+                }
+              >
+                {book.error
+                  ? t('p2pUx.relayStatusDown', {
+                      defaultValue: 'The last book read failed.',
+                    })
+                  : t('p2pUx.relayStatusOk', {
+                      defaultValue: 'The order book was read.',
+                    })}
+              </span>
+            )}
           </div>
         }
         className="[&_[data-slot=page-header-actions]]:max-w-full"
@@ -331,11 +395,29 @@ function SignedMarket({
       >
         <section className={cx(cardSurface.secondary, 'min-w-0')}>
           {book.data === undefined && book.error ? (
-            <div className="flex justify-center p-5">
-              <Button onClick={refreshAll} type="button" variant="outline">
-                {t('p2pMarket.retry', { defaultValue: 'Try again' })}
-              </Button>
-            </div>
+            <EmptyState
+              action={
+                <Button onClick={refreshAll} type="button" variant="outline">
+                  {t('p2pMarket.retry', { defaultValue: 'Try again' })}
+                </Button>
+              }
+              description={
+                <>
+                  {t('p2pUx.relaysDownBody', {
+                    defaultValue:
+                      'No configured relay completed a book read. Offers can’t be loaded until a relay answers.',
+                  })}
+                  {relayNames && (
+                    <span className="mt-2 block text-content-primary">
+                      {relayNames}
+                    </span>
+                  )}
+                </>
+              }
+              title={t('p2pUx.relaysDown', {
+                defaultValue: 'Relays unreachable',
+              })}
+            />
           ) : market ? (
             <OrderBook
               loading={book.data === undefined && !book.error}
@@ -355,17 +437,43 @@ function SignedMarket({
           ) : (
             <EmptyState
               action={
-                deposit && (
+                !book.error && deposit && !funded && !bought ? (
                   <Button onClick={deposit} type="button">
                     {tr('guide.s1Cta', 'Deposit now')}
                   </Button>
-                )
+                ) : book.error ? (
+                  <Button onClick={refreshAll} type="button" variant="outline">
+                    {t('p2pMarket.retry', { defaultValue: 'Try again' })}
+                  </Button>
+                ) : undefined
               }
-              description={tr(
-                'market.noMarketsBody',
-                'Deposit an RGB asset to publish the first offer.'
-              )}
-              title={tr('market.noMarkets', 'No offers on your relays yet')}
+              description={
+                <>
+                  {book.error
+                    ? t('p2pUx.relaysDownBody', {
+                        defaultValue:
+                          'No configured relay completed a book read. Offers can’t be loaded until a relay answers.',
+                      })
+                    : t('p2pUx.nobodySellingBody', {
+                        defaultValue:
+                          'The relays answered and there are no offers. Check back soon, or publish one if you have an asset to sell.',
+                      })}
+                  {relayNames && (
+                    <span className="mt-2 block text-content-primary">
+                      {relayNames}
+                    </span>
+                  )}
+                </>
+              }
+              title={
+                book.error
+                  ? t('p2pUx.relaysDown', {
+                      defaultValue: 'Relays unreachable',
+                    })
+                  : t('p2pUx.nobodySelling', {
+                      defaultValue: 'Nobody is selling right now.',
+                    })
+              }
             />
           )}
         </section>
@@ -441,17 +549,20 @@ function SignedMarket({
           </Panel>
         ) : null}
       </div>
-      <Activity
-        balance={balance.data}
-        expectedNpub={inf.nostr_profiles ? inf.npub : undefined}
-        knownPrecision={knownPrecision}
-        onChanged={refreshAll}
-        onOpenFunds={deposit}
-        orders={mine.data ?? []}
-        ordersLoading={mine.data === undefined && !mine.error}
-        trades={trades.data ?? []}
-        tradesLoading={trades.data === undefined && !trades.error}
-      />
+      <div ref={activityRef}>
+        <Activity
+          balance={balance.data}
+          expectedNpub={inf.nostr_profiles ? inf.npub : undefined}
+          focusTrades={focusTrades}
+          knownPrecision={knownPrecision}
+          onChanged={refreshAll}
+          onOpenFunds={deposit}
+          orders={mine.data ?? []}
+          ordersLoading={mine.data === undefined && !mine.error}
+          trades={trades.data ?? []}
+          tradesLoading={trades.data === undefined && !trades.error}
+        />
+      </div>
       <details
         className="rounded-xl border border-divider/15 bg-surface-card p-4 text-content-primary"
         onToggle={(e) => setAdvanced(e.currentTarget.open)}
@@ -463,6 +574,7 @@ function SignedMarket({
           <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
             <WalletCard
               balance={balance.data}
+              heldWithAssets={heldWithAssets(trades.data ?? [])}
               info={inf}
               node={node}
               onIssueAsset={onIssueAsset}
@@ -501,6 +613,7 @@ function SignedMarket({
       </details>
       {taking && (
         <TakeSheet
+          balance={balance.data}
           book={marketOrders}
           info={inf}
           onChanged={refreshAll}
@@ -508,6 +621,7 @@ function SignedMarket({
             setTaking(null)
             refreshAll()
           }}
+          onDeposit={deposit}
           onSwitch={(o) => setTaking([o])}
           orders={taking}
           trades={trades.data ?? []}

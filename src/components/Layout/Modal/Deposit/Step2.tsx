@@ -27,6 +27,7 @@ import { useAppSelector } from '../../../../app/store/hooks'
 import { useSettings } from '../../../../hooks/useSettings'
 import btcLogo from '../../../../assets/bitcoin-logo.svg'
 import { getWalletOverride } from '../../../../api/wallet-override'
+import { marketApi } from '../../../../routes/trade/nostr-p2p/api'
 import lightningLogo from '../../../../assets/lightning-logo.svg'
 import rgbLogo from '../../../../assets/rgb-logo.svg'
 import { CreateUTXOModal } from '../../../../components/CreateUTXOModal'
@@ -53,6 +54,7 @@ import { AddressField, ReceivedPanel, WaitingIndicator } from './ReceiveParts'
 import {
   useOnchainDepositWatcher,
   useRgbReceiveWatcher,
+  type DetectedDeposit,
 } from './useReceiveWatchers'
 
 interface Props {
@@ -588,6 +590,41 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
   const btcDeposit = useOnchainDepositWatcher(
     isBtc && !!onchainAddress && !lnReceived
   )
+  const [balanceDeposit, setBalanceDeposit] = useState<DetectedDeposit>()
+  useEffect(() => {
+    if (!p2pWallet || !isBtc || !onchainAddress || btcDeposit) return
+    let base: number | null = null
+    let cancelled = false
+    const look = async () => {
+      try {
+        const wallet = await marketApi.balance()
+        if (cancelled) return
+        const total =
+          (wallet.btc_settled_sat ?? wallet.btc_spendable_sat) +
+          (wallet.btc_pending_sat ?? 0)
+        if (base === null) {
+          base = total
+          return
+        }
+        if (total <= base) return
+        const pending = wallet.btc_pending_sat ?? 0
+        setBalanceDeposit({
+          amount: total - base,
+          confirmations: pending > 0 ? 0 : 1,
+          confirmed: pending === 0,
+        })
+      } catch {
+        // The transaction list is checked on its own interval.
+      }
+    }
+    void look()
+    const id = setInterval(() => void look(), 8_000)
+    return () => {
+      cancelled = true
+      clearInterval(id)
+    }
+  }, [p2pWallet, isBtc, onchainAddress, btcDeposit])
+  const seenBtc = btcDeposit ?? balanceDeposit
   const rgbDeposit = useRgbReceiveWatcher(
     assetId,
     recipientId,
@@ -625,7 +662,7 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
         txid: undefined,
       }
     : (() => {
-        const detected = isBtc ? btcDeposit : rgbDeposit
+        const detected = isBtc ? seenBtc : rgbDeposit
         if (!detected) return undefined
         return {
           amountLabel:
@@ -762,6 +799,9 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
       {received ? (
         <ReceivedPanel
           amountLabel={received.amountLabel}
+          confirmations={
+            isBtc ? seenBtc?.confirmations : rgbDeposit?.confirmations
+          }
           confirmed={received.confirmed}
           kind={isBtc ? 'btc' : 'rgb'}
           onDone={onNext}
@@ -894,9 +934,19 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
                     bip21URI || onchainAddress || '',
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-overlay/50 border border-border-default text-xs text-content-secondary">
                       <ChainIcon className="w-3 h-3 text-network-bitcoin" />
-                      <span>+</span>
-                      <Zap className="w-3 h-3 text-network-lightning" />
-                      <span>{t('depositModal.step2.bip21.badge')}</span>
+                      {lnInvoiceStr ? (
+                        <>
+                          <span>+</span>
+                          <Zap className="w-3 h-3 text-network-lightning" />
+                          <span>{t('depositModal.step2.bip21.badge')}</span>
+                        </>
+                      ) : (
+                        <span>
+                          {t('p2pUx.bip21Onchain', {
+                            defaultValue: 'On-chain address',
+                          })}
+                        </span>
+                      )}
                     </span>
                   )}
 

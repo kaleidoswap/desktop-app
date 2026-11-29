@@ -1,4 +1,4 @@
-import { KeyRound, ShieldCheck } from 'lucide-react'
+import { KeyRound, Loader2, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -6,6 +6,7 @@ import { MnemonicVerifyForm } from '../../../components/MnemonicVerifyForm'
 import { Button } from '../../../components/ui'
 
 import { Panel } from './market/ui'
+import { desktopPlatform, isKeychainUnavailable } from './platform'
 
 /** A phrase as a person types it: lower case, one space between words. */
 export const normalizePhrase = (s: string) =>
@@ -39,6 +40,7 @@ export function WalletSetup({
   const { t } = useTranslation('translation', {
     keyPrefix: 'p2pMarket.market.setup',
   })
+  const { t: tAll } = useTranslation()
   const [step, setStep] = useState<Step>(
     startWithRestore ? 'restore' : 'choose'
   )
@@ -54,7 +56,21 @@ export function WalletSetup({
       await fn()
       return true
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      const raw = e instanceof Error ? e.message : String(e)
+      const os = desktopPlatform()
+      setError(
+        isKeychainUnavailable(raw)
+          ? os === 'linux'
+            ? tAll('p2pUx.keychainLinux', {
+                defaultValue:
+                  'The wallet could not be saved because this computer has no Secret Service keyring (org.freedesktop.secrets). Install and unlock gnome-keyring or KWallet, then try again. Your recovery phrase is still on this step.',
+              })
+            : tAll('p2pUx.keychainOther', {
+                defaultValue:
+                  'The wallet could not be saved because the system credential store is unavailable. Unlock it and try again. Your recovery phrase is still on this step.',
+              })
+          : raw
+      )
       return false
     } finally {
       setBusy(false)
@@ -194,6 +210,17 @@ export function WalletSetup({
               {t('confirmTitle')}
             </h2>
           </header>
+          {busy && (
+            <p className="flex items-center gap-2 text-caption text-content-primary">
+              <Loader2
+                aria-hidden
+                className="h-4 w-4 animate-spin text-primary"
+              />
+              {tAll('p2pUx.creatingWallet', {
+                defaultValue: 'Creating your trading wallet…',
+              })}
+            </p>
+          )}
           {error && (
             <p className="text-caption text-status-danger" role="alert">
               {error}

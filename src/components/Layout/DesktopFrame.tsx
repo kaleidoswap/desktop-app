@@ -207,7 +207,7 @@ export function DesktopFrame({
           entry.label
         )
       }
-      title={entry.label}
+      title={collapsed ? entry.label : undefined}
     >
       <Link
         onClick={() => {
@@ -303,7 +303,7 @@ export function DesktopFrame({
                             )
                           }
                           label={name}
-                          title={name}
+                          title={collapsed ? name : undefined}
                         >
                           <Link
                             onClick={() => follow(false)}

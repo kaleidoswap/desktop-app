@@ -144,6 +144,11 @@ async function chooseNetwork(name: string) {
     { name }
   )
   fireEvent.keyDown(option, { key: 'Enter' })
+  if (name === 'Bitcoin Mainnet') {
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Use Bitcoin Mainnet' })
+    )
+  }
 }
 
 describe('network selection on a Lightning node', () => {

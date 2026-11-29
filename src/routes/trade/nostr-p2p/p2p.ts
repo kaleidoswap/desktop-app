@@ -32,6 +32,14 @@ export interface P2pStartRequest {
 /** The networks the app has a market for. */
 export const p2pNetworks = () => invoke<P2pNetworkOption[]>('p2p_networks')
 
+/** `beta` when this desktop build is the beta channel. Null when the command is absent. */
+export const appChannel = () =>
+  invoke<string>('app_channel')
+    .then((channel) =>
+      channel === 'beta' || channel === 'stable' ? channel : null
+    )
+    .catch(() => null)
+
 /** A network's relays: the app's defaults, and the user's own list when one is saved. */
 export interface P2pRelaySettings {
   defaults: string[]

@@ -1,6 +1,7 @@
 import { NostrParticipants } from '../NostrParticipants'
 import { Button } from 'kaleido-ui'
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Picker } from './Picker'
 import { toast } from 'react-toastify'
 
@@ -13,7 +14,13 @@ import {
   type Side,
 } from '../api'
 import { planMarket, splitBook } from '../book'
-import { combineSettlements, makerEstimate, takerSettlement } from '../costs'
+import {
+  combineSettlements,
+  makerEstimate,
+  quotedRgbOutput,
+  takerSettlement,
+} from '../costs'
+import { fundsBlock } from '../funds'
 import { fmtBtc, fmtPrice, fmtSats, fmtUnits, toBase } from '../format'
 
 import { CostBreakdown } from './CostBreakdown'
@@ -66,6 +73,7 @@ export function TradeTicket({
   limitOnly = false,
 }: Props) {
   const tr = useTr()
+  const { t } = useTranslation()
   const [reviewedNpub] = useState(() =>
     info.nostr_profiles ? info.npub : undefined
   )
@@ -103,6 +111,7 @@ export function TradeTicket({
           minFeeSat: info.min_fee_sat,
           networkFeeSat: info.network_fee_sat,
           priceSat: total,
+          rgbOutputSat: quotedRgbOutput(info.rgb_output_sat, orders),
           side,
         })
       : null
@@ -116,6 +125,20 @@ export function TradeTicket({
   const sideWord =
     side === 'buy' ? tr('ticket.buy', 'Buy') : tr('ticket.sell', 'Sell')
   const spendable = have?.spendable ?? 0
+  const actionReserve =
+    mode === 'market'
+      ? plan.picks.length > 0
+        ? (taken?.reserveSat ?? null)
+        : null
+      : (limitQuote?.settlement.reserveSat ?? null)
+  const needsReserve =
+    (mode === 'market' && plan.picks.length > 0) || limitQuote !== null
+  const funds =
+    needsReserve && balance
+      ? fundsBlock(actionReserve, btc)
+      : needsReserve
+        ? 'unknown'
+        : 'ok'
 
   let problem: string | null = null
   if (amountBase <= 0) problem = tr('ticket.enterAmount', 'Enter an amount.')
@@ -154,19 +177,17 @@ export function TradeTicket({
       n: fmtUnits(spendable, asset.precision),
       ticker: asset.ticker,
     })
-  } else if (
-    mode === 'market' &&
-    plan.picks.length > 0 &&
-    plan.reserveSat > btc
-  ) {
-    problem = tr(
-      'ticket.haveReserve',
-      'This reserves {{need}} sats. You have {{n}} sats available.',
-      { n: fmtSats(btc), need: fmtSats(plan.reserveSat) }
-    )
-  } else if (side === 'buy' && mode === 'limit' && total > btc) {
-    problem = tr('ticket.haveSats', 'You have {{n}} sats available.', {
-      n: fmtSats(btc),
+  } else if (funds === 'unknown') {
+    problem = t('p2pUx.reserveUnknown', {
+      defaultValue:
+        'The amount to set aside is not known yet, so this stays disabled.',
+    })
+  } else if (funds === 'short' && actionReserve !== null) {
+    problem = t('p2pUx.insufficient', {
+      defaultValue:
+        'Not enough bitcoin. This sets aside {{need}} sats and you have {{have}} available.',
+      have: fmtSats(btc),
+      need: fmtSats(actionReserve),
     })
   }
 
@@ -520,24 +541,25 @@ export function TradeTicket({
               settlement={limitQuote.settlement}
             />
           )}
-          {limitQuote && limitQuote.settlement.reserveSat === null && (
-            <p className="text-caption text-content-secondary">
-              {tr(
-                'ticket.reserveUnknown',
-                'The reserve depends on the final RGB output.'
-              )}
-            </p>
-          )}
-          <p className="text-content-tertiary">
+          <p className="text-content-secondary">
             {tr('ticket.onchain', 'Bitcoin on-chain')} · {settleNote}
           </p>
         </div>
       )}
 
       {problem && amount.trim() && (
-        <p className="rounded-xl bg-status-warning-subtle p-3 text-caption text-content-primary">
-          {problem}
-        </p>
+        <div className="flex flex-col items-start gap-2 rounded-xl bg-status-warning-subtle p-3 text-caption text-content-primary">
+          <p>{problem}</p>
+          {funds === 'short' && onOpenFunds && (
+            <button
+              className="font-medium text-primary hover:underline"
+              onClick={onOpenFunds}
+              type="button"
+            >
+              {t('p2pUx.deposit', { defaultValue: 'Deposit' })}
+            </button>
+          )}
+        </div>
       )}
 
       {mode === 'limit' && (
@@ -546,7 +568,7 @@ export function TradeTicket({
         </p>
       )}
       <Button
-        disabled={!!problem || busy}
+        disabled={!!problem || busy || funds !== 'ok'}
         onClick={() =>
           mode === 'market' ? onReview(plan.picks) : void place()
         }

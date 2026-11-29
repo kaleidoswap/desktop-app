@@ -35,7 +35,7 @@ async function answer(
 }
 
 describe('recovery phrase multiple choice', () => {
-  it('uses three different words from the phrase at each distinct position, including with repeated words or random draws', () => {
+  it('uses four different words from the phrase at each distinct position, including with repeated words or random draws', () => {
     const rng = vi
       .spyOn(crypto, 'getRandomValues')
       .mockImplementation((array) => {
@@ -46,9 +46,9 @@ describe('recovery phrase multiple choice', () => {
       const props = { onBack: vi.fn(), onVerified: vi.fn(), phrase }
       const { rerender } = render(<MnemonicVerifyForm {...props} />)
       const groups = screen.getAllByRole('group')
-      expect(groups).toHaveLength(3)
+      expect(groups).toHaveLength(4)
       const positions = groups.map(wordPosition)
-      expect(new Set(positions).size).toBe(3)
+      expect(new Set(positions).size).toBe(4)
       expect(positions).toEqual([...positions].sort((a, b) => a - b))
       for (const group of groups) {
         const options = within(group).getAllByRole(
@@ -57,8 +57,8 @@ describe('recovery phrase multiple choice', () => {
         const labels = options.map((radio) =>
           radio.labels![0].textContent!.trim()
         )
-        expect(labels).toHaveLength(3)
-        expect(new Set(labels).size).toBe(3)
+        expect(labels).toHaveLength(4)
+        expect(new Set(labels).size).toBe(4)
         expect(labels.every((w) => words.includes(w))).toBe(true)
         expect(labels).toContain(words[wordPosition(group)])
       }
