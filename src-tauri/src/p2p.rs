@@ -151,9 +151,14 @@ pub fn route_allowed(method: &str, path: &str) -> bool {
     if let Some((route, signer)) = path.split_once("?signer=") {
         let signing = (method == "POST" && matches!(route, "/api/orders" | "/api/take"))
             || (method == "DELETE" && route.starts_with("/api/orders/"));
-        return signing && signer.len() == 63 && signer.starts_with("npub1")
-            && signer[5..].bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
-            && !route.contains('?') && route_allowed(method, route);
+        return signing
+            && signer.len() == 63
+            && signer.starts_with("npub1")
+            && signer[5..]
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+            && !route.contains('?')
+            && route_allowed(method, route);
     }
     if ALLOWED.contains(&(method, path)) {
         return true;
@@ -821,9 +826,18 @@ mod tests {
         assert!(!route_allowed("GET", "/api/nostr/profiles/forget"));
         let signer = format!("npub1{}", "q".repeat(58));
         assert!(route_allowed("POST", &format!("/api/take?signer={signer}")));
-        assert!(route_allowed("DELETE", &format!("/api/orders/order1?signer={signer}")));
-        assert!(!route_allowed("POST", &format!("/api/recovery-phrase?signer={signer}")));
-        assert!(!route_allowed("POST", &format!("/api/take?signer={signer}&other=1")));
+        assert!(route_allowed(
+            "DELETE",
+            &format!("/api/orders/order1?signer={signer}")
+        ));
+        assert!(!route_allowed(
+            "POST",
+            &format!("/api/recovery-phrase?signer={signer}")
+        ));
+        assert!(!route_allowed(
+            "POST",
+            &format!("/api/take?signer={signer}&other=1")
+        ));
     }
 
     #[test]
@@ -957,9 +971,9 @@ mod tests {
     fn only_the_market_routes_are_reachable_from_the_app() {
         for (m, p) in [
             ("GET", "/api/info"),
-    ("GET", "/api/nostr/profiles"),
-    ("POST", "/api/nostr/profiles"),
-    ("POST", "/api/nostr/profiles/select"),
+            ("GET", "/api/nostr/profiles"),
+            ("POST", "/api/nostr/profiles"),
+            ("POST", "/api/nostr/profiles/select"),
             ("GET", "/api/book"),
             ("POST", "/api/take"),
             ("POST", "/api/orders"),
