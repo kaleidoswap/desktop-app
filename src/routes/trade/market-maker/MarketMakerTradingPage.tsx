@@ -3447,7 +3447,17 @@ export const Component = () => {
                 />
               </div>
             ) : (
-              <div className="flex justify-center items-start py-1">
+              <div className="flex flex-col items-center py-1">
+                {channels.length === 0 || onchainBtcBalance < 50_000 ? (
+                  <p
+                    className="mx-auto mb-3 max-w-xl rounded-lg border border-status-warning/40 bg-status-warning/10 px-4 py-3 text-sm text-content-primary"
+                    role="status"
+                  >
+                    {channels.length === 0
+                      ? t('ia.swapNeedChannel', { amount: '50,000' })
+                      : t('ia.swapNeedFunds')}
+                  </p>
+                ) : null}
                 <MarketMakerFormPanel
                   assets={assets}
                   bitcoinUnit={bitcoinUnit}

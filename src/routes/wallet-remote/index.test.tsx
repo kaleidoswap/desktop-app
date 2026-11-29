@@ -52,9 +52,24 @@ describe('remote node onboarding', () => {
   async function connect(status: number, body: object) {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(Response.json(body, { status }))
+      vi
+        .fn()
+        .mockImplementation(() =>
+          Promise.resolve(Response.json(body, { status }))
+        )
     )
     const { container } = render(<Component />)
+    fireEvent.change(screen.getByLabelText('walletRemote.accountName'), {
+      target: { value: 'desk' },
+    })
+    fireEvent.change(screen.getByLabelText('walletRemote.nodeUrl'), {
+      target: { value: 'http://127.0.0.1:3001' },
+    })
+    fireEvent.change(screen.getByLabelText('walletRemote.password'), {
+      target: { value: 'secret' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'ia.testConnection' }))
+    await screen.findByText('walletRemote.connectionTestSuccessful')
     fireEvent.submit(container.querySelector('form')!)
     fireEvent.click(await screen.findByText('Accept terms'))
   }

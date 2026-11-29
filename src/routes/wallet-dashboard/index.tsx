@@ -476,7 +476,7 @@ function NodeWallet({ network }: { network: string }) {
                 )}
               </div>
             }
-            balanceLabel={t('dashboard.totalBalance') + ' · BTC'}
+            balanceLabel={t('ia.bitcoin')}
             balanceLoading={isLoading}
             bitcoinRow={{
               amounts: [
@@ -498,10 +498,7 @@ function NodeWallet({ network }: { network: string }) {
                   : undefined,
               ticker: 'BTC',
             }}
-            columns={[
-              t('dashboard.offChainBalance'),
-              t('dashboard.onChainBalance'),
-            ]}
+            columns={[t('ia.lightning'), t('ia.onchain')]}
             emptyMessage={t('trade.assetModal.noAssetsFound')}
             error={dataUnavailable ? t('ux.dataUnavailable') : undefined}
             marketAction={{

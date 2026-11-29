@@ -43,10 +43,12 @@ const VIEW_KEY = 'p2p-trade.view'
 
 const savedView = (): View => {
   try {
-    return localStorage.getItem(VIEW_KEY) === 'swap' ? 'swap' : 'book'
+    const stored = localStorage.getItem(VIEW_KEY)
+    if (stored === 'book' || stored === 'swap') return stored
   } catch {
-    return 'book'
+    // The view preference is optional.
   }
+  return 'swap'
 }
 
 type Tab = 'market' | 'assets' | 'deposits' | 'withdrawals'
@@ -203,6 +205,8 @@ function MarketView({
   inShell: boolean
 }) {
   const { t } = useTranslation()
+  const [params] = useSearchParams()
+  const requested = params.get('view')
   const {
     addWallet,
     chooseWallet,
@@ -220,7 +224,9 @@ function MarketView({
   const dispatch = useAppDispatch()
   const [tab, setTab] = useState<Tab>('market')
 
-  const [view, setView] = useState<View>(savedView)
+  const [view, setView] = useState<View>(
+    requested === 'book' || requested === 'swap' ? requested : savedView()
+  )
   const choose = (v: View) => {
     setView(v)
     try {

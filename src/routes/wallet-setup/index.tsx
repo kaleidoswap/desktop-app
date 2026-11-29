@@ -7,6 +7,7 @@ import {
   Container,
   ArrowLeft,
 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Link,
@@ -29,6 +30,48 @@ import { WalletAction, IconWrapper } from '../../components/wallet-setup'
 import { setAppMode } from '../../slices/settings/settings.slice'
 import { useLocalNodeCapabilities } from './useLocalNodeCapabilities'
 
+function ChooseLightning() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
+      <PageHeader
+        description={t('ia.enableLightningBody')}
+        title={t('ia.enableLightning')}
+        variant="page"
+      />
+      <div className="grid gap-4 md:grid-cols-2">
+        <button
+          className="rounded-xl border border-divider/40 bg-surface-overlay p-4 text-left"
+          onClick={() => navigate(`${WALLET_SETUP_PATH}?node=local`)}
+          type="button"
+        >
+          <Server aria-hidden className="mb-2" />
+          <span className="block font-semibold">
+            {t('launcher.cards.local')}
+          </span>
+          <span className="mt-2 block text-sm text-content-secondary">
+            {t('ia.localNewSeed')}
+          </span>
+        </button>
+        <button
+          className="rounded-xl border border-divider/40 bg-surface-overlay p-4 text-left"
+          onClick={() => navigate(WALLET_REMOTE_PATH)}
+          type="button"
+        >
+          <Cloud aria-hidden className="mb-2" />
+          <span className="block font-semibold">
+            {t('launcher.cards.remote')}
+          </span>
+          <span className="mt-2 block text-sm text-content-secondary">
+            {t('ia.remoteExistingSeed')}
+          </span>
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function NodeAccounts() {
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
@@ -38,7 +81,7 @@ function NodeAccounts() {
   }
 
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6 sm:px-6">
+    <section className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col gap-4 px-4 py-6 sm:px-6">
       <PageHeader
         action={
           <div className="flex flex-wrap gap-2">
@@ -59,10 +102,12 @@ function NodeAccounts() {
             </Button>
           </div>
         }
-        title={t('launcher.yourAccounts')}
+        title={t('ia.manageLightning')}
         variant="page"
       />
-      <Toolbar />
+      <div className="min-h-64 flex-1" id="lightning-accounts">
+        <Toolbar />
+      </div>
     </section>
   )
 }
@@ -79,6 +124,7 @@ function LocalNodeSetup() {
     checkingCapabilities,
     checkCapabilities,
   } = useLocalNodeCapabilities()
+  const [ackSeed, setAckSeed] = useState(false)
 
   const navigateToWalletInit = (path: string) => {
     if (localNodeMode === 'docker') {
@@ -158,20 +204,17 @@ function LocalNodeSetup() {
             {t('walletSetup.backendNativeDescription')}
           </p>
         </button>
-        <button
-          className={`relative p-4 rounded-xl border-2 transition-all duration-300 text-left ${
-            !isDockerAvailable
-              ? 'border-border-default/20 bg-surface-elevated/10 opacity-50 cursor-not-allowed'
-              : localNodeMode === 'docker'
+        {isDockerAvailable && (
+          <button
+            className={`relative p-4 rounded-xl border-2 transition-all duration-300 text-left ${
+              localNodeMode === 'docker'
                 ? 'border-purple-500 bg-purple-500/10 shadow-lg shadow-purple-500/10'
                 : 'border-border-default/40 bg-surface-elevated/20 hover:border-border-default/60'
-          }`}
-          disabled={!isDockerAvailable}
-          onClick={() => setLocalNodeMode('docker')}
-          type="button"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-3">
+            }`}
+            onClick={() => setLocalNodeMode('docker')}
+            type="button"
+          >
+            <div className="flex items-center gap-3 mb-2">
               <Container
                 className={`w-5 h-5 ${localNodeMode === 'docker' ? 'text-purple-400' : 'text-content-secondary'}`}
               />
@@ -181,21 +224,11 @@ function LocalNodeSetup() {
                 {t('walletSetup.backendDocker')}
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              {!isDockerAvailable && (
-                <span className="text-xs text-content-tertiary">
-                  {t('walletSetup.backendUnavailable')}
-                </span>
-              )}
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                {t('walletSetup.recommended')}
-              </span>
-            </div>
-          </div>
-          <p className="text-xs text-content-secondary">
-            {t('walletSetup.backendDockerDescription')}
-          </p>
-        </button>
+            <p className="text-xs text-content-secondary">
+              {t('walletSetup.backendDockerDescription')}
+            </p>
+          </button>
+        )}
       </div>
 
       <div
@@ -237,6 +270,21 @@ function LocalNodeSetup() {
 
       {/* Create/Restore wallet actions (shown when a backend mode is selected) */}
       {localNodeMode && (
+        <div className="mb-6 rounded-xl border border-status-warning/40 bg-status-warning/10 p-4">
+          <p className="text-sm text-content-primary">{t('ia.localNewSeed')}</p>
+          <label className="mt-3 flex items-start gap-2 text-sm text-content-primary">
+            <input
+              checked={ackSeed}
+              className="mt-1"
+              onChange={(event) => setAckSeed(event.target.checked)}
+              type="checkbox"
+            />
+            {t('ia.localSeedAck')}
+          </label>
+        </div>
+      )}
+
+      {localNodeMode && ackSeed && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <WalletAction
             description={t('walletSetup.createWalletDescription')}
@@ -259,10 +307,17 @@ function LocalNodeSetup() {
 
 export const Component = () => {
   const [search] = useSearchParams()
+  const node = search.get('node')
   return (
     <Layout>
       <div className="h-full min-h-0 overflow-y-auto">
-        {search.get('node') === 'local' ? <LocalNodeSetup /> : <NodeAccounts />}
+        {node === 'local' ? (
+          <LocalNodeSetup />
+        ) : node === 'choose' ? (
+          <ChooseLightning />
+        ) : (
+          <NodeAccounts />
+        )}
       </div>
     </Layout>
   )

@@ -41,7 +41,6 @@ import {
   PasswordSetupForm,
   PasswordFields,
 } from '../../components/PasswordSetupForm'
-import { SkipMnemonicWarningModal } from '../../components/SkipMnemonicWarningModal'
 import { TermsWarningModal } from '../../components/TermsWarningModal'
 import {
   Button,
@@ -145,8 +144,6 @@ export const Component = () => {
   >('idle')
   const [nodeLogs, setNodeLogs] = useState<string[]>([])
   const logUnlistenRef = useRef<(() => void) | null>(null)
-  const [showSkipMnemonicWarning, setShowSkipMnemonicWarning] = useState(false)
-
   const [init] = nodeApi.endpoints.init.useMutation()
   const [unlock] = nodeApi.endpoints.unlock.useMutation()
   const [nodeInfo] = nodeApi.endpoints.nodeInfo.useLazyQuery()
@@ -987,22 +984,6 @@ export const Component = () => {
     handleStepChange('setup')
   }
 
-  const handleSkipMnemonicBackup = () => {
-    setShowSkipMnemonicWarning(true)
-  }
-
-  const handleConfirmSkipMnemonic = async () => {
-    setShowSkipMnemonicWarning(false)
-    // Skip directly to unlock step
-    handleStepChange('unlock')
-    setIsUnlocking(true)
-    try {
-      await handleUnlockComplete()
-    } catch (error) {
-      logger.error('Unlock failed:', error)
-    }
-  }
-
   const renderCurrentStep = () => {
     const renderStepLayout = (
       title: string,
@@ -1192,12 +1173,14 @@ export const Component = () => {
           t('walletInit.mnemonicStep.subtitle'),
           <FileText />,
           <div className="w-full">
+            <p className="mb-4 text-sm text-content-primary">
+              {t('ia.localNewSeed')}
+            </p>
             <MnemonicDisplay
               mnemonic={mnemonic}
               onBack={() => handleBackNavigation()}
               onCopy={copyMnemonicToClipboard}
               onNext={() => handleStepChange('verify')}
-              onSkip={handleSkipMnemonicBackup}
             />
           </div>
         )
@@ -1291,11 +1274,6 @@ export const Component = () => {
         isOpen={showTermsModal}
         onAccept={handleTermsAccept}
         onClose={() => navigate(returnPath)}
-      />
-      <SkipMnemonicWarningModal
-        isOpen={showSkipMnemonicWarning}
-        onCancel={() => setShowSkipMnemonicWarning(false)}
-        onConfirm={handleConfirmSkipMnemonic}
       />
     </>
   )

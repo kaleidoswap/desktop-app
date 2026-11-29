@@ -157,9 +157,9 @@ export const Component = () => {
             )}
           </>
         }
-        balanceLabel={t('p2pWallet.bitcoin')}
+        balanceLabel={t('ia.bitcoin')}
         balanceLoading={!balance.data && !balance.error}
-        columns={[t('p2pWallet.total'), t('p2pWallet.spendable')]}
+        columns={[t('ia.total'), t('ia.spendable')]}
         emptyMessage={t('p2pHome.noAssets')}
         error={balance.error ?? info.error ?? undefined}
         footer={

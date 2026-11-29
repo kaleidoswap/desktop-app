@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
-import { MAINNET_WALLET_PATH, P2P_BALANCE_PATH } from '../../app/router/paths'
+import { MAINNET_HOME_PATH, P2P_HOME_PATH } from '../../app/router/paths'
 import { saveNetwork } from '../trade/nostr-p2p/wallets'
 
 import { rememberProfile } from './navigation'
@@ -27,7 +27,7 @@ export function NetworkChoice() {
           onClick={() => {
             saveNetwork('SignetCustom')
             rememberProfile('test')
-            navigate(P2P_BALANCE_PATH)
+            navigate(P2P_HOME_PATH)
           }}
           type="button"
         >
@@ -37,7 +37,7 @@ export function NetworkChoice() {
           className="rounded-xl bg-surface-raised px-4 py-3 text-left font-medium text-content-primary"
           onClick={() => {
             rememberProfile('mainnet')
-            navigate(MAINNET_WALLET_PATH)
+            navigate(MAINNET_HOME_PATH)
           }}
           type="button"
         >

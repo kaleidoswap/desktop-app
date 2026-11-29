@@ -48,6 +48,8 @@ import {
   Channel,
   AssignmentFungible,
 } from '../../../../slices/nodeApi/nodeApi.slice'
+import { canReceiveLightning } from '../../../../app/ia/liquidity'
+import { showBip21LightningBadge } from '../../../../app/ia/routing'
 import { logger } from '../../../../utils/logger'
 
 import { AddressField, ReceivedPanel, WaitingIndicator } from './ReceiveParts'
@@ -99,6 +101,12 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
   const [addressQuery] = nodeApi.useLazyAddressQuery()
   const [lnInvoice] = nodeApi.useLnInvoiceMutation()
   const [rgbInvoice] = nodeApi.useRgbInvoiceMutation()
+  const channelList = nodeApi.useListChannelsQuery(undefined, { skip: !isBtc })
+  const channelsReady = !isBtc || channelList.isSuccess || channelList.isError
+  const allowLightning =
+    isBtc &&
+    channelsReady &&
+    canReceiveLightning(channelList.data?.channels ?? [])
 
   // Build BIP21 URI for BTC (unified QR code)
   const bip21URI = useMemo(() => {
@@ -134,20 +142,20 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
 
   // Auto-generate BTC address + LN invoice on mount
   useEffect(() => {
-    if (!isBtc) return
+    if (!isBtc || !channelsReady) return
 
     const generateBtcBoth = async () => {
       setLoading(true)
       try {
-        // Generate both in parallel
-        const [addrRes, invoiceRes] = await Promise.all([
-          addressQuery(),
-          lnInvoice({}), // zero-amount invoice
-        ])
-
+        const addrRes = await addressQuery()
         if (addrRes.data?.address) {
           setOnchainAddress(addrRes.data.address)
         }
+        if (!allowLightning) {
+          setLnInvoiceStr(undefined)
+          return
+        }
+        const invoiceRes = await lnInvoice({})
         if (
           invoiceRes &&
           !('error' in invoiceRes) &&
@@ -155,21 +163,29 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
         ) {
           setLnInvoiceStr(invoiceRes.data.invoice)
         }
-      } catch (error) {
+      } catch {
         toast.error(t('depositModal.step2.toasts.generateAddressError'))
       } finally {
         setLoading(false)
       }
     }
 
-    if (!onchainAddress && !lnInvoiceStr) {
-      generateBtcBoth()
+    if (!onchainAddress) {
+      void generateBtcBoth()
     }
-  }, [isBtc])
+  }, [
+    isBtc,
+    channelsReady,
+    allowLightning,
+    addressQuery,
+    lnInvoice,
+    onchainAddress,
+    t,
+  ])
 
   // When BTC amount changes, regenerate LN invoice with new amount
   useEffect(() => {
-    if (!isBtc) return
+    if (!isBtc || !allowLightning) return
     if (amount === prevAmountRef.current) return
     prevAmountRef.current = amount
 
@@ -197,7 +213,7 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
     // Debounce amount changes
     const timer = setTimeout(regenerateInvoice, 500)
     return () => clearTimeout(timer)
-  }, [isBtc, amount, bitcoinUnit, lnInvoice])
+  }, [allowLightning, isBtc, amount, bitcoinUnit, lnInvoice])
 
   // Poll invoice status for Lightning payments (BTC unified + RGB lightning)
   const activeInvoice = isBtc ? lnInvoiceStr : address
@@ -930,24 +946,38 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
 
               {onchainAddress || lnInvoiceStr ? (
                 <div className="space-y-3 animate-fadeIn">
+                  {isBtc && channelsReady && !allowLightning && (
+                    <div
+                      className="rounded-lg border border-status-warning/40 bg-status-warning/10 p-3 text-sm text-content-primary"
+                      role="status"
+                    >
+                      <p className="font-semibold">{t('ia.noInboundTitle')}</p>
+                      <p className="mt-1 text-content-secondary">
+                        {t('ia.noInboundBody')}
+                      </p>
+                    </div>
+                  )}
                   {qrBlock(
                     bip21URI || onchainAddress || '',
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-overlay/50 border border-border-default text-xs text-content-secondary">
-                      <ChainIcon className="w-3 h-3 text-network-bitcoin" />
-                      {lnInvoiceStr ? (
-                        <>
-                          <span>+</span>
-                          <Zap className="w-3 h-3 text-network-lightning" />
-                          <span>{t('depositModal.step2.bip21.badge')}</span>
-                        </>
-                      ) : (
+                    showBip21LightningBadge(allowLightning) && lnInvoiceStr ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-overlay/50 border border-border-default text-xs text-content-secondary">
+                        <ChainIcon className="w-3 h-3 text-network-bitcoin" />
+                        <span>+</span>
+                        <Zap className="w-3 h-3 text-network-lightning" />
+                        <span>{t('depositModal.step2.bip21.badge')}</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-overlay/50 border border-border-default text-xs text-content-secondary">
+                        <ChainIcon className="w-3 h-3 text-network-bitcoin" />
                         <span>
-                          {t('p2pUx.bip21Onchain', {
-                            defaultValue: 'On-chain address',
-                          })}
+                          {allowLightning
+                            ? t('p2pUx.bip21Onchain', {
+                                defaultValue: 'On-chain address',
+                              })
+                            : t('ia.onchain')}
                         </span>
-                      )}
-                    </span>
+                      </span>
+                    )
                   )}
 
                   {onchainAddress && (

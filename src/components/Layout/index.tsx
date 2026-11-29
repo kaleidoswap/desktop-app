@@ -57,6 +57,7 @@ import { ShutdownAnimation } from '../ShutdownAnimation'
 import { SupportModal } from '../SupportModal'
 
 import 'react-toastify/dist/ReactToastify.min.css'
+import { depositWatchStep } from '../../app/ia/deposits'
 import { DesktopFrame } from './DesktopFrame'
 import { MarketVenues } from '../Trade/MarketVenues'
 import { SetupFrame } from './SetupFrame'
@@ -223,7 +224,10 @@ function UserProfile({ onLogout }: { onLogout: () => void }) {
 
 export const Layout = (props: Props) => {
   const { t, i18n } = useTranslation()
-  const [lastDeposit, setLastDeposit] = useState<number | undefined>(undefined)
+  const [depositWatch, setDepositWatch] = useState<{
+    account: string | undefined
+    baseline: number | undefined
+  }>({ account: undefined, baseline: undefined })
   const [isRetrying, setIsRetrying] = useState(false)
   const [isShuttingDown, setIsShuttingDown] = useState(false)
   const [shutdownStatus, setShutdownStatus] = useState<string>('')
@@ -478,32 +482,42 @@ export const Layout = (props: Props) => {
             )
           : undefined
 
-      if (lastDeposit === undefined) {
-        if (highestBlockDeposit) {
-          setLastDeposit(highestBlockDeposit?.confirmation_time?.height ?? 0)
-        } else {
-          setLastDeposit(0)
-        }
-        return
-      }
-
+      const highestHeight = highestBlockDeposit?.confirmation_time?.height
+      const step = depositWatchStep({
+        account: nodeSettingsData?.name,
+        baseline: depositWatch.baseline,
+        dataReady: data != null && !isFetching && !error,
+        highestHeight:
+          typeof highestHeight === 'number' ? highestHeight : undefined,
+        watchedAccount: depositWatch.account,
+      })
       if (
-        lastDeposit !== undefined &&
-        highestBlockDeposit &&
-        (highestBlockDeposit?.confirmation_time?.height ?? 0) > lastDeposit
+        step.account !== depositWatch.account ||
+        step.baseline !== depositWatch.baseline
       ) {
-        addNotification({
-          autoClose: 5000,
-          message: t('notifications.depositReceivedMessage'),
-          title: t('notifications.depositReceived'),
-          type: 'success',
-        })
-        setLastDeposit(highestBlockDeposit?.confirmation_time?.height ?? 0)
+        setDepositWatch({ account: step.account, baseline: step.baseline })
       }
+      if (!step.notify) return
+
+      addNotification({
+        autoClose: 5000,
+        message: t('notifications.depositReceivedMessage'),
+        title: t('notifications.depositReceived'),
+        type: 'success',
+      })
     }
 
     checkDeposits()
-  }, [data, error, shouldPoll, lastDeposit, isFetching, addNotification, t])
+  }, [
+    data,
+    depositWatch,
+    error,
+    isFetching,
+    nodeSettingsData?.name,
+    shouldPoll,
+    addNotification,
+    t,
+  ])
 
   useEffect(() => {
     const handleBeforeUnload = () => {
@@ -725,7 +739,7 @@ export const Layout = (props: Props) => {
                         variant="surface"
                       >
                         <Icon name="download" size="sm" />
-                        {t('actions.deposit')}
+                        {t('ia.receive')}
                       </Button>
                       <Button
                         onClick={() => handleTransactionAction('withdraw')}
@@ -734,7 +748,7 @@ export const Layout = (props: Props) => {
                         variant="surface"
                       >
                         <Icon name="upload" size="sm" />
-                        {t('actions.withdraw')}
+                        {t('ia.send')}
                       </Button>
                     </div>
                   )}

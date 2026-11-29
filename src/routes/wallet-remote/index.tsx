@@ -101,10 +101,10 @@ export const Component = () => {
       daemon_listening_port: defaults.daemon_listening_port,
       indexer_url: defaults.indexer_url,
       ldk_peer_listening_port: defaults.ldk_peer_listening_port,
-      name: t('walletRemote.accountNamePlaceholder'),
+      name: '',
       network: initialNetwork,
-      node_url: `http://localhost:${defaults.daemon_listening_port}`,
-      password: t('walletRemote.passwordPlaceholder'),
+      node_url: '',
+      password: '',
       proxy_endpoint: defaults.proxy_endpoint,
       regtestConnectionType: 'docker',
       rpc_connection_url: defaults.rpc_connection_url,
@@ -115,6 +115,14 @@ export const Component = () => {
   // Update effect to use network defaults
   useEffect(() => {
     const subscription = form.watch((value, { name }) => {
+      if (
+        name === 'name' ||
+        name === 'node_url' ||
+        name === 'password' ||
+        name === 'authToken'
+      ) {
+        setConnectionSuccess(false)
+      }
       if (
         (name === 'network' || name === 'regtestConnectionType') &&
         value.network
@@ -139,16 +147,6 @@ export const Component = () => {
             'ldk_peer_listening_port',
             defaults.ldk_peer_listening_port
           )
-          form.setValue(
-            'node_url',
-            `http://localhost:${defaults.daemon_listening_port}`
-          )
-          // The maker docker stack ships a fixed regtest wallet password —
-          // prefill it so the node started by `make start-channels` unlocks
-          // out of the box.
-          if (value.regtestConnectionType === 'docker') {
-            form.setValue('password', 'password')
-          }
         }
       }
     })
@@ -173,10 +171,6 @@ export const Component = () => {
         form.setValue(
           'ldk_peer_listening_port',
           defaults.ldk_peer_listening_port
-        )
-        form.setValue(
-          'node_url',
-          `http://localhost:${defaults.daemon_listening_port}`
         )
       }
     }
@@ -339,6 +333,10 @@ export const Component = () => {
 
   const handleTermsAccept = async () => {
     setShowTermsModal(false)
+    if (!connectionSuccess) {
+      toast.error(t('ia.saveNeedsTest'))
+      return
+    }
     const data = form.getValues()
     setIsConnecting(true)
     setConnectionStep('testing')
@@ -667,6 +665,9 @@ export const Component = () => {
                   </button>
                 </div>
               </div>
+              <p className="px-4 pt-3 text-sm text-content-secondary">
+                {t('ia.remoteExistingSeed')}
+              </p>
 
               {/* Scrollable content */}
               <div
@@ -968,13 +969,17 @@ export const Component = () => {
                       >
                         {isTestingConnection
                           ? t('walletRemote.testingConnection')
-                          : t('walletRemote.testConnection')}
+                          : t('ia.testConnection')}
                       </Button>
 
                       {/* Main Submit Button */}
                       <Button
                         className="w-full"
-                        disabled={isConnecting || isTestingConnection}
+                        disabled={
+                          !connectionSuccess ||
+                          isConnecting ||
+                          isTestingConnection
+                        }
                         icon={
                           isConnecting ? (
                             <Spinner size="sm" />
@@ -988,15 +993,14 @@ export const Component = () => {
                         variant="primary"
                       >
                         {isConnecting
-                          ? connectionStep === 'testing'
-                            ? t('walletRemote.testingConnection')
-                            : connectionStep === 'creating'
-                              ? t('walletRemote.creatingAccount')
-                              : connectionStep === 'finalizing'
-                                ? t('walletRemote.finalizingSetup')
-                                : t('walletRemote.processing')
-                          : t('walletRemote.testConnectionAndCreate')}
+                          ? t('walletRemote.processing')
+                          : t('ia.saveNode')}
                       </Button>
+                      {!connectionSuccess && (
+                        <p className="text-xs text-center text-content-secondary">
+                          {t('ia.saveNeedsTest')}
+                        </p>
+                      )}
 
                       {connectionSuccess && (
                         <p className="text-xs text-center text-green-400">

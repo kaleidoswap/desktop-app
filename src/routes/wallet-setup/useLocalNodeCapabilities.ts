@@ -29,7 +29,7 @@ export function useLocalNodeCapabilities() {
         if ((mode === 'docker' && docker) || (mode === 'native' && native)) {
           return mode
         }
-        return docker ? 'docker' : native ? 'native' : null
+        return native ? 'native' : docker ? 'docker' : null
       })
     } catch (error) {
       logger.error('Failed to check local node capabilities:', error)

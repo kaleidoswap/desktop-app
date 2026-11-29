@@ -41,6 +41,8 @@ import {
 } from '../../utils/channelOrderUtils'
 
 import { Step1 } from './Step1'
+import { lspIsUnavailable, lspStatus } from '../../app/ia/lsp'
+import { LspUnavailable } from '../../components/Lightning/LspUnavailable'
 import { Step2 } from './Step2'
 import { Step3 } from './Step3'
 import { Step4 } from './Step4'
@@ -75,6 +77,8 @@ export const Component = () => {
   const [lspConfirmUrl, setLspConfirmUrl] = useState('')
   const [isLoadingLspConfirm, setIsLoadingLspConfirm] = useState(true)
   const [isConnectingLsp, setIsConnectingLsp] = useState(false)
+  const [lspDown, setLspDown] = useState<number | null>(null)
+  const [lspAttempt, setLspAttempt] = useState(0)
 
   const dispatch = useAppDispatch()
   const currentAccount = useAppSelector(
@@ -93,6 +97,7 @@ export const Component = () => {
 
   useEffect(() => {
     const initDefaultLsp = async () => {
+      setLspDown(null)
       try {
         const networkInfo = await getNetworkInfoRequest().unwrap()
         if (!networkInfo?.network)
@@ -167,13 +172,15 @@ export const Component = () => {
           }
         }
       } catch (err) {
-        // Couldn't auto-select the default LSP — fall back to the manual flow
-        // (hide the confirm modal) but surface the reason instead of failing silently.
-        toast.error(
-          err instanceof Error
-            ? err.message
-            : t('orderChannel.step1.kaleidoLspFailed')
-        )
+        if (lspIsUnavailable(err)) {
+          setLspDown(lspStatus(err) ?? 502)
+        } else {
+          toast.error(
+            err instanceof Error
+              ? err.message
+              : t('orderChannel.step1.kaleidoLspFailed')
+          )
+        }
         setShowLspConfirm(false)
       } finally {
         setIsLoadingLspConfirm(false)
@@ -181,7 +188,7 @@ export const Component = () => {
     }
     initDefaultLsp()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [lspAttempt])
 
   const handleConfirmLsp = async () => {
     if (!lspConfirmUrl) return
@@ -661,6 +668,17 @@ export const Component = () => {
           </div>
         )}
         {showBackConfirmation && <BackConfirmationModal />}
+        {lspDown != null && (
+          <div className="mx-auto mb-4 max-w-3xl px-4">
+            <LspUnavailable
+              onRetry={() => {
+                setIsLoadingLspConfirm(true)
+                setLspAttempt((attempt) => attempt + 1)
+              }}
+              status={lspDown}
+            />
+          </div>
+        )}
         {step === 1 && <Step1 onNext={onSubmitStep1} />}
 
         {step === 2 && (
