@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { Info, Order } from '../../api'
+import type { Balance, Info, Order } from '../../api'
 import { TakeSheet } from '../TakeSheet'
 
 const take = vi.hoisted(() => vi.fn())
@@ -67,9 +67,16 @@ const info = (): Info => ({
   taker_wait_secs: 600,
 })
 
-const renderSheet = () =>
+const balance = (sat: number): Balance => ({
+  assets: [],
+  btc_settled_sat: sat,
+  btc_spendable_sat: sat,
+})
+
+const renderSheet = (sat = 100_000) =>
   render(
     <TakeSheet
+      balance={balance(sat)}
       info={info()}
       onChanged={vi.fn()}
       onClose={vi.fn()}
@@ -102,6 +109,14 @@ describe('take progress', () => {
       screen.queryByRole('button', { name: 'Confirm purchase' })
     ).not.toBeInTheDocument()
     pending.settle({})
+  })
+
+  it('keeps confirm disabled until spendable sats cover the full reserve', () => {
+    renderSheet(0)
+    expect(
+      screen.getByRole('button', { name: 'Confirm purchase' })
+    ).toBeDisabled()
+    expect(screen.getByText(/Not enough bitcoin/)).toBeInTheDocument()
   })
 
   it('returns to the receipt when the take is refused before a trade exists', async () => {

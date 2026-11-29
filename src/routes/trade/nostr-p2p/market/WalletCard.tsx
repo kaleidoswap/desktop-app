@@ -8,6 +8,8 @@ import {
 import { useEffect, useState } from 'react'
 import { toast } from 'react-toastify'
 
+import { useTranslation } from 'react-i18next'
+
 import { availableSats, type Balance, type Info } from '../api'
 import { fmtSats, fmtUnits, short } from '../format'
 
@@ -35,6 +37,8 @@ interface Props {
   onIssueAsset?: () => void
   /** Sync the wallet with the chain now. */
   onRefresh?: () => Promise<void>
+  /** Sats kept in this wallet on RGB outputs. */
+  heldWithAssets?: { sat: number; incomplete: boolean }
   /** Look through the whole address chain for a deposit the quick sync did not find. */
   onRescan?: () => Promise<void>
 }
@@ -52,8 +56,10 @@ export function WalletCard({
   onOpenFunds,
   onRefresh,
   onRescan,
+  heldWithAssets,
 }: Props) {
   const tr = useTr()
+  const { t } = useTranslation()
   const [showAddress, setShowAddress] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [now, setNow] = useState(() => Date.now())
@@ -197,12 +203,33 @@ export function WalletCard({
                 </span>
               )}
               {balance?.btc_coins && (
-                <span className="text-caption text-content-tertiary">
+                <span className="text-caption text-content-secondary">
                   {tr('wallet.coinsFree', '{{n}} coins free for swaps', {
                     n: balance.btc_coins.length,
                   })}
                 </span>
               )}
+              {heldWithAssets &&
+                (heldWithAssets.sat > 0 || heldWithAssets.incomplete) && (
+                  <span
+                    className="text-caption text-content-secondary"
+                    title={t('p2pUx.heldHelp', {
+                      defaultValue:
+                        'Bitcoin locked to RGB assets you bought. It stays in this wallet and is not part of the spendable balance.',
+                    })}
+                  >
+                    {t('p2pUx.heldWithAssets', {
+                      defaultValue: '{{n}} sats held with assets',
+                      n: fmtSats(heldWithAssets.sat),
+                    })}
+                    {heldWithAssets.incomplete
+                      ? ` · ${t('p2pUx.heldIncomplete', {
+                          defaultValue:
+                            'Some older trades did not report how many sats stayed with the asset.',
+                        })}`
+                      : ''}
+                  </span>
+                )}
             </dd>
           </div>
           {assets.map((a) => (

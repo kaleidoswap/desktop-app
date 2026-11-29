@@ -108,6 +108,7 @@ export function ApplicationPreferences() {
             </SelectContent>
           </Select>
         }
+        description={t('settings.capabilitiesDescription')}
         icon={<SlidersHorizontal aria-hidden size={20} />}
         title={t('settings.capabilities')}
       />

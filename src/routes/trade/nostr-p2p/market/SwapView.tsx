@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'react-toastify'
 
 import { openGuide } from '../../../p2p-home/P2pGuide'
 import { NostrParticipants } from '../NostrParticipants'
@@ -33,6 +34,7 @@ import {
 
 import { AssetButton, AssetSelect } from './AssetSelect'
 import { MakerList, type MakerShare } from './MakerList'
+import { useMakerNotices } from '../notices'
 import { useTr, usePoll } from './hooks'
 import { TakeSheet } from './TakeSheet'
 
@@ -42,11 +44,18 @@ type Editing = 'asset' | 'btc'
  * The market as a swap: say what you pay or what you get, in either field, see the price the book
  * gives and who fills it, then review. Nothing is signed before the review.
  */
-export function SwapView({ onShowOffers }: { onShowOffers?: () => void }) {
+export function SwapView({
+  onDeposit,
+  onShowOffers,
+}: {
+  onDeposit?: () => void
+  onShowOffers?: () => void
+}) {
   const [session, setSession] = useState(0)
   return (
     <SwapSession
       key={session}
+      onDeposit={onDeposit}
       onProfileSwitched={() => setSession((key) => key + 1)}
       onShowOffers={onShowOffers}
     />
@@ -54,9 +63,11 @@ export function SwapView({ onShowOffers }: { onShowOffers?: () => void }) {
 }
 
 function SwapSession({
+  onDeposit,
   onShowOffers,
   onProfileSwitched,
 }: {
+  onDeposit?: () => void
   onShowOffers?: () => void
   onProfileSwitched: () => void
 }) {
@@ -92,7 +103,12 @@ function SwapSession({
         variant="page"
       />
       {info.data ? (
-        <SwapForm info={info.data} key={info.data.npub} />
+        <SwapForm
+          info={info.data}
+          key={info.data.npub}
+          onDeposit={onDeposit}
+          onShowOffers={onShowOffers}
+        />
       ) : (
         <p className="py-16 text-center text-content-secondary">
           {info.error ?? t('p2pMarket.market.swap.loading')}
@@ -102,13 +118,53 @@ function SwapSession({
   )
 }
 
-function SwapForm({ info }: { info: MarketInfo }) {
+function SwapForm({
+  info,
+  onDeposit,
+  onShowOffers,
+}: {
+  info: MarketInfo
+  onDeposit?: () => void
+  onShowOffers?: () => void
+}) {
   const tr = useTr()
   const { i18n, t } = useTranslation()
   const locale = i18n?.resolvedLanguage
   const balance = usePoll(marketApi.balance, 4_000)
   const book = usePoll(marketApi.book, 2_500)
   const trades = usePoll(marketApi.trades, 2_000)
+  const mine = usePoll(marketApi.orders, 2_500)
+  useMakerNotices(trades.data, mine.data, (event) => {
+    const settled = event.kind === 'settled'
+    const title = t(
+      settled ? 'p2pUx.noticeSettledTitle' : 'p2pUx.noticeStartedTitle',
+      { defaultValue: settled ? 'Trade settled' : 'Your offer was taken' }
+    )
+    const body = t(
+      settled ? 'p2pUx.noticeSettledBody' : 'p2pUx.noticeStartedBody',
+      {
+        defaultValue: settled
+          ? 'A swap you made an offer for has settled.'
+          : 'A trade has started. Open Activity to follow it.',
+      }
+    )
+    toast.info(`${title}. ${body}`, {
+      onClick: () => onShowOffers?.(),
+    })
+    if (typeof Notification !== 'undefined') {
+      const send = () => new Notification(title, { body })
+      if (Notification.permission === 'granted') send()
+      else if (Notification.permission === 'default')
+        void Notification.requestPermission().then((permission) => {
+          if (permission === 'granted') send()
+        })
+    }
+    if (settled)
+      void marketApi
+        .refresh()
+        .catch(() => undefined)
+        .finally(() => balance.refresh())
+  })
 
   const assets = useMemo(
     () => swapAssets(book.data ?? [], balance.data),
@@ -164,6 +220,7 @@ function SwapForm({ info }: { info: MarketInfo }) {
   }
   const review = taking && (
     <TakeSheet
+      balance={balance.data}
       book={(book.data ?? []).filter(
         (o) => o.asset_id === taking.orders[0]?.asset_id
       )}
@@ -179,6 +236,7 @@ function SwapForm({ info }: { info: MarketInfo }) {
         balance.refresh()
         book.refresh()
       }}
+      onDeposit={onDeposit}
       onSwitch={(o) => setTaking({ info: taking.info, orders: [{ ...o }] })}
       orders={taking.orders}
       trades={trades.data ?? []}
@@ -259,6 +317,7 @@ function SwapForm({ info }: { info: MarketInfo }) {
     not_enough_btc: tr('swap.notEnoughBtc', 'Not enough bitcoin'),
     ok: tr('swap.review', 'Review swap'),
     partial: tr('swap.review', 'Review swap'),
+    reserve_unknown: tr('swap.reserveUnknown', 'Reserve unknown'),
     target_unavailable: tr(
       'swap.targetUnavailable',
       'Available offers cannot cover the amount you want to receive.'
@@ -306,6 +365,14 @@ function SwapForm({ info }: { info: MarketInfo }) {
             'Not enough bitcoin: this swap sets aside {{need}} sats, you have {{have}}.',
             { have: fmtSats(btcReady), need: fmtSats(est.reserveSat) }
           ),
+          tone: 'warn',
+        }
+      case 'reserve_unknown':
+        return {
+          text: t('p2pUx.reserveUnknown', {
+            defaultValue:
+              'The amount to set aside is not known yet, so this stays disabled.',
+          }),
           tone: 'warn',
         }
       case 'not_enough_asset':
@@ -582,16 +649,27 @@ function SwapForm({ info }: { info: MarketInfo }) {
           />
         )}
         {note && (
-          <p
-            className={`flex items-start gap-2 rounded-xl px-3 py-2 text-sm ${
+          <div
+            className={`flex flex-col items-start gap-2 rounded-xl px-3 py-2 text-sm ${
               note.tone === 'warn'
                 ? 'bg-status-warning/10 text-status-warning'
                 : 'bg-surface-base/60 text-content-secondary'
             }`}
           >
-            <Info className="mt-0.5 h-4 w-4 flex-none" />
-            {note.text}
-          </p>
+            <p className="flex items-start gap-2">
+              <Info className="mt-0.5 h-4 w-4 flex-none" />
+              {note.text}
+            </p>
+            {problem === 'not_enough_btc' && onDeposit && (
+              <button
+                className="font-medium text-primary hover:underline"
+                onClick={onDeposit}
+                type="button"
+              >
+                {t('p2pUx.deposit', { defaultValue: 'Deposit' })}
+              </button>
+            )}
+          </div>
         )}
 
         <Button

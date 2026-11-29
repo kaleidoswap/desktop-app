@@ -32,6 +32,11 @@ export function RegistryPanel({
 }) {
   const tr = useTr()
   const list = registryFacts(note, facts)
+  if (facts === undefined) {
+    return (
+      <div aria-busy="true" className="min-h-24 rounded-xl bg-surface-inset" />
+    )
+  }
   if (!list.length) return null
 
   const line = (f: Fact): string => {

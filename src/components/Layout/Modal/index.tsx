@@ -24,10 +24,10 @@ export const LayoutModal = () => {
       }}
     >
       <div
-        className="w-full max-w-lg bg-surface-base rounded-3xl border border-border-subtle/50
-                   shadow-2xl shadow-black/20 overflow-hidden relative"
+        className="flex max-h-full min-h-0 w-full max-w-lg flex-col overflow-y-auto rounded-3xl border border-border-subtle/50 bg-surface-base
+                   shadow-2xl shadow-black/20 custom-scrollbar"
       >
-        <div className="max-h-[85vh] overflow-y-auto custom-scrollbar px-8 py-8">
+        <div className="px-8 py-8">
           <Content modal={modal} onClose={handleCloseModal} />
         </div>
       </div>

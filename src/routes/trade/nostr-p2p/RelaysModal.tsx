@@ -1,8 +1,10 @@
 import { Plus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button, Input, Modal } from '../../../components/ui'
 
+import { marketApi } from './api'
 import { useTr } from './market/hooks'
 import { p2pRelaysGet, p2pRelaysSet, type P2pRelaySettings } from './p2p'
 
@@ -23,7 +25,11 @@ const same = (a: string[], b: string[]) =>
  */
 export function RelaysModal({ isOpen, networkKey, onClose, onSaved }: Props) {
   const tr = useTr()
+  const { t } = useTranslation()
   const [settings, setSettings] = useState<P2pRelaySettings | null>(null)
+  const [bookState, setBookState] = useState<'unknown' | 'ok' | 'down'>(
+    'unknown'
+  )
   const [list, setList] = useState<string[]>([])
   const [draft, setDraft] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -41,6 +47,10 @@ export function RelaysModal({ isOpen, networkKey, onClose, onSaved }: Props) {
         setError(null)
       })
       .catch((e) => !cancelled && setError(String(e)))
+    marketApi
+      .book()
+      .then(() => !cancelled && setBookState('ok'))
+      .catch(() => !cancelled && setBookState('down'))
     return () => {
       cancelled = true
     }
@@ -87,6 +97,27 @@ export function RelaysModal({ isOpen, networkKey, onClose, onSaved }: Props) {
             'relays.body',
             'Offers and messages travel over Nostr relays. Your offers are published to every relay in this list and the order book is read from all of them, so the market keeps working if one goes down. Relays never hold your funds.'
           )}
+        </p>
+        <p
+          className={
+            bookState === 'down'
+              ? 'text-caption text-status-danger'
+              : 'text-caption text-content-secondary'
+          }
+        >
+          {bookState === 'ok'
+            ? t('p2pUx.relayStatusOk', {
+                defaultValue: 'The order book was read.',
+              })
+            : bookState === 'down'
+              ? t('p2pUx.relaysDownBody', {
+                  defaultValue:
+                    'No configured relay completed a book read. Offers can’t be loaded until a relay answers.',
+                })
+              : t('p2pUx.relayStatusUnknown', {
+                  defaultValue:
+                    'The daemon does not report which relays answered a book read.',
+                })}
         </p>
         <ul className="flex flex-col gap-1.5">
           {list.map((r) => (

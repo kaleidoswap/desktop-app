@@ -287,8 +287,15 @@ export function OnchainSetup({ wallet, onReady }: Props) {
             {label('export')}
           </Button>
         )}
-        {wallet.method === 'passkey' && capability && !canPasskey && (
-          <CardDescription>{label('unavailable')}</CardDescription>
+        {wallet.method === 'passkey' && !canPasskey && (
+          <p className="text-sm text-content-secondary">
+            {capability
+              ? label('unavailable')
+              : t('p2pUx.checkingPasskey', {
+                  defaultValue:
+                    'Checking whether this device can create a passkey…',
+                })}
+          </p>
         )}
       </>
     )
@@ -316,6 +323,7 @@ export function OnchainSetup({ wallet, onReady }: Props) {
         <p>{label('choose')}</p>
         <div className="flex flex-wrap gap-2">
           <Button
+            aria-describedby={!canPasskey ? 'passkey-availability' : undefined}
             disabled={busy || !canPasskey}
             onClick={() =>
               void run(async () => {
@@ -346,8 +354,18 @@ export function OnchainSetup({ wallet, onReady }: Props) {
             {label('createPhrase')}
           </Button>
         </div>
-        {capability && !canPasskey && (
-          <CardDescription>{label('unavailable')}</CardDescription>
+        {!canPasskey && (
+          <p
+            className="text-sm text-content-secondary"
+            id="passkey-availability"
+          >
+            {capability
+              ? label('unavailable')
+              : t('p2pUx.checkingPasskey', {
+                  defaultValue:
+                    'Checking whether this device can create a passkey…',
+                })}
+          </p>
         )}
         <div className="flex flex-wrap gap-3">
           <Button

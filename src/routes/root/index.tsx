@@ -4,7 +4,8 @@ import { Outlet, Navigate, useLocation } from 'react-router-dom'
 import { webSocketService } from '../../app/hubs/websocketService'
 import { ROOT_PATH, TRADE_MARKET_MAKER_PATH } from '../../app/router/paths'
 import { useAppSelector } from '../../app/store/hooks'
-import { startupPath } from '../p2p-home/navigation'
+import { CHOOSE_NETWORK, startupPath } from '../p2p-home/navigation'
+import { NetworkChoice } from '../p2p-home/NetworkChoice'
 import { Layout } from '../../components/Layout'
 import { logger } from '../../utils/logger'
 
@@ -20,6 +21,7 @@ function Startup() {
       active = false
     }
   }, [mindOnly])
+  if (path === CHOOSE_NETWORK) return <NetworkChoice />
   return path ? <Navigate replace to={path} /> : null
 }
 

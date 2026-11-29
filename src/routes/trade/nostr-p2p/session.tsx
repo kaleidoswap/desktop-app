@@ -202,7 +202,6 @@ export function useP2pWalletSession(
     if (!config || !token || phase !== 'setup') return
     await withDaemon(async () => {
       if (active.current !== token || runningAccount === account) return
-      setState({ account, phase: 'starting' })
       try {
         await stopDaemon()
         if (active.current !== token) return

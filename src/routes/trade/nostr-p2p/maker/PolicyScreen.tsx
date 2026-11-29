@@ -1,9 +1,11 @@
 import { Fingerprint, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { Picker } from '../market/Picker'
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '../../../../components/ui'
 import { fmtPrice, short } from '../format'
+import { desktopPlatform } from '../platform'
 import { EmptyState, Panel, Pill } from '../market/ui'
 
 import { tenant, type MakerBackend, type MakerView } from './makerApi'
@@ -41,6 +43,7 @@ export function PolicyScreen({
   onNext: () => void
 }) {
   const tm = useMk()
+  const { t } = useTranslation()
   const makerNpub = view.endpoint?.maker_npub ?? ''
   const [rules, setRules] = useState<RuleForm[] | null>(null)
   const [btcUsd, setBtcUsd] = useState<number | null>(null)
@@ -336,7 +339,13 @@ export function PolicyScreen({
               isLoading={busy}
               onClick={() => void sign()}
             >
-              {view.biometric ? tm('policy.signTouchId') : tm('policy.sign')}
+              {view.biometric && desktopPlatform() === 'mac'
+                ? tm('policy.signTouchId')
+                : view.biometric && desktopPlatform() === 'windows'
+                  ? t('p2pUx.signWindows', {
+                      defaultValue: 'Sign with Windows Hello',
+                    })
+                  : tm('policy.sign')}
             </Button>
             {inForce && (
               <Button onClick={onNext} variant="outline">

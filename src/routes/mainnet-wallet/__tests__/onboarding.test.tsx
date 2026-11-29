@@ -97,7 +97,7 @@ function reveal(user: User) {
 
 async function answerQuestions(user: User, words: string, wrongFirst = false) {
   const groups = screen.getAllByRole('group')
-  expect(groups).toHaveLength(3)
+  expect(groups).toHaveLength(4)
   for (const [index, group] of groups.entries()) {
     const position = Array.from(
       { length: words.split(' ').length },
@@ -109,7 +109,7 @@ async function answerQuestions(user: User, words: string, wrongFirst = false) {
     )!
     expect(position).toBeDefined()
     const options = within(group).getAllByRole('radio') as HTMLInputElement[]
-    expect(options).toHaveLength(3)
+    expect(options).toHaveLength(4)
     const correct = words.split(' ')[position]
     const option = options.find((radio) => {
       const word = radio.labels![0].textContent!.trim()

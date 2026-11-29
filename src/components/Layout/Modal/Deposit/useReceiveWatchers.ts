@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { getWalletOverride } from '../../../../api/wallet-override'
 import { isBtcWalletTx } from '../../../../helpers/walletHistoryUtils'
+import { marketApi } from '../../../../routes/trade/nostr-p2p/api'
 import { nodeApi } from '../../../../slices/nodeApi/nodeApi.slice'
 import { logger } from '../../../../utils/logger'
 import type { WalletRgbAsset } from '../../../../utils/rgbUtils'
@@ -16,6 +18,7 @@ export interface DetectedDeposit {
   // Base units: sats for BTC, raw asset units for RGB.
   amount?: number
   confirmed: boolean
+  confirmations?: number
 }
 
 // Watches the BTC wallet for an on-chain deposit while the receive screen is
@@ -28,6 +31,20 @@ export const useOnchainDepositWatcher = (
   const [startedAt] = useState(() => Date.now())
   const baseline = useRef<Set<string>>()
   const [deposit, setDeposit] = useState<DetectedDeposit>()
+
+  useEffect(() => {
+    if (!enabled || !getWalletOverride() || deposit?.confirmed) return
+    let cancelled = false
+    const sync = () => {
+      if (!cancelled) void marketApi.refresh().catch(() => undefined)
+    }
+    sync()
+    const id = setInterval(sync, POLL_MS)
+    return () => {
+      cancelled = true
+      clearInterval(id)
+    }
+  }, [enabled, deposit?.confirmed])
 
   const { data, fulfilledTimeStamp } = nodeApi.useListTransactionsQuery(
     undefined,
@@ -55,9 +72,17 @@ export const useOnchainDepositWatcher = (
             t.received - t.sent > 0
         )
     if (!tx) return
+    const countedField = tx as { confirmations?: number }
+    const counted =
+      typeof countedField.confirmations === 'number'
+        ? countedField.confirmations
+        : tx.confirmation_time
+          ? REQUIRED_CONFIRMATIONS
+          : 0
     const next = {
       amount: tx.received - tx.sent,
-      confirmed: !!tx.confirmation_time,
+      confirmations: counted,
+      confirmed: counted >= REQUIRED_CONFIRMATIONS || !!tx.confirmation_time,
       txid: tx.txid,
     }
     if (next.txid !== deposit?.txid || next.confirmed !== deposit?.confirmed) {

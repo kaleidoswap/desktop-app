@@ -138,9 +138,32 @@ export function makerSettlement(
 }
 
 /**
- * A limit that has not been accepted. Platform and network come from the
- * daemon's current schedule, so they are estimates of what the taker would
- * fund. The RGB output is not known until an offer exists.
+ * Sats the daemon keeps on the buyer's RGB output. Prefer a figure the daemon
+ * reported (`/api/info`), then the value every current offer uses. The last
+ * resort is the anchor this build's offers settle with, and it is always
+ * labeled an estimate. It is never written back onto a stored trade.
+ */
+export const ESTIMATED_RGB_OUTPUT_SAT = 1_000
+
+export function quotedRgbOutput(
+  reported: number | null | undefined,
+  offers: ReadonlyArray<{ rgb_output_sat?: number | null }> = []
+): number {
+  const direct = knownSats(reported)
+  if (direct !== null) return direct
+  const values = offers
+    .map((o) => knownSats(o.rgb_output_sat))
+    .filter((n): n is number => n !== null)
+  if (values.length > 0 && values.every((n) => n === values[0]))
+    return values[0]!
+  return ESTIMATED_RGB_OUTPUT_SAT
+}
+
+/**
+ * A limit that has not been accepted. Platform, network, and the RGB output
+ * are estimates of the offer the daemon would publish. The taker funds both
+ * fees. Only the buyer funds the RGB output, and that output stays in the
+ * buyer's wallet.
  */
 export function makerEstimate(input: {
   side: Side
@@ -148,7 +171,12 @@ export function makerEstimate(input: {
   feeBps: number
   minFeeSat: number
   networkFeeSat: number
-}): { estimates: { network: true; platform: true }; settlement: Settlement } {
+  /** Estimated sats kept with the buyer's RGB output. Omit when it is unknown. */
+  rgbOutputSat?: number | null
+}): {
+  estimates: { network: true; platform: true; rgb: boolean }
+  settlement: Settlement
+} {
   const priceSat = knownSats(input.priceSat)
   const platform =
     priceSat === null
@@ -157,13 +185,14 @@ export function makerEstimate(input: {
           Math.floor((priceSat * input.feeBps) / 10_000),
           knownSats(input.minFeeSat) ?? 0
         )
+  const rgbOutputSat = knownSats(input.rgbOutputSat)
   return {
-    estimates: { network: true, platform: true },
+    estimates: { network: true, platform: true, rgb: rgbOutputSat !== null },
     settlement: settle({
       networkFeeSat: knownSats(input.networkFeeSat),
       platformFeeSat: platform,
       priceSat: priceSat ?? -1,
-      rgbOutputSat: null,
+      rgbOutputSat,
       role: 'maker',
       side: input.side,
     }),

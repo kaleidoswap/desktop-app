@@ -1,5 +1,11 @@
 import { PageHeader } from 'kaleido-ui'
-import { KeyRound, RadioTower, RefreshCw, ScanSearch } from 'lucide-react'
+import {
+  KeyRound,
+  Loader2,
+  RadioTower,
+  RefreshCw,
+  ScanSearch,
+} from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -22,13 +28,19 @@ const Section = ({
   <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-divider/10 bg-surface-elevated/40 p-5">
     <div className="flex min-w-[260px] flex-1 flex-col gap-1">
       <h2 className="text-base font-medium text-content-primary">{title}</h2>
-      <p className="text-sm leading-relaxed text-content-tertiary">{body}</p>
+      <p className="text-sm leading-relaxed text-content-secondary">{body}</p>
     </div>
     <div className="flex flex-wrap items-center gap-2">{children}</div>
   </section>
 )
 
-function TradingWalletPreferences({ networkKey }: { networkKey: string }) {
+function TradingWalletPreferences({
+  networkKey,
+  restarting,
+}: {
+  networkKey: string
+  restarting: boolean
+}) {
   const { t } = useTranslation()
   const { rescan, restart } = useP2pSession()
   const [relays, setRelays] = useState<P2pRelaySettings | null>(null)
@@ -114,7 +126,7 @@ function TradingWalletPreferences({ networkKey }: { networkKey: string }) {
         title={t('p2pSettings.upkeep', { defaultValue: 'Trading wallet' })}
       >
         <Button
-          disabled={busy}
+          disabled={busy || restarting}
           icon={<ScanSearch size={14} />}
           onClick={() => void run(rescan)}
           variant="outline"
@@ -122,8 +134,14 @@ function TradingWalletPreferences({ networkKey }: { networkKey: string }) {
           {t('p2pSettings.rescan', { defaultValue: 'Full scan' })}
         </Button>
         <Button
-          disabled={busy}
-          icon={<RefreshCw size={14} />}
+          disabled={busy || restarting}
+          icon={
+            restarting ? (
+              <Loader2 className="animate-spin" size={14} />
+            ) : (
+              <RefreshCw size={14} />
+            )
+          }
           onClick={() => void run(restart)}
           variant="outline"
         >
@@ -152,8 +170,25 @@ export function Component() {
     <div className="flex flex-col gap-4">
       <PageHeader title={t('settings.applicationSettings')} variant="page" />
       <ApplicationPreferences />
-      {phase === 'running' && config && (
-        <TradingWalletPreferences key={account} networkKey={config.key} />
+      {(phase === 'running' || phase === 'starting') && config && (
+        <>
+          {phase === 'starting' && (
+            <p className="flex items-center gap-2 text-sm text-content-primary">
+              <Loader2
+                aria-hidden
+                className="h-4 w-4 animate-spin text-primary"
+              />
+              {t('p2pMarket.starting', {
+                defaultValue: 'Starting your trading wallet…',
+              })}
+            </p>
+          )}
+          <TradingWalletPreferences
+            key={account}
+            networkKey={config.key}
+            restarting={phase === 'starting'}
+          />
+        </>
       )}
     </div>
   )

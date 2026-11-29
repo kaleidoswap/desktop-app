@@ -14,6 +14,7 @@ import { useAppDispatch } from '../../app/store/hooks'
 import { Modal } from '../../components/ui'
 import { uiSliceActions } from '../../slices/ui/ui.slice'
 import { marketApi } from '../trade/nostr-p2p/api'
+import { desktopPlatform } from '../trade/nostr-p2p/platform'
 import { useOptionalP2pSession } from '../trade/nostr-p2p/session'
 
 const SEEN_KEY = 'p2p-guide.seen.v1'
@@ -71,6 +72,28 @@ export function P2pGuide() {
     setStep(0)
   }
 
+  const os = desktopPlatform()
+  const walletLock =
+    os === 'windows'
+      ? t('p2pUx.introWindows', {
+          defaultValue:
+            'This wallet is yours alone: its keys stay on this computer, protected by Windows Hello and Credential Manager.',
+        })
+      : os === 'linux'
+        ? t('p2pUx.introLinux', {
+            defaultValue:
+              'This wallet is yours alone: its keys stay on this computer, in the system keyring (gnome-keyring or KWallet).',
+          })
+        : os === 'mac'
+          ? t('p2pUx.introMac', {
+              defaultValue:
+                'This wallet is yours alone: its keys stay on this computer, locked behind Touch ID.',
+            })
+          : t('p2pUx.introOther', {
+              defaultValue:
+                'This wallet is yours alone: its keys stay on this computer, in the operating system’s credential store.',
+            })
+
   const steps: {
     icon: LucideIcon
     title: string
@@ -80,10 +103,7 @@ export function P2pGuide() {
     {
       icon: KeyRound,
       points: [
-        t('p2pGuide.wallet1', {
-          defaultValue:
-            'This wallet is yours alone: its keys stay on this computer, locked behind Touch ID.',
-        }),
+        walletLock,
         t('p2pGuide.wallet2', {
           defaultValue:
             'The 12-word recovery phrase brings back your bitcoin. Keep it written down, offline. (Settings → Recovery phrase)',
@@ -196,7 +216,7 @@ export function P2pGuide() {
       title={t('p2pGuide.title', { defaultValue: 'How P2P trading works' })}
       viewport
     >
-      <div className="flex flex-col gap-5 p-6">
+      <div className="flex min-h-[28rem] flex-col gap-5 p-6">
         <div className="flex items-center gap-4">
           <span className="flex h-12 w-12 flex-none items-center justify-center rounded-2xl bg-primary/10 text-primary">
             <s.icon className="h-6 w-6" />
