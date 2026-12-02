@@ -138,11 +138,11 @@ export function Activity({
   return (
     <Panel
       className="flex flex-col gap-3"
-      label={tr('activity.title', 'Your activity')}
+      label={tr('activity.title', 'Your orders & trades')}
     >
       <header className="flex items-baseline justify-between gap-3">
         <h2 className="text-subhead font-medium text-content-primary">
-          {tr('activity.title', 'Your activity')}
+          {tr('activity.title', 'Your orders & trades')}
         </h2>
         <span className="text-tiny text-content-tertiary">
           {tr('activity.local', 'On this wallet')}

@@ -318,8 +318,12 @@ export function DesktopFrame({
                           className={`${drawerLabelClass} gap-2 rounded-lg px-3 py-2 [&>span:last-child]:text-caption [&>span:last-child]:font-medium`}
                           icon={
                             collapsed ? (
-                              <span className="text-caption font-semibold">
+                              <span className="relative inline-flex items-center justify-center text-caption font-semibold">
                                 {Array.from(name).slice(0, 2).join('')}
+                                <span
+                                  aria-hidden
+                                  className={`absolute -bottom-1 -right-1.5 size-2 rounded-full ${connected ? 'bg-status-success' : 'border border-content-tertiary bg-surface-base'}`}
+                                />
                               </span>
                             ) : (
                               <span

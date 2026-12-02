@@ -3486,7 +3486,7 @@
         "confirmingPlain": "承認待ち",
         "failed": "失敗",
         "inProgress": "進行中",
-        "title": "あなたのアクティビティ",
+        "title": "注文とトレード",
         "noOrders": "未約定の注文はありません",
         "noOrdersBody": "指値注文を出すと、誰かが応じるまでここに残ります。",
         "buy": "Buy",

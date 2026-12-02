@@ -88,10 +88,10 @@ export function OrderBook({
           <span
             aria-hidden
             className={cx(
-              'pointer-events-none absolute inset-y-0 right-0 rounded-lg',
+              'pointer-events-none absolute inset-y-0 rounded-lg',
               side === 'ask'
-                ? 'bg-status-danger-subtle'
-                : 'bg-status-success-subtle'
+                ? 'left-0 bg-status-danger-subtle'
+                : 'right-0 bg-status-success-subtle'
             )}
             style={{ width: `${(r.cum / max) * 100}%` }}
           />
@@ -163,10 +163,19 @@ export function OrderBook({
       aria-label={tr('book.title', 'Order book')}
       className="@container flex min-w-0 flex-col p-3 sm:p-4"
     >
-      <header className="flex items-baseline justify-between gap-3 px-2 pb-2">
-        <h2 className="text-subhead font-medium text-content-primary">
-          {tr('book.title', 'Order book')}
-        </h2>
+      <header className="flex flex-wrap items-baseline justify-between gap-3 px-2 pb-2">
+        <div className="flex items-baseline gap-2.5">
+          <h2 className="text-subhead font-medium text-content-primary">
+            {tr('book.title', 'Order book')}
+          </h2>
+          {both && spreadPct !== undefined && (
+            <span className="rounded-md bg-surface-raised px-1.5 py-0.5 text-tiny tabular-nums text-content-secondary">
+              {tr('book.spread', 'spread {{pct}}%', {
+                pct: spreadPct.toFixed(2),
+              })}
+            </span>
+          )}
+        </div>
         <span
           className="text-right text-caption text-content-secondary"
           title={tr(
@@ -182,11 +191,6 @@ export function OrderBook({
             : tr('book.open', '{{n}} open', { n: asks.length + bids.length })}
         </span>
       </header>
-      {both && spreadPct !== undefined && (
-        <span className="px-2 pb-2 text-caption tabular-nums text-content-secondary">
-          {tr('book.spread', 'spread {{pct}}%', { pct: spreadPct.toFixed(2) })}
-        </span>
-      )}
       {reaching && (
         <p className="mx-2 mb-2 rounded-lg bg-primary/10 px-2.5 py-1.5 text-tiny text-content-secondary">
           {tr(

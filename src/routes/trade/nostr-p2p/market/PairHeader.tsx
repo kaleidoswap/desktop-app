@@ -104,14 +104,16 @@ export function MarketStats({
   open: number
 }) {
   const tr = useTr()
-  const rows = [
+  const rows: [string, string, string?][] = [
     [
       tr('header.bestBuy', 'Best buy'),
       bestBid === undefined ? '–' : `${fmtPrice(bestBid)} sat`,
+      bestBid === undefined ? undefined : 'text-status-success',
     ],
     [
       tr('header.bestSell', 'Best sell'),
       bestAsk === undefined ? '–' : `${fmtPrice(bestAsk)} sat`,
+      bestAsk === undefined ? undefined : 'text-status-danger',
     ],
     [
       tr('header.lastOwn', 'Your last trade'),
@@ -120,11 +122,13 @@ export function MarketStats({
     [tr('header.openOrders', 'Open orders'), String(open)],
   ]
   return (
-    <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4 lg:col-span-2">
-      {rows.map(([label, value]) => (
+    <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+      {rows.map(([label, value, toneClass]) => (
         <div key={label}>
           <dt className="text-caption text-content-secondary">{label}</dt>
-          <dd className="font-semibold tabular-nums">{value}</dd>
+          <dd className={`font-semibold tabular-nums ${toneClass ?? ''}`}>
+            {value}
+          </dd>
         </div>
       ))}
     </dl>

@@ -3486,7 +3486,7 @@
         "confirmingPlain": "Confirmation",
         "failed": "Échec",
         "inProgress": "En cours",
-        "title": "Votre activité",
+        "title": "Vos ordres et trades",
         "noOrders": "Aucun ordre ouvert",
         "noOrdersBody": "Placez un ordre à cours limité : il reste ici jusqu’à ce que quelqu’un le prenne.",
         "buy": "Buy",

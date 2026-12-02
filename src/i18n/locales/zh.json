@@ -3477,7 +3477,7 @@
         "confirmingPlain": "确认中",
         "failed": "失败",
         "inProgress": "进行中",
-        "title": "你的活动",
+        "title": "你的订单与交易",
         "noOrders": "没有未成交订单",
         "noOrdersBody": "挂一个限价单，它会留在这里，直到有人成交。",
         "buy": "Buy",

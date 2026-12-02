@@ -1,4 +1,4 @@
-import { Button, PageHeader, cardSurface } from 'kaleido-ui'
+import { Button, cardSurface } from 'kaleido-ui'
 import { ArrowLeftRight, Plus, RadioTower, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'react-toastify'
@@ -11,6 +11,8 @@ import { NostrProfilesMenu } from '../NostrProfilesMenu'
 import { ORIGINAL_WALLET_LABEL } from '../wallets'
 import { ordersAwaitingRelay, ordersOnScreen, splitBook } from '../book'
 import {
+  fmtSats,
+  fmtUnits,
   networkLabel,
   tickerOf,
   tradeUnitPrice,
@@ -278,80 +280,89 @@ function SignedMarket({
     (balance.data?.btc_pending_sat ?? 0) > 0 ||
     (balance.data?.assets ?? []).some((a) => a.total > 0)
 
+  const marketAssetBalance = balance.data?.assets?.find(
+    (a) => a.asset_id === current
+  )
+  const freeCoins = balance.data?.btc_coins?.length
+
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <PageHeader
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            {onSimpleSwap && (
-              <Button onClick={onSimpleSwap} size="sm" type="button">
-                <ArrowLeftRight aria-hidden size={15} />
-                {tr('offers.simpleSwap', 'Simple swap')}
-              </Button>
-            )}
-            {market && (
-              <Button
-                onClick={(event) => {
-                  setOfferId(null)
-                  setCompose(true)
-                  focusTicket(event.currentTarget)
-                }}
-                size="sm"
-                type="button"
-                variant="surface"
-              >
-                <Plus aria-hidden size={16} />
-                {tr('offers.publish', 'Publish offer')}
-              </Button>
-            )}
-            {showNetwork && (
-              <Pill tone={inf.network === 'mainnet' ? 'success' : 'warning'}>
-                {networkLabel(inf.network)}
-              </Pill>
-            )}
-            {walletLabel && walletLabel !== ORIGINAL_WALLET_LABEL && (
-              <span className="self-center text-caption text-content-secondary">
-                {walletLabel}
-              </span>
-            )}
-            <NostrProfilesMenu npub={inf.npub} onSwitched={onProfileSwitched} />
-            {onManageRelays && (
-              <Button
-                aria-haspopup="dialog"
-                onClick={onManageRelays}
-                size="sm"
-                type="button"
-                variant="surface"
-              >
-                <RadioTower aria-hidden size={15} />
-                {tr('offers.nostrRelays', 'Relays ({{n}})', {
-                  n: inf.relays?.length ?? 0,
-                })}
-              </Button>
-            )}
-            {onManageRelays && (book.error || book.data) && (
-              <span
-                className={
-                  book.error
-                    ? 'text-caption text-status-danger'
-                    : 'text-caption text-status-success'
-                }
-              >
-                {book.error
-                  ? t('p2pUx.relayStatusDown', {
-                      defaultValue: 'The last book read failed.',
-                    })
-                  : t('p2pUx.relayStatusOk', {
-                      defaultValue: 'The order book was read.',
-                    })}
-              </span>
-            )}
-          </div>
-        }
-        className="[&_[data-slot=page-header-actions]]:max-w-full"
-        title={t('unified.market', { defaultValue: 'Nostr P2P market' })}
-        variant="page"
-      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="sr-only">
+          {t('unified.market', { defaultValue: 'Nostr P2P market' })}
+        </h1>
+        <div className="flex flex-wrap items-center gap-2">
+          {market && (
+            <Button
+              onClick={(event) => {
+                setOfferId(null)
+                setCompose(true)
+                focusTicket(event.currentTarget)
+              }}
+              size="sm"
+              type="button"
+            >
+              <Plus aria-hidden size={16} />
+              {tr('offers.publish', 'Publish offer')}
+            </Button>
+          )}
+          {onSimpleSwap && (
+            <Button
+              onClick={onSimpleSwap}
+              size="sm"
+              type="button"
+              variant="surface"
+            >
+              <ArrowLeftRight aria-hidden size={15} />
+              {tr('offers.simpleSwap', 'Simple swap')}
+            </Button>
+          )}
+          {showNetwork && (
+            <Pill tone={inf.network === 'mainnet' ? 'success' : 'warning'}>
+              {networkLabel(inf.network)}
+            </Pill>
+          )}
+          {walletLabel && walletLabel !== ORIGINAL_WALLET_LABEL && (
+            <span className="self-center text-caption text-content-secondary">
+              {walletLabel}
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <NostrProfilesMenu npub={inf.npub} onSwitched={onProfileSwitched} />
+          {onManageRelays && (
+            <Button
+              aria-haspopup="dialog"
+              onClick={onManageRelays}
+              size="sm"
+              type="button"
+              variant="quiet"
+            >
+              <RadioTower aria-hidden size={15} />
+              {tr('offers.nostrRelays', 'Relays ({{n}})', {
+                n: inf.relays?.length ?? 0,
+              })}
+            </Button>
+          )}
+          {onManageRelays && (book.error || book.data) && (
+            <span
+              className={
+                book.error
+                  ? 'text-caption text-status-danger'
+                  : 'text-caption text-status-success'
+              }
+            >
+              {book.error
+                ? t('p2pUx.relayStatusDown', {
+                    defaultValue: 'The last book read failed.',
+                  })
+                : t('p2pUx.relayStatusOk', {
+                    defaultValue: 'The order book was read.',
+                  })}
+            </span>
+          )}
+        </div>
+      </div>
       {(book.error || mine.error) && (
         <p className="rounded-xl bg-status-warning-subtle px-4 py-2 text-caption text-content-primary">
           {tr(
@@ -363,28 +374,65 @@ function SignedMarket({
 
       {market && (
         <section
-          className={cx(
-            cardSurface.secondary,
-            'flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-4'
-          )}
+          className={cx(cardSurface.secondary, 'flex flex-col gap-3 p-4')}
         >
-          <PairHeader
-            markets={markets}
-            onSelect={chooseMarket}
-            registry={
-              marketOrders.find((o) => o.registry?.ticker_differs)?.registry ??
-              marketOrders[0]?.registry
-            }
-            selected={current}
-          />
-          <MarketStats
-            bestAsk={asks[0]?.unit_price}
-            bestBid={bids[0]?.unit_price}
-            last={
-              lastTrade ? tradeUnitPrice(lastTrade, knownPrecision) : undefined
-            }
-            open={marketOrders.length}
-          />
+          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+            <PairHeader
+              markets={markets}
+              onSelect={chooseMarket}
+              registry={
+                marketOrders.find((o) => o.registry?.ticker_differs)
+                  ?.registry ?? marketOrders[0]?.registry
+              }
+              selected={current}
+            />
+            <MarketStats
+              bestAsk={asks[0]?.unit_price}
+              bestBid={bids[0]?.unit_price}
+              last={
+                lastTrade
+                  ? tradeUnitPrice(lastTrade, knownPrecision)
+                  : undefined
+              }
+              open={marketOrders.length}
+            />
+          </div>
+          {balance.data && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-divider/20 pt-2.5 text-caption text-content-secondary">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
+                <span>
+                  <strong className="font-semibold text-content-primary">
+                    {fmtSats(availableSats(balance.data))} sats
+                  </strong>
+                  {freeCoins !== undefined && (
+                    <span className="ml-1.5 text-content-tertiary">
+                      · {t('p2pWallet.coins', { count: freeCoins })}
+                    </span>
+                  )}
+                </span>
+                {marketAssetBalance && (
+                  <span>
+                    <strong className="font-semibold text-content-primary">
+                      {fmtUnits(
+                        marketAssetBalance.spendable,
+                        marketAssetBalance.precision
+                      )}{' '}
+                      {market.ticker}
+                    </strong>
+                  </span>
+                )}
+              </div>
+              {deposit && (
+                <button
+                  className="font-medium text-brand hover:underline"
+                  onClick={deposit}
+                  type="button"
+                >
+                  {t('p2pMarket.funds.title2', 'Move funds')}
+                </button>
+              )}
+            </div>
+          )}
         </section>
       )}
       <div
@@ -583,18 +631,6 @@ function SignedMarket({
               onRefresh={syncWallet}
               onRescan={onRescan}
             />
-            {market && !compose && (
-              <TradeTicket
-                asset={market}
-                balance={balance.data}
-                info={inf}
-                key={market.asset_id}
-                onOpenFunds={deposit}
-                onPlaced={refreshAll}
-                onReview={setTaking}
-                orders={marketOrders}
-              />
-            )}
             <div className="lg:col-span-2">
               <HowItWorks
                 active={
