@@ -3,7 +3,7 @@
  * prepare-mind-bundle — stage the KaleidoMind agent for a PACKAGED build.
  *
  * Run this BEFORE `tauri build`. It produces `src-tauri/resources/mind/`:
- *   provider/   — @kaleidorg/mind-provider (+ @qvac/sdk), installed from pinned release packages
+ *   provider/   — @kaleidoswap/mind-provider (+ @qvac/sdk), installed from pinned release packages
  *   mcp/        — kaleido-mcp, installed from pinned release packages
  *   node[.exe]  — a Node runtime for the TARGET platform
  *
@@ -38,7 +38,7 @@ import { tmpdir } from 'node:os'
 
 const NODE_VERSION = process.env.NODE_VERSION ?? '20.18.1' // pin; match CI
 // Picks its defaults from KALEIDO_NETWORK (set by mind.rs). The Spark/Liquid
-// wallets and @kaleidorg/swap-sdk (submarine swaps) are optional peers that need
+// wallets and kaleidoswap (submarine swaps) are optional peers that need
 // a Liquid seed, which the desktop does not pass, so they are left out.
 // mind requires >= 0.20; the provider runs desktop-only.
 const QVAC_VERSION = process.env.QVAC_VERSION ?? '0.21.0'
@@ -309,8 +309,8 @@ function fetchNode() {
 console.log(`Staging KaleidoMind bundle (from npm) → ${out}`)
 reset()
 installFromNpm('provider', {
-  '@kaleidorg/mind-provider': process.env.PROVIDER_VERSION ?? pinnedPackage('@kaleidorg/mind-provider'),
-  '@kaleidorg/mind': process.env.MIND_VERSION ?? pinnedPackage('@kaleidorg/mind'),
+  '@kaleidoswap/mind-provider': process.env.PROVIDER_VERSION ?? pinnedPackage('@kaleidoswap/mind-provider'),
+  '@kaleidoswap/mind': process.env.MIND_VERSION ?? pinnedPackage('@kaleidoswap/mind'),
   '@qvac/sdk': QVAC_VERSION,
 })
 assertPlatformRuntimes('provider')

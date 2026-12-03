@@ -19,7 +19,7 @@ const feedSchema = z.object({
   schemaVersion: z.literal(1),
 })
 const CACHE_KEY = 'kaleido-mind.catalog.v1'
-const REGISTRY_URL = 'https://registry.npmjs.org/@kaleidorg%2fmind/latest'
+const REGISTRY_URL = 'https://registry.npmjs.org/@kaleidoswap%2fmind/latest'
 
 export function customModelId(
   model: Pick<CatalogModel, 'hfRepo' | 'hfFile'>
@@ -137,7 +137,7 @@ export async function loadModelCatalog(
       .object({ version: z.string().regex(/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/) })
       .parse(await metadata.json())
     const response = await fetch(
-      `https://cdn.jsdelivr.net/npm/@kaleidorg/mind@${version}/dist/qvac/models.js`,
+      `https://cdn.jsdelivr.net/npm/@kaleidoswap/mind@${version}/dist/qvac/models.js`,
       { signal: controller.signal }
     )
     if (!response.ok) throw new Error('Catalog unavailable')
