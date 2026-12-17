@@ -114,6 +114,16 @@ pub fn init() -> Result<(), String> {
         "ALTER TABLE Accounts ADD COLUMN language TEXT DEFAULT 'en'",
         (),
     );
+    // Older Mutinynet accounts stored the former Esplora default explicitly.
+    // Keep custom endpoints and public Signet accounts intact.
+    conn.execute(
+        "UPDATE Accounts SET indexer_url = 'https://esplora.mutinynet.kaleidoswap.com'
+         WHERE network = 'SignetCustom' COLLATE NOCASE
+           AND rtrim(trim(indexer_url), '/') = 'https://esplora.signet.kaleidoswap.com' COLLATE NOCASE",
+        (),
+    )
+    .map_err(|e| format!("failed to migrate Mutinynet indexer: {}", e))?;
+
     // Add ChannelOrders table
     conn.execute(
         "CREATE TABLE IF NOT EXISTS 'ChannelOrders' (

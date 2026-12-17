@@ -21,6 +21,13 @@ describe('NETWORK_DEFAULTS', () => {
     }
   })
 
+  it('keeps the Mutinynet indexer separate from public Signet', () => {
+    expect(NETWORK_DEFAULTS.SignetCustom.indexer_url).toBe(
+      'https://esplora.mutinynet.kaleidoswap.com'
+    )
+    expect(NETWORK_DEFAULTS.Signet.indexer_url).toBe('')
+  })
+
   it('seeds Mutinynet with both public makers', () => {
     expect(getDefaultMakerUrls('SignetCustom')).toEqual([
       'https://api.mutinynet2.kaleidoswap.com/',
