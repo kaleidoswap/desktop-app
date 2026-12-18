@@ -56,8 +56,8 @@ sysinfo = { version = "0.37", default-features = false, features = ["system"] }
 
 # Maker signer: the client side of a hosted p2pd maker (kaleidoswap/p2pd, branch feat/desktop-next).
 # Use the same rgb-lib revision as the pinned signer-core.
-signer-core = { git = "https://github.com/kaleidoswap/p2pd", rev = "33083778748a3cff41e86d2fd09c035c2e5c79f2" }
-rgb-lib = { git = "https://github.com/kaleidoswap/rgb-lib", rev = "ff8954d884eb8d10b207baaa8d16420754254cf3", features = ["esplora", "camel_case"] }
+signer-core = { git = "https://github.com/kaleidoswap/p2pd", rev = "a48f0c0ba77dd42e2f09e35fc2787c16a9ac536d" }
+rgb-lib = { git = "https://github.com/kaleidoswap/rgb-lib", rev = "8581f0c10171275bc85f353daf50b241506bbb09", features = ["esplora", "camel_case"] }
 base64 = "0.22"
 
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -80,7 +80,7 @@ tauri-plugin-updater = "2.14.1"
 # Same narrow LRU dependency backport as p2pd; see vendor/README.md.
 [patch.crates-io]
 # Use the same patched Esplora HTTPS client as the bundled daemon.
-esplora-client = { git = "https://github.com/kaleidoswap/p2pd", rev = "33083778748a3cff41e86d2fd09c035c2e5c79f2" }
+esplora-client = { git = "https://github.com/kaleidoswap/p2pd", rev = "a48f0c0ba77dd42e2f09e35fc2787c16a9ac536d" }
 nostr-database = { path = "vendor/nostr-database" }
 nostr-relay-pool = { path = "vendor/nostr-relay-pool" }
 
