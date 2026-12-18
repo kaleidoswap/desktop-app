@@ -102,7 +102,7 @@ fn secrets(network: &str) -> Result<Secrets, String> {
         return serde_json::from_str(&raw).map_err(|_| "the stored signer keys are damaged".into());
     }
     let btc = rgb_lib::BitcoinNetwork::from_str(network).map_err(|e| e.to_string())?;
-    let keys = rgb_lib::generate_keys(btc, rgb_lib::keys::WitnessVersion::Taproot);
+    let keys = rgb_lib::keys::generate_keys(btc, rgb_lib::keys::WitnessVersion::Taproot);
     let s = Secrets {
         mnemonic: keys.mnemonic,
         nostr_secret: Keys::generate().secret_key().to_secret_hex(),
@@ -120,7 +120,7 @@ fn nostr_keys(s: &Secrets) -> Result<Keys, String> {
 
 fn wallet_keys(network: &str, s: &Secrets) -> Result<rgb_lib::keys::Keys, String> {
     let btc = rgb_lib::BitcoinNetwork::from_str(network).map_err(|e| e.to_string())?;
-    rgb_lib::restore_keys(
+    rgb_lib::keys::restore_keys(
         btc,
         s.mnemonic.clone(),
         rgb_lib::keys::WitnessVersion::Taproot,
