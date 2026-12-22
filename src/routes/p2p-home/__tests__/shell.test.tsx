@@ -138,3 +138,38 @@ it.each([true, false])(
     }
   }
 )
+
+it.each([
+  ['/p2p/home', true],
+  ['/p2p/maker', false],
+])(
+  'frames %s and shows it before the trading wallet is set up: %s',
+  async (path, shown) => {
+    await i18n.changeLanguage('en')
+    const config = { key: 'Signet', label: 'Signet', network: 'signet' }
+    const session = vi.mocked(useOptionalP2pSession, { partial: true })
+    session.mockReturnValue({
+      config,
+      networks: [config],
+      options: [config],
+      phase: 'setup',
+    })
+    try {
+      render(
+        <Provider store={store}>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route element={<Component />}>
+                <Route element={<p>Page</p>} path={path} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </Provider>
+      )
+      expect(screen.getByRole('heading', { level: 1 })).toBeVisible()
+      expect(!!screen.queryByText('Page')).toBe(shown)
+    } finally {
+      session.mockReturnValue(null)
+    }
+  }
+)
