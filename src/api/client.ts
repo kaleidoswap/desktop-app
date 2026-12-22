@@ -39,7 +39,7 @@ export const normalizeNodeUrl = (
   }
 }
 
-/** The maker/LSP client. The node's bearer token must never be passed to it. */
+/** The maker/LSP client, separate from the node's. */
 export const getKaleidoClient = async (
   state: MinimalState
 ): Promise<KaleidoClient> => {

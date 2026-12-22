@@ -55,7 +55,7 @@ describe('node client', () => {
     expect(await getNodeApiWrapper(state)).toBe(wallet)
   })
 
-  it('sends the bearer token to the node and never to the maker', async () => {
+  it('uses separate clients for the node and the maker', async () => {
     const { KaleidoClient } = await import('kaleido-sdk')
     const { RlnClient } = await import('@kaleidoswap/rln-sdk')
     const { getNodeApiWrapper } = await import('../client')
