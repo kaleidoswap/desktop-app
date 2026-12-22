@@ -11,7 +11,8 @@
 - KaleidoSwap Beta uses its own profiles, credentials and node data alongside the stable app. Create a disposable test wallet in the beta.
 - Connect to a remote RGB Lightning node or run a local node on a supported test network. The bundled node and Docker image use RLN 0.11.1, which supports bridged assets such as the Mutinynet test USDT.
 - Bridged and inflatable assets can be selected for channels, swaps and orders, like fixed-supply ones.
-- New Mutinynet accounts use the maker at `api.signet.kaleidoswap.com`, and test network presets use RGB proxies that node 0.11 supports.
+- Test networks use RGB proxies that node 0.11 supports, and Mutinynet uses the maker at `api.signet.kaleidoswap.com`. Accounts that still have the former presets move to them; custom endpoints stay as they are.
+- RGB wallets move to RGB 0.11.2-rc.4. Fixed-supply assets carry over. Inflatable and bridged assets issued with earlier versions, including the former Mutinynet test USDT, can no longer be read; the faucet gives the new one.
 
 ### P2P trading on test networks
 
