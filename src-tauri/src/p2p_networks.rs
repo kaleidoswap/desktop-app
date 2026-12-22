@@ -54,7 +54,7 @@ const NETWORKS: &[Network] = &[
             "wss://relay.primal.net",
             "wss://offchain.pub",
         ],
-        indexer_url: "https://esplora.signet.kaleidoswap.com",
+        indexer_url: "https://esplora.mutinynet.kaleidoswap.com",
         proxy_url: RGB_PROXY_V1,
         fee_address: "tb1qksue05dv7z57mezp3j74cr64lrah57vufhjktw",
         fee_bps: 100,

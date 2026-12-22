@@ -70,7 +70,7 @@ def ready(is_running):
     raise TimeoutError('Signet daemon did not become ready within 150 seconds')
 
 common = ['--name', name, '--port', str(port),
-          '--network', 'signetcustom', '--indexer', 'https://esplora.signet.kaleidoswap.com',
+          '--network', 'signetcustom', '--indexer', 'https://esplora.mutinynet.kaleidoswap.com',
           '--proxy', PROXY, '--relay', 'wss://relay.kaleidoswap.com',
           '--fee-address', 'tb1qksue05dv7z57mezp3j74cr64lrah57vufhjktw', '--fee-bps', '100',
           '--min-fee-sat', '1000', '--keystore', 'encrypted', '--no-rgbmap']
