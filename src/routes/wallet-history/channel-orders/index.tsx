@@ -46,6 +46,7 @@ import {
 import { nodeApi } from '../../../slices/nodeApi/nodeApi.slice'
 import { logger } from '../../../utils/logger'
 import { getChannelOrderDisplayState } from '../../../utils/channelOrderUtils'
+import { getFungibleAssets } from '../../../utils/rgbUtils'
 
 interface ChannelOrder {
   id: number
@@ -779,10 +780,12 @@ export const Component = () => {
 
   const { data: assetsData } = nodeApi.endpoints.listAssets.useQuery()
 
-  const uniqueAssets = (assetsData?.nia || []).map((asset: any) => ({
-    id: asset.asset_id,
-    label: `${asset.name} (${asset.ticker})`,
-  }))
+  const uniqueAssets = (getFungibleAssets(assetsData) || []).map(
+    (asset: any) => ({
+      id: asset.asset_id,
+      label: `${asset.name} (${asset.ticker})`,
+    })
+  )
 
   const filteredOrders = orders.filter((order) => {
     if (!order.order_id.toLowerCase().includes(searchTerm.toLowerCase()))

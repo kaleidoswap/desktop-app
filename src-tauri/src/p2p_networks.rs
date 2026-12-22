@@ -54,7 +54,7 @@ const NETWORKS: &[Network] = &[
             "wss://relay.primal.net",
             "wss://offchain.pub",
         ],
-        indexer_url: "https://esplora.signet.kaleidoswap.com",
+        indexer_url: "https://esplora.mutinynet.kaleidoswap.com",
         proxy_url: RGB_PROXY_V1,
         fee_address: "tb1qksue05dv7z57mezp3j74cr64lrah57vufhjktw",
         fee_bps: 100,
@@ -391,7 +391,7 @@ mod tests {
         let list: Vec<serde_json::Value> = serde_json::from_str(&json).unwrap();
         let tickers: Vec<&str> = list.iter().map(|a| a["ticker"].as_str().unwrap()).collect();
         assert_eq!(tickers, vec!["TESTUSD", "TESTXAU", "USDT"]);
-        let mutiny_usdt = "rgb:2FB8lVZA-dnFf4ci-wdU9xin-Rjm72L1-LSOyAq3-KAICMoI";
+        let mutiny_usdt = "rgb:rHl0WnFw-o_q5Ms6-iBo5mbV-v4V_Wmg-_UY93Ya-fQLQ7Vo";
         let signet_usdt = "rgb:uVMNCuVU-U00Y_wv-6~7ZbW7-tEuUMcE-pB0wDzC-nt7Qsdc";
         assert_eq!(list[2]["asset_id"], mutiny_usdt);
         let signet: Vec<serde_json::Value> =

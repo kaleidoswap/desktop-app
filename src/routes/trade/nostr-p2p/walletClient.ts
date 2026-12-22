@@ -11,7 +11,7 @@ import type {
   DecodeRGBInvoiceRequest,
   DecodeRGBInvoiceResponse,
   RlnClient,
-} from 'kaleido-sdk/rln'
+} from '@kaleidoswap/rln-sdk'
 
 import { NodeApiWrapper } from '../../../api/node-api-wrapper'
 

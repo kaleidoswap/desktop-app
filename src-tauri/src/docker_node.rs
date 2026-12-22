@@ -12,7 +12,7 @@ use crate::rgb_node::NodeState;
 
 /// Pinned per app release so every install runs the node version it was tested with.
 const RLN_IMAGE_REPO: &str = "kaleidoswap/rgb-lightning-node";
-const RLN_IMAGE: &str = "kaleidoswap/rgb-lightning-node:0.10.3@sha256:f162e1a0d75ee8e5ea8047c48ac62807cedb3a529bec1a68fa4d8b397e8d7c19";
+const RLN_IMAGE: &str = "kaleidoswap/rgb-lightning-node:0.11.1@sha256:02762d6b6f4bfc893d870a7ec58cdeb5ce6c371ae3e25d4da8a7e7f41a7093e0";
 /// The daemon API is unauthenticated, so it must only be reachable from this machine.
 const DAEMON_BIND_ADDR: &str = "127.0.0.1";
 const DEFAULT_BASE_DAEMON_PORT: u16 = 3001;

@@ -25,6 +25,7 @@ import {
   SwapDetails,
   SwapStatus,
 } from '../../../slices/nodeApi/nodeApi.slice'
+import { getFungibleAssets } from '../../../utils/rgbUtils'
 
 interface AssetInfo {
   ticker: string
@@ -117,8 +118,8 @@ export const Component: React.FC = () => {
   // Create a map of asset info for easy lookup
   const assetInfo = useMemo(() => {
     const info: Record<string, AssetInfo> = {}
-    if (assetsData?.nia) {
-      assetsData.nia.forEach((asset: any) => {
+    if (getFungibleAssets(assetsData)) {
+      getFungibleAssets(assetsData)?.forEach((asset: any) => {
         if ((asset as any).asset_id) {
           info[(asset as any).asset_id] = {
             precision: asset.precision ?? 8,

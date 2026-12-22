@@ -1,6 +1,7 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react'
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query'
 import {
+  getConnectedNodeApiWrapper,
   getNodeApiWrapper,
   getNodeHealthApiWrapper,
   MinimalState,
@@ -65,7 +66,7 @@ import type {
   ListPeersResponse,
   ListSwapsResponse,
   TakerRequest as WhitelistTradeRequest,
-} from 'kaleido-sdk/rln'
+} from '@kaleidoswap/rln-sdk'
 
 export type {
   Assignment,
@@ -82,7 +83,7 @@ export type {
   MakerExecuteRequest,
   MakerInitRequest,
   MakerInitResponse,
-} from 'kaleido-sdk/rln'
+} from '@kaleidoswap/rln-sdk'
 
 // TakerRequest kept as local type for backward compatibility
 export type { TakerRequest } from './types'
@@ -168,6 +169,20 @@ export const nodeApi = createApi({
 
     connectPeer: builder.mutation<ConnectPeerResponse, ConnectPeerRequest>({
       queryFn: queryFn((w, args) => w.connectPeer(args)),
+    }),
+
+    connectedNodeBtcBalance: builder.query<BtcBalanceResponse, void>({
+      queryFn: queryFn(
+        (w, _: void) => w.getBtcBalance(),
+        getConnectedNodeApiWrapper
+      ),
+    }),
+
+    connectedNodeChannels: builder.query<ListChannelsResponse, void>({
+      queryFn: queryFn(
+        (w, _: void) => w.listChannels(),
+        getConnectedNodeApiWrapper
+      ),
     }),
 
     createUtxos: builder.mutation<void, CreateUtxosInput>({

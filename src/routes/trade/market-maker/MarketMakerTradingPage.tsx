@@ -42,7 +42,7 @@ import {
   clearQuoteError,
 } from '../../../slices/makerApi/pairs.slice'
 import { nodeApi } from '../../../slices/nodeApi/nodeApi.slice'
-import type { AssetNIA as NiaAsset, Channel } from 'kaleido-sdk/rln'
+import type { AssetNIA as NiaAsset, Channel } from '@kaleidoswap/rln-sdk'
 
 import { uiSliceActions } from '../../../slices/ui/ui.slice'
 import { logger } from '../../../utils/logger'
@@ -91,6 +91,7 @@ import {
 import { MarketMakerFormPanel } from './components/MarketMakerFormPanel'
 import { Fields } from './types'
 import { initializeWebSocketWithRetry } from './websocketUtils'
+import { getFungibleAssets } from '../../../utils/rgbUtils'
 
 export const Component = () => {
   // Add translation hook
@@ -727,10 +728,10 @@ export const Component = () => {
   })
 
   useEffect(() => {
-    if (assetsData && assetsData.nia) {
+    if (assetsData && getFungibleAssets(assetsData)) {
       // Set assets immediately and mark as loaded
       setAssets(
-        assetsData.nia.map((a: any) => ({
+        (getFungibleAssets(assetsData) ?? []).map((a: any) => ({
           ...a,
           is_active: true,
           media: a.media
@@ -1002,7 +1003,7 @@ export const Component = () => {
         logger.error('Assets data not available')
         return 0
       }
-      const assetsList = assetsData.nia ?? []
+      const assetsList = getFungibleAssets(assetsData) ?? []
 
       if (asset === 'BTC') {
         const tradableChannels = channels.filter(
@@ -1684,7 +1685,7 @@ export const Component = () => {
         dispatch,
         channels,
         // Use RTK Query data directly to ensure we have the latest assets
-        (assetsData?.nia || []).map((a: any) => ({
+        (getFungibleAssets(assetsData) || []).map((a: any) => ({
           ...a,
           is_active: true,
           media: a.media
@@ -1710,7 +1711,7 @@ export const Component = () => {
       getClient,
       dispatch,
       channels,
-      assetsData?.nia,
+      getFungibleAssets(assetsData),
       form,
       formatAmount,
       isInitialDataLoaded,
@@ -2153,7 +2154,7 @@ export const Component = () => {
 
         // Step 3: Set assets from RTK Query data
         logger.info('🎨 Phase 3: Setting up assets')
-        if (!assetsData?.nia) {
+        if (!getFungibleAssets(assetsData)) {
           logger.error('❌ No assets data available from RTK Query')
           setLoadingPhase('error')
           setValidationError('no-assets')
@@ -2167,7 +2168,7 @@ export const Component = () => {
         setChannels(channelsList ?? [])
         setIsChannelsLoaded(true)
         setAssets(
-          assetsData.nia.map((a: any) => ({
+          (getFungibleAssets(assetsData) ?? []).map((a: any) => ({
             ...a,
             is_active: true,
             media: a.media
@@ -2206,7 +2207,7 @@ export const Component = () => {
         // Fetch pairs using fresh data instead of waiting for state to update
         const pairsFound = await fetchAndSetPairsWithData(
           channelsList ?? [],
-          assetsData.nia.map((a: any) => ({
+          (getFungibleAssets(assetsData) ?? []).map((a: any) => ({
             ...a,
             is_active: true,
             media: a.media
@@ -2223,7 +2224,7 @@ export const Component = () => {
         )
 
         logger.info(`📈 Trading pairs result: found=${pairsFound}`, {
-          assetsAvailable: assetsData.nia.length,
+          assetsAvailable: (getFungibleAssets(assetsData) ?? []).length,
           channelsAvailable: (channelsList ?? []).length,
           channelsReady: (channelsList ?? []).filter((c: any) => c.ready)
             .length,
@@ -2274,8 +2275,8 @@ export const Component = () => {
       return
     }
 
-    if (!assetsData.nia) {
-      logger.error('❌ RTK Query returned data but no nia array')
+    if (!getFungibleAssets(assetsData)) {
+      logger.error('❌ RTK Query returned data but no assets')
       setLoadingPhase('error')
       setValidationError('setup-error')
       return
@@ -2751,7 +2752,7 @@ export const Component = () => {
               !isChannelsLoaded ||
               assets.length === 0 ||
               channels.length === 0 ||
-              !assetsData?.nia?.length
+              !getFungibleAssets(assetsData)?.length
             ) {
               logger.warn(
                 'Cannot reconnect WebSocket: assets or channels not loaded',
@@ -2760,7 +2761,7 @@ export const Component = () => {
                   channelsLength: channels.length,
                   isAssetsLoaded,
                   isChannelsLoaded,
-                  rtkAssetsLength: assetsData?.nia?.length || 0,
+                  rtkAssetsLength: getFungibleAssets(assetsData)?.length || 0,
                 }
               )
               return
@@ -2824,7 +2825,7 @@ export const Component = () => {
     isChannelsLoaded,
     assets.length,
     channels.length,
-    assetsData?.nia?.length,
+    getFungibleAssets(assetsData)?.length,
   ])
 
   // Update SwapButton to use isQuoteLoading

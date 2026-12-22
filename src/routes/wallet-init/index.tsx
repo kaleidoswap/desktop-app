@@ -666,6 +666,7 @@ export const Component = () => {
     buildUnlockRequest({
       nodeSettings: {
         indexer_url: nodeSetupForm.getValues('indexer_url'),
+        network: nodeSetupForm.getValues('network'),
         rpc_connection_url: nodeSetupForm.getValues('rpc_connection_url'),
       },
       password,
