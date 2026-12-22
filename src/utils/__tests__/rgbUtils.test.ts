@@ -63,7 +63,7 @@ describe('getAllRgbAssets', () => {
 
 it('identifies on-chain USDT by chain and exact contract, including an issuer-chosen duplicate ticker', () => {
   const signet = 'rgb:uVMNCuVU-U00Y_wv-6~7ZbW7-tEuUMcE-pB0wDzC-nt7Qsdc'
-  const mutiny = 'rgb:2FB8lVZA-dnFf4ci-wdU9xin-Rjm72L1-LSOyAq3-KAICMoI'
+  const mutiny = 'rgb:rHl0WnFw-o_q5Ms6-iBo5mbV-v4V_Wmg-_UY93Ya-fQLQ7Vo'
   expect(onchainUsdtId('Signet')).toBe(signet)
   expect(onchainUsdtId('SignetCustom')).toBe(mutiny)
   expect(onchainUsdtId('Mainnet')).toBe(

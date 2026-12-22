@@ -31,8 +31,8 @@ report = {'host_os': platform.system(), 'network': 'signetcustom', 'checks': {}}
 PROXY = 'https://proxy-v1.kaleidoswap.com/json-rpc'
 TRANSPORT = 'rpcs://proxy-v1.kaleidoswap.com/json-rpc'
 # Published Mutinynet faucet contract and the RGB BFA schema used by the browser extension.
-USDT_ID = 'rgb:2FB8lVZA-dnFf4ci-wdU9xin-Rjm72L1-LSOyAq3-KAICMoI'
-BFA_SCHEMA = '3I0xZVEQnQxYVk7vDnh5uNtQyUfsmThw6dX9n_Gvb5o'
+USDT_ID = 'rgb:rHl0WnFw-o_q5Ms6-iBo5mbV-v4V_Wmg-_UY93Ya-fQLQ7Vo'
+BFA_SCHEMA = '8bXZ1WTxWbsiG6iaHXJppEOlTPV46BWbtyc4mHCOBIk'
 
 def docker(*parts, check=True, timeout=180, process_env=env):
     result = subprocess.run(['docker', *parts], capture_output=True, text=True,
