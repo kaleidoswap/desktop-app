@@ -2,13 +2,9 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation } from 'react-router-dom'
 
-import {
-  bookHasOffers,
-  lightningConnected,
-  swapDestination,
-} from '../../app/ia/routing'
+import { bookHasOffers, swapDestination } from '../../app/ia/routing'
 import { desktopPathname, MAINNET_SWAP_PATH } from '../../app/router/paths'
-import { useAppSelector } from '../../app/store/hooks'
+import { useNodeConnected } from '../p2p-home/networks'
 import { marketApi } from '../trade/nostr-p2p/api'
 import { useOptionalP2pSession } from '../trade/nostr-p2p/session'
 
@@ -17,12 +13,7 @@ export function Component() {
   const { t } = useTranslation()
   const mainnet = desktopPathname(useLocation().pathname) === MAINNET_SWAP_PATH
   const session = useOptionalP2pSession()
-  const account = useAppSelector((state) => state.nodeSettings.data)
-  const reachability = useAppSelector((state) => state.node.reachability)
-  const nodeConnected = lightningConnected({
-    accountName: account.name,
-    reachability,
-  })
+  const nodeConnected = useNodeConnected(mainnet)
   const running = session?.phase === 'running'
   const [offersExist, setOffersExist] = useState<boolean | null>(
     running ? null : false

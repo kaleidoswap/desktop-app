@@ -1,5 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
+import { lightningConnected } from '../../app/ia/routing'
+import { useAppSelector } from '../../app/store/hooks'
 import type { BitcoinNetwork } from '../../constants'
 import type { P2pNetworkOption } from '../../constants/p2p'
 import { p2pNetworks } from '../trade/nostr-p2p/p2p'
@@ -65,4 +67,19 @@ export function defaultNodeNetwork(): BitcoinNetwork {
 export function useSelectedTestNetwork(options: P2pNetworkOption[]) {
   const key = useSyncExternalStore(subscribeSavedNetwork, savedNetwork)
   return options.find((option) => option.key === key) ?? options[0]
+}
+
+/** A connected node only counts on pages for its own network. */
+export function useNodeConnected(mainnet: boolean): boolean {
+  const account = useAppSelector((state) => state.nodeSettings.data)
+  const reachability = useAppSelector((state) => state.node.reachability)
+  const selected = useSelectedTestNetwork(useDesktopTestNetworks())
+  const sameNetwork = mainnet
+    ? account.network === 'Mainnet'
+    : account.network !== 'Mainnet' &&
+      (!selected || selected.key === nodeWalletNetworkKey(account.network))
+  return (
+    sameNetwork &&
+    lightningConnected({ accountName: account.name, reachability })
+  )
 }

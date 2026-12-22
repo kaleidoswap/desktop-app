@@ -9,6 +9,7 @@ import React, { useState, useEffect } from 'react'
 import { Controller } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
+import { getWalletOverride } from '../../../../../api/wallet-override'
 import { sendPlaceholderKey } from '../../../../../app/ia/routing'
 import { lightningConnected } from '../../../../../app/ia/routing'
 import { useAppSelector } from '../../../../../app/store/hooks'
@@ -265,7 +266,8 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
   const reachability = useAppSelector((state) => state.node.reachability)
   const sendPlaceholder = t(
     sendPlaceholderKey(
-      lightningConnected({ accountName: nodeName, reachability })
+      !getWalletOverride() &&
+        lightningConnected({ accountName: nodeName, reachability })
     )
   )
   const {

@@ -2,11 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import { lightningBalanceSats } from '../../app/ia/liquidity'
-import {
-  lightningConnected,
-  portfolioSats,
-  swapEntryPath,
-} from '../../app/ia/routing'
+import { portfolioSats, swapEntryPath } from '../../app/ia/routing'
 import {
   desktopPathname,
   MAINNET_HOME_PATH,
@@ -14,10 +10,11 @@ import {
   P2P_BALANCE_PATH,
   TRADE_NOSTR_P2P_PATH,
 } from '../../app/router/paths'
-import { useAppDispatch, useAppSelector } from '../../app/store/hooks'
+import { useAppDispatch } from '../../app/store/hooks'
 import { EnableLightningCard } from '../../components/Lightning/EnableLightningCard'
 import { nodeApi } from '../../slices/nodeApi/nodeApi.slice'
 import { uiSliceActions } from '../../slices/ui/ui.slice'
+import { useNodeConnected } from '../p2p-home/networks'
 import { availableSats, marketApi } from '../trade/nostr-p2p/api'
 import { fmtUnits } from '../trade/nostr-p2p/format'
 import { useOptionalP2pSession } from '../trade/nostr-p2p/session'
@@ -30,14 +27,11 @@ export function Component() {
   const dispatch = useAppDispatch()
   const mainnet = desktopPathname(useLocation().pathname) === MAINNET_HOME_PATH
   const session = useOptionalP2pSession()
-  const account = useAppSelector((state) => state.nodeSettings.data)
-  const reachability = useAppSelector((state) => state.node.reachability)
-  const nodeConnected = lightningConnected({
-    accountName: account.name,
-    reachability,
+  const nodeConnected = useNodeConnected(mainnet)
+  const btc = nodeApi.useConnectedNodeBtcBalanceQuery(undefined, {
+    skip: !nodeConnected,
   })
-  const btc = nodeApi.useBtcBalanceQuery(undefined, { skip: !nodeConnected })
-  const channels = nodeApi.useListChannelsQuery(undefined, {
+  const channels = nodeApi.useConnectedNodeChannelsQuery(undefined, {
     skip: !nodeConnected,
   })
   const [tradingSats, setTradingSats] = useState<number | null>(null)
@@ -88,9 +82,10 @@ export function Component() {
   }, [running, session?.account])
 
   const onchainSats = running ? tradingSats : null
-  const lightningSats = nodeConnected
-    ? lightningBalanceSats(channels.data?.channels ?? [])
-    : null
+  const lightningSats =
+    nodeConnected && channels.data
+      ? lightningBalanceSats(channels.data.channels ?? [])
+      : null
   const coloredSats = nodeConnected
     ? (btc.data?.colored?.spendable ?? null)
     : null
@@ -107,7 +102,9 @@ export function Component() {
     canMove: Boolean(running && nodeConnected),
     coloredSats,
     lightningEmpty:
-      nodeConnected && (lightningSats ?? 0) + (nodeOnchain ?? 0) === 0,
+      lightningSats != null &&
+      nodeOnchain != null &&
+      lightningSats + nodeOnchain === 0,
     lightningSats,
     loading:
       !tradingLoaded ||

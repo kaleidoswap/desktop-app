@@ -85,9 +85,13 @@ export const getNodeApiWrapper = async (
   state: MinimalState
 ): Promise<NodeApiWrapper> => {
   // the P2P wallet answers in place of a node while its pages are open
-  const override = getWalletOverride()
-  if (override) return override
+  return getWalletOverride() ?? getConnectedNodeApiWrapper(state)
+}
 
+/** The connected node itself, even while the P2P wallet answers for it. */
+export const getConnectedNodeApiWrapper = (
+  state: MinimalState
+): NodeApiWrapper => {
   const nodeUrl = state.nodeSettings.data?.node_url ?? null
   const authToken = state.nodeSettings.data?.bearer_token ?? null
 

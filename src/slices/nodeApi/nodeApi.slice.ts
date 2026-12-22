@@ -1,6 +1,7 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react'
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query'
 import {
+  getConnectedNodeApiWrapper,
   getNodeApiWrapper,
   getNodeHealthApiWrapper,
   MinimalState,
@@ -158,16 +159,32 @@ export const nodeApi = createApi({
     }),
 
     // Node requires the wallet to be LOCKED before this succeeds.
-    changePassword: builder.mutation<void, ChangePasswordRequest>({
+changePassword: builder.mutation<void, ChangePasswordRequest>({
       queryFn: queryFn((w, args) => w.changePassword(args)),
     }),
 
-    closeChannel: builder.mutation<void, CloseChannelRequest>({
+    
+closeChannel: builder.mutation<void, CloseChannelRequest>({
       queryFn: queryFn((w, args) => w.closeChannel(args)),
     }),
 
+    
     connectPeer: builder.mutation<ConnectPeerResponse, ConnectPeerRequest>({
       queryFn: queryFn((w, args) => w.connectPeer(args)),
+    }),
+
+    connectedNodeBtcBalance: builder.query<BtcBalanceResponse, void>({
+      queryFn: queryFn(
+        (w, _: void) => w.getBtcBalance(),
+        getConnectedNodeApiWrapper
+      ),
+    }),
+
+    connectedNodeChannels: builder.query<ListChannelsResponse, void>({
+      queryFn: queryFn(
+        (w, _: void) => w.listChannels(),
+        getConnectedNodeApiWrapper
+      ),
     }),
 
     createUtxos: builder.mutation<void, CreateUtxosInput>({

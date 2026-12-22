@@ -7,12 +7,12 @@ import {
   P2P_TRADE_PATH,
   TRADE_MARKET_MAKER_PATH,
 } from '../../app/router/paths'
-import { lightningConnected } from '../../app/ia/routing'
 import { useAppSelector } from '../../app/store/hooks'
 import {
   nodeWalletNetworkKey,
   rememberNodeWalletNetwork,
   useDesktopTestNetworks,
+  useNodeConnected,
 } from '../../routes/p2p-home/networks'
 
 export function MarketVenues({
@@ -24,15 +24,11 @@ export function MarketVenues({
 }) {
   const { t } = useTranslation()
   const account = useAppSelector((state) => state.nodeSettings.data)
-  const reachability = useAppSelector((state) => state.node.reachability)
-  const nodeLive = lightningConnected({
-    accountName: account.name,
-    reachability,
-  })
   const networks = useDesktopTestNetworks(context === 'node' ? undefined : [])
   const mainnet =
     context === 'mainnet' ||
     (context === 'node' && account.network === 'Mainnet')
+  const nodeLive = useNodeConnected(mainnet)
   const nodeKey = nodeWalletNetworkKey(account.network)
   const walletMarket = mainnet ? MAINNET_MARKET_PATH : P2P_TRADE_PATH
   const canOpenBook =
