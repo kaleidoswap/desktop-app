@@ -1,7 +1,7 @@
 import type {
   DecodeLNInvoiceResponse as DecodeInvoiceResponse,
   DecodeRGBInvoiceResponse,
-} from 'kaleido-sdk/rln'
+} from '@kaleidoswap/rln-sdk'
 
 // Use the same enum values as in nodeApi.slice.ts
 export enum HTLCStatus {

@@ -30,6 +30,7 @@ import { nodeApi, NiaAsset } from '../../slices/nodeApi/nodeApi.slice'
 
 import 'react-toastify/dist/ReactToastify.css'
 import { logger } from '../../utils/logger'
+import { getFungibleAssets } from '../../utils/rgbUtils'
 
 const AssetSliders = ({
   asset,
@@ -319,10 +320,10 @@ export const Step2 = ({
   useEffect(() => {
     if (
       takerAssetsResponse.isSuccess &&
-      (takerAssetsResponse.data?.nia?.length ?? 0) > 0
+      (getFungibleAssets(takerAssetsResponse.data)?.length ?? 0) > 0
     ) {
       const filteredAssets =
-        takerAssetsResponse.data?.nia?.filter(
+        getFungibleAssets(takerAssetsResponse.data)?.filter(
           (asset: any) => (asset.balance?.spendable ?? 0) > 0
         ) || []
 
@@ -391,7 +392,7 @@ export const Step2 = ({
   }
 
   const handleAssetSelect = (assetId: string) => {
-    const asset = takerAssetsResponse.data?.nia?.find(
+    const asset = getFungibleAssets(takerAssetsResponse.data)?.find(
       (a: any) => a.asset_id === assetId
     )
     if (asset) {
@@ -501,7 +502,7 @@ export const Step2 = ({
   }
 
   const availableAssets =
-    takerAssetsResponse.data?.nia?.filter(
+    getFungibleAssets(takerAssetsResponse.data)?.filter(
       (asset: any) => (asset.balance?.spendable ?? 0) > 0
     ) || []
 

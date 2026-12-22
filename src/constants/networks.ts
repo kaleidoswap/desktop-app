@@ -1,3 +1,5 @@
+import type { EvmChain } from '@kaleidoswap/rln-sdk'
+
 export interface NetworkDefaults {
   // Empty = LDK syncs from the indexer alone (no bitcoind). Only the
   // regtest presets, which always ship a bitcoind, default to BlockSync.
@@ -49,7 +51,7 @@ export const NETWORK_DEFAULTS: Record<string, NetworkDefaults> = {
     default_maker_url: '',
     indexer_url: 'electrum.rgbtools.org:50041',
     ldk_peer_listening_port: '9735',
-    proxy_endpoint: 'rpcs://proxy.iriswallet.com/0.2/json-rpc',
+    proxy_endpoint: 'rpcs://proxy.iriswallet.com/1.0/json-rpc',
     rpc_connection_url: 'user:password@regtest-bitcoind.rgbtools.org:80',
   },
 
@@ -59,16 +61,16 @@ export const NETWORK_DEFAULTS: Record<string, NetworkDefaults> = {
     default_maker_url: '',
     indexer_url: '',
     ldk_peer_listening_port: '9735',
-    proxy_endpoint: 'rpcs://proxy.iriswallet.com/0.2/json-rpc',
+    proxy_endpoint: 'rpcs://proxy-v1.kaleidoswap.com/json-rpc',
     rpc_connection_url: '',
   },
   SignetCustom: {
     daemon_listening_port: '3001',
-    default_lsp_url: 'https://api.mutinynet2.kaleidoswap.com/',
-    default_maker_url: 'https://api.mutinynet2.kaleidoswap.com/',
+    default_lsp_url: 'https://api.signet.kaleidoswap.com/',
+    default_maker_url: 'https://api.signet.kaleidoswap.com/',
     indexer_url: 'https://esplora.mutinynet.kaleidoswap.com',
     ldk_peer_listening_port: '9735',
-    proxy_endpoint: 'rpcs://proxy.iriswallet.com/0.2/json-rpc',
+    proxy_endpoint: 'rpcs://proxy-v1.kaleidoswap.com/json-rpc',
     rpc_connection_url: '',
   },
   Testnet: {
@@ -77,24 +79,25 @@ export const NETWORK_DEFAULTS: Record<string, NetworkDefaults> = {
     default_maker_url: '',
     indexer_url: 'ssl://electrum.iriswallet.com:50013',
     ldk_peer_listening_port: '9735',
-    proxy_endpoint: 'rpcs://proxy.iriswallet.com/0.2/json-rpc',
+    proxy_endpoint: 'rpcs://proxy.iriswallet.com/1.0/json-rpc',
     rpc_connection_url: '',
   },
 }
 
-// Mutinynet (SignetCustom) has two interchangeable public endpoints. A fresh
-// node is seeded with BOTH so the user can switch the default in Settings; the
-// first entry (mutinynet2) is the default — it matches
-// NETWORK_DEFAULTS.SignetCustom.default_maker_url / default_lsp_url.
-export const SIGNET_CUSTOM_MAKER_URLS = [
-  'https://api.mutinynet2.kaleidoswap.com/',
-  'https://api.signet.kaleidoswap.com/',
-]
-
-// The maker URLs to seed a brand-new node's config with. Mutinynet ships both
-// endpoints (see above); every other network seeds just its single default.
+// The maker URLs to seed a brand-new node's config with.
 export const getDefaultMakerUrls = (network: string): string[] => {
-  if (network === 'SignetCustom') return [...SIGNET_CUSTOM_MAKER_URLS]
   const url = NETWORK_DEFAULTS[network]?.default_maker_url
   return url ? [url] : []
+}
+
+// EVM chains, by EIP-155 chain ID, on which the node confirms the mints of
+// bridged (BFA) assets. Mutinynet's test USDT is bridged from Ethereum Sepolia.
+export const EVM_CHAINS: Record<string, Record<string, EvmChain>> = {
+  SignetCustom: {
+    '11155111': {
+      max_mint_lock_blocks: 100_000,
+      min_mint_lock_blocks: 10,
+      rpc_url: 'https://ethereum-sepolia-rpc.publicnode.com',
+    },
+  },
 }

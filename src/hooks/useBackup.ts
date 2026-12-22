@@ -17,6 +17,7 @@ interface BackupFormFields {
 interface NodeSettings {
   rpc_connection_url: string
   indexer_url: string
+  network?: string
   proxy_endpoint: string
   default_lsp_url?: string
 }

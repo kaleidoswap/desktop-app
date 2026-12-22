@@ -1,3 +1,4 @@
+import { RlnClient } from '@kaleidoswap/rln-sdk'
 import { KaleidoClient } from 'kaleido-sdk'
 import { NodeApiWrapper } from './node-api-wrapper'
 import { getWalletOverride } from './wallet-override'
@@ -12,9 +13,10 @@ export interface MinimalState {
   }
 }
 
-let clientInstance: KaleidoClient | null = null
-let nodeApiWrapper: NodeApiWrapper | null = null
+let makerClient: KaleidoClient | null = null
 let currentBaseUrl: string | null = null
+
+let nodeApiWrapper: NodeApiWrapper | null = null
 let currentNodeUrl: string | null = null
 let currentAuthToken: string | null = null
 
@@ -37,40 +39,27 @@ export const normalizeNodeUrl = (
   }
 }
 
+/** The maker/LSP client. The node's bearer token must never be passed to it. */
 export const getKaleidoClient = async (
   state: MinimalState
 ): Promise<KaleidoClient> => {
-  const nodeUrl = normalizeNodeUrl(state.nodeSettings.data?.node_url)
-  const authToken = state.nodeSettings.data?.bearer_token
   const baseUrl =
     state.nodeSettings.data?.default_maker_url || 'http://localhost:8000'
 
-  const needsRecreate =
-    !clientInstance ||
-    currentNodeUrl !== (nodeUrl ?? null) ||
-    currentAuthToken !== (authToken ?? null) ||
-    currentBaseUrl !== baseUrl
-
-  if (needsRecreate) {
-    // Create new instance with the TypeScript SDK using static factory
-    clientInstance = KaleidoClient.create({
-      apiKey: authToken,
-      baseUrl,
-      nodeUrl,
-      timeout: 60,
-    })
-
-    // Create wrapper instance
-    nodeApiWrapper = new NodeApiWrapper(clientInstance.rln)
-
+  if (!makerClient || currentBaseUrl !== baseUrl) {
+    makerClient = KaleidoClient.create({ baseUrl, timeout: 60 })
     currentBaseUrl = baseUrl
-    currentNodeUrl = nodeUrl ?? null
-    currentAuthToken = authToken ?? null
   }
 
-  // At this point clientInstance is guaranteed to be non-null
-  return clientInstance!
+  return makerClient
 }
+
+const createNodeClient = (state: MinimalState, timeout: number): RlnClient =>
+  RlnClient.create({
+    apiKey: state.nodeSettings.data?.bearer_token,
+    nodeUrl: normalizeNodeUrl(state.nodeSettings.data?.node_url) ?? '',
+    timeout,
+  })
 
 export class MakerNotConfiguredError extends Error {
   constructor() {
@@ -99,23 +88,22 @@ export const getNodeApiWrapper = async (
   const override = getWalletOverride()
   if (override) return override
 
-  // Ensure client is initialized
-  await getKaleidoClient(state)
+  const nodeUrl = state.nodeSettings.data?.node_url ?? null
+  const authToken = state.nodeSettings.data?.bearer_token ?? null
 
-  // At this point nodeApiWrapper is guaranteed to be non-null
-  return nodeApiWrapper!
+  if (
+    !nodeApiWrapper ||
+    currentNodeUrl !== nodeUrl ||
+    currentAuthToken !== authToken
+  ) {
+    nodeApiWrapper = new NodeApiWrapper(createNodeClient(state, 60))
+    currentNodeUrl = nodeUrl
+    currentAuthToken = authToken
+  }
+
+  return nodeApiWrapper
 }
 
 /** Short-lived read-only probes must not wait for the wallet operation timeout. */
-export const getNodeHealthApiWrapper = (
-  state: MinimalState
-): NodeApiWrapper => {
-  const data = state.nodeSettings.data
-  const client = KaleidoClient.create({
-    apiKey: data?.bearer_token,
-    baseUrl: data?.default_maker_url || 'http://localhost:8000',
-    nodeUrl: normalizeNodeUrl(data?.node_url),
-    timeout: 5,
-  })
-  return new NodeApiWrapper(client.rln)
-}
+export const getNodeHealthApiWrapper = (state: MinimalState): NodeApiWrapper =>
+  new NodeApiWrapper(createNodeClient(state, 5))

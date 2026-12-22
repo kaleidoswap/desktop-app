@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { getAllRgbAssets, onchainUsdtId, rgbIconTicker } from '../rgbUtils'
+import {
+  getAllRgbAssets,
+  getFungibleAssets,
+  onchainUsdtId,
+  rgbIconTicker,
+} from '../rgbUtils'
 import {
   getAssetPrecision,
   parseAssetAmountWithPrecision,
@@ -82,4 +87,18 @@ it('identifies on-chain USDT by chain and exact contract, including an issuer-ch
   expect(
     parseAssetAmountWithPrecision('1.5', 'rgb:other', 'SAT', holdings)
   ).toBe(15)
+})
+
+it('lists bridged and inflatable assets as fungible, not collectibles', () => {
+  const data = {
+    bfa: [{ asset_id: 'bfa1', ticker: 'USDT' }],
+    cfa: [{ asset_id: 'cfa1' }],
+    ifa: null,
+    nia: [{ asset_id: 'nia1', ticker: 'XAUT' }],
+    uda: [{ asset_id: 'uda1' }],
+  }
+  const assets = getFungibleAssets(data)
+  expect(assets.map((a) => a.asset_id)).toEqual(['nia1', 'bfa1'])
+  expect(getFungibleAssets(data)).toBe(assets)
+  expect(getFungibleAssets(undefined)).toBeUndefined()
 })

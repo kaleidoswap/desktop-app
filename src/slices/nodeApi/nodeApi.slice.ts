@@ -65,7 +65,7 @@ import type {
   ListPeersResponse,
   ListSwapsResponse,
   TakerRequest as WhitelistTradeRequest,
-} from 'kaleido-sdk/rln'
+} from '@kaleidoswap/rln-sdk'
 
 export type {
   Assignment,
@@ -82,7 +82,7 @@ export type {
   MakerExecuteRequest,
   MakerInitRequest,
   MakerInitResponse,
-} from 'kaleido-sdk/rln'
+} from '@kaleidoswap/rln-sdk'
 
 // TakerRequest kept as local type for backward compatibility
 export type { TakerRequest } from './types'

@@ -16,9 +16,14 @@ describe('NETWORK_DEFAULTS', () => {
       'api.testnet.kaleidoswap.com',
       'api.staging.kaleidoswap.com',
       'api.regtest.kaleidoswap.com',
+      'api.mutinynet2.kaleidoswap.com',
     ]) {
       expect(json).not.toContain(host)
     }
+  })
+
+  it('uses RGB proxies that speak protocol 1.0', () => {
+    expect(JSON.stringify(NETWORK_DEFAULTS)).not.toContain('/0.2/')
   })
 
   it('keeps the Mutinynet indexer separate from public Signet', () => {
@@ -28,9 +33,8 @@ describe('NETWORK_DEFAULTS', () => {
     expect(NETWORK_DEFAULTS.Signet.indexer_url).toBe('')
   })
 
-  it('seeds Mutinynet with both public makers', () => {
+  it('seeds Mutinynet with its public maker', () => {
     expect(getDefaultMakerUrls('SignetCustom')).toEqual([
-      'https://api.mutinynet2.kaleidoswap.com/',
       'https://api.signet.kaleidoswap.com/',
     ])
   })

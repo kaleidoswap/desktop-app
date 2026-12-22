@@ -27,6 +27,7 @@ import {
   NiaAsset,
 } from '../../../slices/nodeApi/nodeApi.slice'
 import { logger } from '../../../utils/logger'
+import { getFungibleAssets } from '../../../utils/rgbUtils'
 import './index.css'
 
 export const Component = () => {
@@ -124,8 +125,8 @@ export const Component = () => {
           }
         }
 
-        if (assetsData && assetsData.nia) {
-          setAssets(assetsData.nia)
+        if (assetsData && getFungibleAssets(assetsData)) {
+          setAssets(getFungibleAssets(assetsData))
         }
 
         logger.info('Initial data fetched successfully')
@@ -160,8 +161,8 @@ export const Component = () => {
         setHasValidChannelsForTrading(hasValidChannels ?? false)
       }
 
-      if (assetsData && assetsData.nia) {
-        setAssets(assetsData.nia)
+      if (assetsData && getFungibleAssets(assetsData)) {
+        setAssets(getFungibleAssets(assetsData))
       }
 
       logger.info('Data refreshed successfully')

@@ -33,7 +33,7 @@ import {
 import type {
   DecodeLNInvoiceResponse as DecodeInvoiceResponse,
   DecodeRGBInvoiceResponse,
-} from 'kaleido-sdk/rln'
+} from '@kaleidoswap/rln-sdk'
 import { uiSliceActions } from '../../../../slices/ui/ui.slice'
 import { findNewOutgoingTxid } from '../../../../helpers/sentTxid'
 import { toMsat } from '../../../../helpers/btcUnits'
@@ -56,6 +56,10 @@ import {
 } from '../../../../utils/rgbUtils'
 import { resolveRgbPaymentErrorKey } from '../../../../utils/rgbPaymentErrors'
 import { logger } from '../../../../utils/logger'
+import {
+  recipientFromInvoice,
+  transferExpiration,
+} from '../../../../helpers/rgbSend'
 
 const isLightningAddress = (input: string): boolean => {
   const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
@@ -63,14 +67,6 @@ const isLightningAddress = (input: string): boolean => {
 }
 
 type AssetBalanceMode = 'spendable' | 'offchain_outbound'
-
-// Helper function to create fungible assignment from amount
-const createFungibleAssignment = (amount: number): any => {
-  return {
-    type: 'Fungible',
-    value: amount,
-  }
-}
 
 export const WithdrawModalContent: React.FC<{
   initialAssetId?: string
@@ -1253,8 +1249,6 @@ export const WithdrawModalContent: React.FC<{
               assignmentAmount = decodedRgbInvoice.assignment.value
             }
 
-            const assignment = createFungibleAssignment(assignmentAmount)
-
             // Check if recipient is witness type and provide witness_data
             let witnessData:
               { amount_sat: number; blinding?: number } | undefined = undefined
@@ -1273,40 +1267,23 @@ export const WithdrawModalContent: React.FC<{
 
             const targetAssetId =
               decodedRgbInvoice.asset_id || pendingData.asset_id
-            res = await sendRgb({
-              donation: pendingData.donation || false,
-              expiration_timestamp: Math.floor(Date.now() / 1000) + 86400,
-              fee_rate:
-                pendingData.fee_rate !== 'custom'
-                  ? feeEstimations[
-                      pendingData.fee_rate as keyof typeof feeEstimations
-                    ]
-                  : Math.round(customFee),
-              min_confirmations: 1,
-              recipient_map: {
-                [targetAssetId]: [
-                  {
-                    assignment,
-                    recipient_id: decodedRgbInvoice.recipient_id,
-                    transport_endpoints: decodedRgbInvoice.transport_endpoints,
-                    // p2pd reads encryption and expiry from the original RGB invoice.
-                    ...(getWalletOverride()
-                      ? { invoice: pendingData.address }
-                      : {}),
-                    ...(witnessData ? { witness_data: witnessData } : {}),
-                  },
-                ],
-              },
-            }).unwrap()
-          } else {
-            if (!transportEndpoint) {
+            // p2pd reads encryption and expiry from the original RGB invoice.
+            const p2pWallet = !!getWalletOverride()
+            if (!p2pWallet && !transportEndpoint) {
               throw new Error(
                 t('withdrawModal.main.errors.proxyEndpointMissing')
               )
             }
+            const recipient = {
+              ...recipientFromInvoice(decodedRgbInvoice, assignmentAmount),
+              ...(p2pWallet ? { invoice: pendingData.address } : {}),
+              ...(witnessData ? { witness_data: witnessData } : {}),
+            }
             res = await sendRgb({
               donation: pendingData.donation || false,
-              expiration_timestamp: Math.floor(Date.now() / 1000) + 86400,
+              expiration_timestamp: transferExpiration(
+                decodedRgbInvoice.expiration_timestamp
+              ),
               fee_rate:
                 pendingData.fee_rate !== 'custom'
                   ? feeEstimations[
@@ -1314,16 +1291,14 @@ export const WithdrawModalContent: React.FC<{
                     ]
                   : Math.round(customFee),
               min_confirmations: 1,
-              recipient_map: {
-                [pendingData.asset_id]: [
-                  {
-                    assignment: createFungibleAssignment(rawAmount),
-                    recipient_id: pendingData.address,
-                    transport_endpoints: [transportEndpoint],
-                  },
-                ],
-              },
+              recipient_map: { [targetAssetId]: [recipient] },
+              ...(p2pWallet
+                ? {}
+                : { sender_transport_endpoint: transportEndpoint }),
             }).unwrap()
+          } else {
+            // A bare recipient ID lacks the key the node needs to deliver to it.
+            throw new Error(t('withdrawModal.main.errors.rgbMissingRecipient'))
           }
 
           if ('error' in res) {

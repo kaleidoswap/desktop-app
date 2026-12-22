@@ -22,6 +22,7 @@ import { CREATE_NEW_CHANNEL_PATH } from '../../app/router/paths'
 import { ChannelCard } from '../../components/ChannelCard'
 import { ChannelsNav } from '../../components/Channels/ChannelsNav'
 import { nodeApi, Channel } from '../../slices/nodeApi/nodeApi.slice'
+import { getFungibleAssets } from '../../utils/rgbUtils'
 
 interface StatCardProps {
   title: string
@@ -143,8 +144,8 @@ export const Component: React.FC = () => {
 
   useEffect(() => {
     if (listAssetsResponse.data) {
-      if (listAssetsResponse.data?.nia) {
-        const assetsMap = listAssetsResponse.data.nia.reduce(
+      if (getFungibleAssets(listAssetsResponse.data)) {
+        const assetsMap = getFungibleAssets(listAssetsResponse.data).reduce(
           (acc: Record<string, Asset>, asset: any) => {
             acc[asset.asset_id] = {
               precision: asset.precision,
