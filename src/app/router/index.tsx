@@ -109,11 +109,11 @@ export const router = createBrowserRouter([
   {
     children: [
       { element: <WalletRedirect to={P2P_HOME_PATH} />, index: true },
-      { lazy: () => import('../../routes/home'), path: 'home' },
-      { lazy: () => import('../../routes/swap-entry'), path: 'swap' },
-      { lazy: () => import('../../routes/maker-desk'), path: 'maker' },
       {
         children: [
+          { lazy: () => import('../../routes/home'), path: 'home' },
+          { lazy: () => import('../../routes/swap-entry'), path: 'swap' },
+          { lazy: () => import('../../routes/maker-desk'), path: 'maker' },
           { lazy: () => import('../../routes/p2p-home/trade'), path: 'trade' },
           {
             lazy: () => import('../../routes/p2p-home/wallet'),

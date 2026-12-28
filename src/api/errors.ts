@@ -252,7 +252,7 @@ export function categorizeError(
 
 /** Transform SDK errors into RTK Query error format */
 export function transformSdkError(error: unknown): FetchBaseQueryError {
-  // kaleido-sdk throws KaleidoError subclasses carrying an HTTP `statusCode`
+  // Both SDKs throw error subclasses carrying an HTTP `statusCode`
   // and a `code` (e.g. 'VALIDATION_ERROR', 'NETWORK_ERROR'). We must forward
   // these to categorizeError — otherwise a 400 validation error is misread as a
   // connectivity failure whenever its message happens to contain a word like
@@ -308,5 +308,12 @@ export function isNodeStateError(error: unknown): boolean {
   const message = extractErrorMessage(error).toLowerCase()
   return NODE_STATE_PATTERNS.some((pattern) =>
     message.includes(pattern.toLowerCase())
+  )
+}
+
+/** Check if unlocking failed on the checks of a configured EVM endpoint */
+export function isEvmChainError(error: unknown): boolean {
+  return /Invalid EVM RPC URL|Invalid EVM chain|EVM chain ID mismatch/i.test(
+    extractErrorMessage(error)
   )
 }

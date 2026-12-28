@@ -2,8 +2,13 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('kaleido-sdk', () => ({
   KaleidoClient: {
-    create: vi.fn((config: { baseUrl: string }) => ({ config, rln: {} })),
+    create: vi.fn((config: { baseUrl: string }) => ({ config })),
   },
+}))
+
+vi.mock('@kaleidoswap/rln-sdk', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@kaleidoswap/rln-sdk')>()),
+  RlnClient: { create: vi.fn((config: unknown) => ({ config })) },
 }))
 
 import { getMakerClient, MakerNotConfiguredError } from '../client'
@@ -33,20 +38,43 @@ describe('getMakerClient', () => {
 })
 
 // Health checks have their own timeout; a slow probe must not shorten a payment.
-describe('node health client', () => {
-  it('uses a short timeout and preserves the wallet client timeout', async () => {
-    const { KaleidoClient } = await import('kaleido-sdk')
-    const { getNodeHealthApiWrapper, getKaleidoClient } =
+describe('node client', () => {
+  it('uses a short timeout for probes and keeps the wallet client', async () => {
+    const { RlnClient } = await import('@kaleidoswap/rln-sdk')
+    const { getNodeHealthApiWrapper, getNodeApiWrapper } =
       await import('../client')
     const state = stateWith('https://health-test.example.com')
-    const wallet = await getKaleidoClient(state)
+    const wallet = await getNodeApiWrapper(state)
+    expect(RlnClient.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({ nodeUrl: 'http://127.0.0.1:3001', timeout: 60 })
+    )
     getNodeHealthApiWrapper(state)
-    expect(KaleidoClient.create).toHaveBeenLastCalledWith(
+    expect(RlnClient.create).toHaveBeenLastCalledWith(
       expect.objectContaining({ nodeUrl: 'http://127.0.0.1:3001', timeout: 5 })
     )
-    expect(await getKaleidoClient(state)).toBe(wallet)
+    expect(await getNodeApiWrapper(state)).toBe(wallet)
+  })
+
+  it('uses separate clients for the node and the maker', async () => {
+    const { KaleidoClient } = await import('kaleido-sdk')
+    const { RlnClient } = await import('@kaleidoswap/rln-sdk')
+    const { getNodeApiWrapper } = await import('../client')
+    const state = {
+      nodeSettings: {
+        data: {
+          bearer_token: 'node-token',
+          default_maker_url: 'https://token-test.example.com',
+          node_url: 'https://node.example.com',
+        },
+      },
+    }
+    await getMakerClient(state)
+    await getNodeApiWrapper(state)
+    expect(RlnClient.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({ apiKey: 'node-token' })
+    )
     expect(
-      (wallet as unknown as { config: { timeout: number } }).config.timeout
-    ).toBe(60)
+      JSON.stringify(vi.mocked(KaleidoClient.create).mock.calls)
+    ).not.toContain('node-token')
   })
 })

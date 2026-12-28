@@ -18,6 +18,7 @@ import {
   SATOSHIS_PER_BTC,
 } from '../../../../helpers/number'
 import { isLimitPriceTriggered } from '../../../../utils/limitOrderUtils'
+import { getFungibleAssets } from '../../../../utils/rgbUtils'
 
 interface Props {
   onCreated?: () => void
@@ -175,7 +176,10 @@ export function CreateLimitOrderForm({ onCreated }: Props) {
   // spendingAsset is always fromAsset
   const spendingAssetStr = fromAsset
   const spendingAssetData = allAssets.find((a) => a.id === spendingAssetStr)
-  const nodeAssets = useMemo(() => assetsData?.nia ?? null, [assetsData])
+  const nodeAssets = useMemo(
+    () => getFungibleAssets(assetsData) ?? null,
+    [assetsData]
+  )
 
   // Parse from-amount to raw units (sats for BTC, raw integer for others)
   // Reuses parseAssetAmount from helpers — same as market maker page
@@ -204,7 +208,7 @@ export function CreateLimitOrderForm({ onCreated }: Props) {
         .reduce((sum: number, ch: any) => sum + (ch.local_balance_sat ?? 0), 0)
     }
 
-    const nodeAsset = (assetsData?.nia ?? []).find(
+    const nodeAsset = (getFungibleAssets(assetsData) ?? []).find(
       (a: any) => a.ticker === spendingAssetData.ticker
     )
     const matchId = nodeAsset?.asset_id || assetId
@@ -221,7 +225,7 @@ export function CreateLimitOrderForm({ onCreated }: Props) {
       spendingAssetData.ticker.toUpperCase() === 'BTC' ||
       spendingAssetData.id.toUpperCase() === 'BTC'
     if (isBtc) return true
-    const nodeAsset = (assetsData?.nia ?? []).find(
+    const nodeAsset = (getFungibleAssets(assetsData) ?? []).find(
       (a: any) => a.ticker === spendingAssetData.ticker
     )
     const matchId = nodeAsset?.asset_id || spendingAssetData.id
@@ -239,7 +243,7 @@ export function CreateLimitOrderForm({ onCreated }: Props) {
 
   const rawAssetsLookup = useMemo(
     () =>
-      assetsData?.nia?.map((a: any) => ({
+      getFungibleAssets(assetsData)?.map((a: any) => ({
         ...a,
         asset_id: a.asset_id,
         is_active: true,

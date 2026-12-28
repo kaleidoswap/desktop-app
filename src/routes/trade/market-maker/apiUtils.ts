@@ -1,6 +1,7 @@
 import { FetchBaseQueryError } from '@reduxjs/toolkit/query'
 
 import { logger } from '../../../utils/logger'
+import { getFungibleAssets } from '../../../utils/rgbUtils'
 
 /** Handles API errors and extracts readable error messages */
 export const handleApiError = (error: FetchBaseQueryError): string => {
@@ -101,7 +102,7 @@ export const createRefreshDataHandler = (
       }
 
       if (assetsData) {
-        setAssets(assetsData.nia)
+        setAssets(getFungibleAssets(assetsData))
       }
 
       if ('data' in getPairsResponse && getPairsResponse.data) {

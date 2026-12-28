@@ -1,13 +1,13 @@
 {
   "runtimeVersion": "0.11.1",
   "packages": {
-    "@kaleidorg/mind": {
-      "file": "kaleidorg-mind-0.11.1.tgz",
-      "sha256": "3c1468f5502556b64a075aae91b3ca442747edc102469d32024e6a878749201e"
+    "@kaleidoswap/mind": {
+      "file": "kaleidoswap-mind-0.11.1.tgz",
+      "sha256": "d811f8aa21b4743c46baafeb22f7f2f2941843a3c810691aded806cb492bf704"
     },
-    "@kaleidorg/mind-provider": {
-      "file": "kaleidorg-mind-provider-0.11.1.tgz",
-      "sha256": "05cb0de5f5f91b51181632e7a2c45a9f3166330e58d0d22441d63c7ec8486abf"
+    "@kaleidoswap/mind-provider": {
+      "file": "kaleidoswap-mind-provider-0.11.1.tgz",
+      "sha256": "ad53e3f20c36da24f8c673c3dd473dd6a22a269a24ffd7bb18ac77a00926f7b6"
     },
     "kaleido-mcp": {
       "file": "kaleido-mcp-0.5.1-rc.1.tgz",

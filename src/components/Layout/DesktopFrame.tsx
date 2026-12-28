@@ -15,7 +15,6 @@ import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import {
   homePath,
-  lightningConnected,
   makerPath,
   marketsSubtitleKey,
   swapEntryPath,
@@ -43,7 +42,10 @@ import {
   lastWalletContext,
   rememberWalletContext,
 } from '../../routes/p2p-home/navigation'
-import { rememberNodeWalletNetwork } from '../../routes/p2p-home/networks'
+import {
+  rememberNodeWalletNetwork,
+  useNodeConnected,
+} from '../../routes/p2p-home/networks'
 import { useSavedNodeAccountsQuery } from '../../slices/nodeAccounts'
 import { AppVersion } from '../AppVersion'
 import { SupportModal } from '../SupportModal'
@@ -135,10 +137,7 @@ export function DesktopFrame({
     : mainnet
       ? MAINNET_WALLET_PATH
       : P2P_BALANCE_PATH
-  const nodeLive = lightningConnected({
-    accountName: account.name,
-    reachability,
-  })
+  const nodeLive = useNodeConnected(mainnet)
   const homeTo = homePath(mainnet)
   const HeaderTitle =
     section === 'activity' || (section === 'wallet' && context !== 'node')

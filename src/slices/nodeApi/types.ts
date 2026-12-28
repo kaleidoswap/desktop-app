@@ -1,10 +1,10 @@
-import { TransferKind } from 'kaleido-sdk/rln'
+import { TransferKind } from '@kaleidoswap/rln-sdk'
 
 export type {
   Channel,
   AssetNIA as NiaAsset,
   AssetNIA as Asset,
-} from 'kaleido-sdk/rln'
+} from '@kaleidoswap/rln-sdk'
 
 export { TransferKind }
 
@@ -43,7 +43,14 @@ export interface AssignmentFungible {
   value: number
 }
 export interface Assignment {
-  type: 'Fungible' | 'InflationRight' | 'Any' | 'NonFungible' | 'ReplaceRight'
+  type:
+    | 'Fungible'
+    | 'InflationRight'
+    | 'Any'
+    | 'NonFungible'
+    | 'ReplaceRight'
+    | 'LinkRight'
+    | 'MintRight'
   value?: number
 }
 

@@ -44,7 +44,9 @@ pub(super) fn open(
         database_type: DatabaseType::Sqlite,
         max_allocations_per_utxo: 5,
         supported_schemas: vec![AssetSchema::Nia],
-        reuse_addresses: false,
+        allow_reckless_schemas: false,
+        address_reuse_vanilla: false,
+        address_reuse_colored_auto: false,
     };
     let sk = SinglesigKeys {
         account_xpub_vanilla: k.account_xpub_vanilla,
@@ -57,9 +59,14 @@ pub(super) fn open(
     let mut wallet = Wallet::new(data, sk).map_err(|e| format!("signer wallet: {e}"))?;
     let online = wallet
         .go_online(OnlineOptions {
-            indexer_url: indexer.to_string(),
+            indexer_config: rgb_lib::wallet::IndexerConfig::Esplora {
+                url: indexer.to_string(),
+            },
             skip_consistency_check: true,
             vanilla_sync_lookback: 20,
+            failed_witness_receive_grace_secs: 7 * 24 * 3600,
+            proxy_auth_keys: Default::default(),
+            evm_chains: Default::default(),
         })
         .map_err(|e| format!("signer wallet: {e}"))?;
     Ok(OpenWallet {

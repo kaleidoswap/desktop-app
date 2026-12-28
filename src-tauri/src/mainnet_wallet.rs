@@ -110,7 +110,7 @@ fn read_record(root: &Path) -> Result<Option<Record>, &'static str> {
     if manifest.bitcoin_network != BitcoinNetwork::Mainnet
         || manifest.witness_version != WitnessVersion::Taproot
         || manifest.master_fingerprint != record.wallet.master_fingerprint
-        || !wallet_dir.join("bdk_db_watch_only").is_file()
+        // rgb-lib keeps the BDK store in its own database
         || !wallet_dir.join("rgb_lib_db").is_file()
     {
         return Err(STORAGE_ERROR);
@@ -178,7 +178,9 @@ fn create(
         database_type: DatabaseType::Sqlite,
         max_allocations_per_utxo: 5,
         supported_schemas: vec![AssetSchema::Nia, AssetSchema::Uda, AssetSchema::Cfa],
-        reuse_addresses: false,
+        allow_reckless_schemas: false,
+        address_reuse_vanilla: false,
+        address_reuse_colored_auto: false,
     };
     // rgb-lib writes its BDK descriptors and asset databases using public keys only.
     drop(Wallet::new(data, public_keys).map_err(|_| "wallet_initialization")?);

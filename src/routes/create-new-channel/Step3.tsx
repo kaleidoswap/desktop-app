@@ -14,6 +14,7 @@ import { Button, Card } from '../../components/ui'
 import { TNewChannelForm } from '../../slices/channel/channel.slice'
 import { nodeApi } from '../../slices/nodeApi/nodeApi.slice'
 import { logger } from '../../utils/logger'
+import { getFungibleAssets } from '../../utils/rgbUtils'
 
 interface Props {
   error?: string
@@ -45,7 +46,7 @@ export const Step3 = ({ error, onBack, onNext, feeRates, formData }: Props) => {
       takerAssets()
         .unwrap()
         .then((response) => {
-          const asset = response.nia?.find(
+          const asset = getFungibleAssets(response)?.find(
             (a: any) => a.asset_id === formData.assetId
           )
           if (asset) {

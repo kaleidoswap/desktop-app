@@ -5,6 +5,10 @@ import { toast } from 'react-toastify'
 
 import { useAppSelector } from '../../../app/store/hooks'
 import { Button, Modal } from '../../../components/ui'
+import {
+  recipientFromInvoice,
+  transferExpiration,
+} from '../../../helpers/rgbSend'
 import { getAllRgbAssets } from '../../../utils/rgbUtils'
 import { nodeApi } from '../../../slices/nodeApi/nodeApi.slice'
 
@@ -64,6 +68,7 @@ export const FundsModal = ({
   const assetsQuery = nodeApi.endpoints.listAssets.useQuery()
   const btcQuery = nodeApi.endpoints.btcBalance.useQuery()
   const [getAddress] = nodeApi.useLazyAddressQuery()
+  const [decodeRgbInvoice] = nodeApi.useLazyDecodeRgbInvoiceQuery()
   const [getAssetBalance] = nodeApi.useLazyAssetBalanceQuery()
   const [rgbInvoice] = nodeApi.useRgbInvoiceMutation()
   const [sendRgb] = nodeApi.useSendRgbMutation()
@@ -129,30 +134,21 @@ export const FundsModal = ({
       sendBtc: async (address, amountSat) => {
         await sendBtc({ address, amount: amountSat, fee_rate: 2 }).unwrap()
       },
-      sendRgb: async ({
-        assetId,
-        amount: amt,
-        recipientId,
-        transportEndpoints,
-      }) => {
+      sendRgb: async ({ assetId, amount: amt, invoice }) => {
+        const decoded = await decodeRgbInvoice({ invoice }).unwrap()
         await sendRgb({
           donation: false,
-          expiration_timestamp: Math.floor(Date.now() / 1000) + 86400,
+          expiration_timestamp: transferExpiration(
+            decoded.expiration_timestamp
+          ),
           fee_rate: 2,
           min_confirmations: 1,
-          recipient_map: {
-            [assetId]: [
-              {
-                assignment: fungible(amt),
-                recipient_id: recipientId,
-                transport_endpoints: transportEndpoints,
-              },
-            ],
-          },
+          recipient_map: { [assetId]: [recipientFromInvoice(decoded, amt)] },
+          sender_transport_endpoint: proxyEndpoint,
         }).unwrap()
       },
     }),
-    [getAddress, proxyEndpoint, rgbInvoice, sendBtc, sendRgb]
+    [decodeRgbInvoice, getAddress, proxyEndpoint, rgbInvoice, sendBtc, sendRgb]
   )
 
   const units =

@@ -76,3 +76,23 @@ export const getAllRgbAssets = (
     })
   )
 }
+
+const fungibleAssets = new WeakMap<ListAssetsLike, WalletRgbAsset[]>()
+
+/**
+ * The assets that can be traded or moved over Lightning by amount: NIA, IFA and
+ * BFA (bridged). The result is stable per response, so it can be a hook dependency.
+ */
+export function getFungibleAssets(data: ListAssetsLike): WalletRgbAsset[]
+export function getFungibleAssets(
+  data: ListAssetsLike | undefined | null
+): WalletRgbAsset[] | undefined
+export function getFungibleAssets(data: ListAssetsLike | undefined | null) {
+  if (!data) return undefined
+  let assets = fungibleAssets.get(data)
+  if (!assets) {
+    assets = getAllRgbAssets({ bfa: data.bfa, ifa: data.ifa, nia: data.nia })
+    fungibleAssets.set(data, assets)
+  }
+  return assets
+}

@@ -110,9 +110,7 @@ export const startConfigFor = (
 /** What the daemon exposes to the app: the funds endpoints, called through Rust. */
 export interface Daemon {
   address(): Promise<string>
-  invoice(
-    amount: number
-  ): Promise<{ recipient_id: string; transport_endpoints: string[] }>
+  invoice(amount: number): Promise<{ invoice: string }>
   sendToInvoice(invoice: string, assetId: string): Promise<{ txid: string }>
   sendBtc(address: string, amountSat: number): Promise<{ txid: string }>
 }
@@ -135,12 +133,11 @@ export interface NodeWallet {
   address(): Promise<string>
   /** An RGB invoice for `amount` of `assetId`. */
   invoice(assetId: string, amount: number): Promise<string>
-  /** Pay to an RGB recipient (the daemon's invoice has no asset, so the node names it). */
+  /** Pay an RGB invoice (the daemon's has no asset, so the node names it). */
   sendRgb(args: {
     assetId: string
     amount: number
-    recipientId: string
-    transportEndpoints: string[]
+    invoice: string
   }): Promise<void>
   sendBtc(address: string, amountSat: number): Promise<void>
 }
@@ -161,12 +158,11 @@ export async function assetToTrading(
   wholePositive(p.amount, 'an amount')
   if (p.amount > p.nodeBalance)
     throw new FundsError('That is more than the node holds.')
-  const inv = await daemon.invoice(p.amount)
+  const { invoice } = await daemon.invoice(p.amount)
   await node.sendRgb({
     amount: p.amount,
     assetId: p.assetId,
-    recipientId: inv.recipient_id,
-    transportEndpoints: inv.transport_endpoints,
+    invoice,
   })
 }
 

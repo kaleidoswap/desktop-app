@@ -28,7 +28,7 @@ vi.mock('../../../../../helpers/utils', async (original) => ({
 it('pins the current wallet’s USDT contract and can receive its first BFA using an open invoice', async () => {
   await i18n.changeLanguage('en')
   const signet = 'rgb:uVMNCuVU-U00Y_wv-6~7ZbW7-tEuUMcE-pB0wDzC-nt7Qsdc'
-  const mutiny = 'rgb:2FB8lVZA-dnFf4ci-wdU9xin-Rjm72L1-LSOyAq3-KAICMoI'
+  const mutiny = 'rgb:rHl0WnFw-o_q5Ms6-iBo5mbV-v4V_Wmg-_UY93Ya-fQLQ7Vo'
   const asset = (id: string, name: string) => ({
     asset_id: id,
     name,

@@ -9,7 +9,10 @@
 - A macOS 15 or later build provisioned for Desktop passkeys can also create a wallet using a passkey. Its 24-word backup restores the same wallet on supported Desktop platforms.
 - The on-chain wallet, Nostr P2P market, Activity and Lightning node share the same Kaleido-UI menu. Switch networks or choose one of eight interface languages from the header. Accounts, settings and help stay in the same place when you open a node.
 - KaleidoSwap Beta uses its own profiles, credentials and node data alongside the stable app. Create a disposable test wallet in the beta.
-- Connect to a remote RGB Lightning node or run a local node on a supported test network. The bundled node and Docker image use RLN 0.10.3.
+- Connect to a remote RGB Lightning node or run a local node on a supported test network. The bundled node and Docker image use RLN 0.11.1, which supports bridged assets such as the Mutinynet test USDT.
+- Bridged and inflatable assets can be selected for channels, swaps and orders, like fixed-supply ones.
+- Test networks use RGB proxies that node 0.11 supports, and Mutinynet uses the maker at `api.signet.kaleidoswap.com`. Accounts that still have the former presets move to them; custom endpoints stay as they are.
+- RGB wallets move to RGB 0.11.2-rc.4. Fixed-supply assets carry over. Inflatable and bridged assets issued with earlier versions, including the former Mutinynet test USDT, can no longer be read; the faucet gives the new one.
 
 ### P2P trading on test networks
 

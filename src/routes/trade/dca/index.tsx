@@ -33,6 +33,7 @@ import { CreateDcaForm } from './components/CreateDcaForm'
 import { GetUsdtModal } from './components/GetUsdtModal'
 import { HowItWorksModal } from './components/HowItWorksModal'
 import { AnalyticsModal } from './components/AnalyticsModal'
+import { getFungibleAssets } from '../../../utils/rgbUtils'
 
 type Tab = 'active' | 'history'
 
@@ -182,7 +183,7 @@ const DcaPage = () => {
   const allChannels = channelsData?.channels ?? []
   const readyChannels = allChannels.filter((ch: any) => ch.ready)
 
-  const usdtAsset = (assetsData?.nia ?? []).find(
+  const usdtAsset = (getFungibleAssets(assetsData) ?? []).find(
     (a: any) => a.ticker === 'USDT'
   )
   const usdtPrecision = usdtAsset?.precision ?? 6

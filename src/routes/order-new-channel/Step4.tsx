@@ -23,6 +23,7 @@ import {
   OrderProcessingDisplay,
   CountdownTimer,
 } from './components'
+import { getFungibleAssets } from '../../utils/rgbUtils'
 
 interface StepProps {
   onBack: () => void
@@ -113,7 +114,7 @@ export const Step4: React.FC<StepProps> = ({
       if (assetId) {
         const result = await getAssetInfo()
         if (result.data) {
-          const asset = result.data?.nia?.find(
+          const asset = getFungibleAssets(result.data)?.find(
             (a: any) => a.asset_id === assetId
           )
           if (asset) setAssetInfo(asset)

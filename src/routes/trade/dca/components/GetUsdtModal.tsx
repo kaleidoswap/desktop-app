@@ -27,6 +27,7 @@ import {
   ORDER_CHANNEL_PATH,
   TRADE_DCA_PATH,
 } from '../../../../app/router/paths'
+import { getFungibleAssets } from '../../../../utils/rgbUtils'
 
 interface GetUsdtModalProps {
   isOpen: boolean
@@ -49,7 +50,7 @@ export function GetUsdtModal({ isOpen, onClose }: GetUsdtModalProps) {
     undefined,
     { skip: !isOpen }
   )
-  const usdtAsset = (assetsData?.nia ?? []).find(
+  const usdtAsset = (getFungibleAssets(assetsData) ?? []).find(
     (a: any) => a.ticker === 'USDT'
   )
 

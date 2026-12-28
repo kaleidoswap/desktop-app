@@ -669,6 +669,19 @@ fn default_expiration_timestamp() -> u64 {
         .unwrap_or(0)
 }
 
+/// A transfer must expire at least ten minutes before the invoices it pays.
+fn send_expiration_timestamp(body: &serde_json::Value, default: u64) -> u64 {
+    body["recipient_map"]
+        .as_object()
+        .into_iter()
+        .flat_map(|map| map.values())
+        .filter_map(|recipients| recipients.as_array())
+        .flatten()
+        .filter_map(|recipient| recipient["expiration_timestamp"].as_u64())
+        .map(|expiration| expiration.saturating_sub(600))
+        .fold(default, u64::min)
+}
+
 async fn dispatch_rln(
     ctx: &ServiceCtx,
     method: &str,
@@ -694,7 +707,8 @@ async fn dispatch_rln(
             // RLN requires `filter_asset_schemas`; default to all schemas.
             let mut body = obj();
             if body.get("filter_asset_schemas").is_none() {
-                body["filter_asset_schemas"] = serde_json::json!(["Nia", "Uda", "Cfa", "Ifa"]);
+                body["filter_asset_schemas"] =
+                    serde_json::json!(["Nia", "Uda", "Cfa", "Ifa", "Bfa"]);
             }
             rln_post::<serde_json::Value>(ctx, "/listassets", body).await
         }
@@ -723,11 +737,17 @@ async fn dispatch_rln(
             rln_post::<serde_json::Value>(ctx, "/decodergbinvoice", obj()).await
         }
         "rln_send_asset" => {
-            // Like /rgbinvoice, RLN requires expiration_timestamp, plus
-            // transport_endpoints on every recipient in recipient_map.
+            // Like /rgbinvoice, RLN requires expiration_timestamp, plus the sender's
+            // proxy and transport_endpoints on every recipient in recipient_map.
             let mut body = obj();
             if body.get("expiration_timestamp").is_none() {
-                body["expiration_timestamp"] = serde_json::json!(default_expiration_timestamp());
+                body["expiration_timestamp"] = serde_json::json!(send_expiration_timestamp(
+                    &body,
+                    default_expiration_timestamp()
+                ));
+            }
+            if body.get("sender_transport_endpoint").is_none() && !ctx.proxy_endpoint.is_empty() {
+                body["sender_transport_endpoint"] = serde_json::json!(ctx.proxy_endpoint);
             }
             if let Some(map) = body
                 .get_mut("recipient_map")
@@ -1163,4 +1183,19 @@ async fn rln_list_transactions(
         items.truncate(limit as usize);
     }
     Ok(items)
+}
+
+#[cfg(test)]
+mod send_expiration_tests {
+    use super::send_expiration_timestamp;
+    use serde_json::json;
+
+    #[test]
+    fn ends_before_the_earliest_invoice() {
+        let body = json!({ "recipient_map": { "rgb:a": [
+            { "expiration_timestamp": 5_000 }, { "expiration_timestamp": 4_000 }
+        ] } });
+        assert_eq!(send_expiration_timestamp(&body, 10_000), 3_400);
+        assert_eq!(send_expiration_timestamp(&json!({}), 10_000), 10_000);
+    }
 }

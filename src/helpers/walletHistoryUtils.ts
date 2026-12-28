@@ -1,5 +1,6 @@
 import Decimal from 'decimal.js'
 
+import { getAllRgbAssets } from '../utils/rgbUtils'
 import { getNumberLocale } from './number'
 
 export type AssetInfo = {
@@ -68,32 +69,14 @@ export const resolveAssetInfo = (
 ): AssetInfo | null => {
   if (!assetId) return null
 
-  const nia = listAssetsData?.nia ?? []
-  const uda = listAssetsData?.uda ?? []
-  const cfa = listAssetsData?.cfa ?? []
-
-  const niaMatch = nia.find((a: any) => a.asset_id === assetId)
-  if (niaMatch)
+  const asset = getAllRgbAssets(listAssetsData).find(
+    (a) => a.asset_id === assetId
+  )
+  if (asset)
     return {
       fullId: assetId,
-      label: niaMatch.ticker ?? niaMatch.name ?? assetId,
-      precision: niaMatch.precision ?? 0,
-    }
-
-  const udaMatch = uda.find((a: any) => a.asset_id === assetId)
-  if (udaMatch)
-    return {
-      fullId: assetId,
-      label: udaMatch.ticker ?? udaMatch.name ?? assetId,
-      precision: udaMatch.precision ?? 0,
-    }
-
-  const cfaMatch = cfa.find((a: any) => a.asset_id === assetId)
-  if (cfaMatch)
-    return {
-      fullId: assetId,
-      label: cfaMatch.name ?? assetId,
-      precision: cfaMatch.precision ?? 0,
+      label: asset.ticker,
+      precision: asset.precision ?? 0,
     }
 
   return {

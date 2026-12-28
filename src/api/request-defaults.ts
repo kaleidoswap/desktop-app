@@ -9,7 +9,7 @@ import type {
   FailTransfersRequest,
   RefreshRequest,
   SendBtcRequest,
-} from 'kaleido-sdk/rln'
+} from '@kaleidoswap/rln-sdk'
 
 /** Default values for common request parameters */
 export const DEFAULT_SKIP_SYNC = false

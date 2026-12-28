@@ -13,6 +13,7 @@ import { useAppSelector } from '../../../app/store/hooks'
 import { nodeApi } from '../../../slices/nodeApi/nodeApi.slice'
 import { CreateLimitOrderForm } from './components/CreateLimitOrderForm'
 import { LimitOrderCard } from './components/LimitOrderCard'
+import { getFungibleAssets } from '../../../utils/rgbUtils'
 
 type Tab = 'active' | 'history'
 
@@ -107,7 +108,7 @@ export const LimitOrdersView = () => {
   const readyChannels = (channelsData?.channels ?? []).filter(
     (ch: any) => ch.ready
   )
-  const usdtAsset = (assetsData?.nia ?? []).find(
+  const usdtAsset = (getFungibleAssets(assetsData) ?? []).find(
     (a: any) => a.ticker === 'USDT'
   )
   const hasUsdtChannel = usdtAsset

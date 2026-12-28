@@ -44,6 +44,24 @@ describe('buildUnlockRequest', () => {
       mode: 'TransactionSync',
     })
     expect(request.announce_alias).toBeUndefined()
+    expect(request.evm_chains).toEqual({})
+  })
+
+  it('confirms bridged asset mints on Sepolia for Mutinynet only', () => {
+    const chainsOn = (network: string) =>
+      Object.keys(
+        buildUnlockRequest({
+          nodeSettings: {
+            indexer_url: INDEXER_URL,
+            network,
+            rpc_connection_url: '',
+          },
+          password: 'walletpw',
+        }).evm_chains ?? {}
+      )
+    expect(chainsOn('SignetCustom')).toEqual(['11155111'])
+    expect(chainsOn('Signet')).toEqual([])
+    expect(chainsOn('Mainnet')).toEqual([])
   })
 })
 

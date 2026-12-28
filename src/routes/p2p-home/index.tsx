@@ -94,6 +94,9 @@ function MarketMakerEntry({ mainnet }: { mainnet: boolean }) {
   )
 }
 
+// These work before the trading wallet is set up or unlocked.
+const UNGATED = new Set([P2P_HOME_PATH, P2P_SWAP_PATH, P2P_SETTINGS_PATH])
+
 function useLightningVenue() {
   const { pathname, search } = useLocation()
   const path = desktopPathname(pathname)
@@ -141,7 +144,7 @@ function Shell({ mainnet = false }: { mainnet?: boolean }) {
             <EnableLightningCard />
           ) : lightning ? (
             <MarketMakerEntry mainnet={mainnet} />
-          ) : session && section !== 'settings' ? (
+          ) : session && !UNGATED.has(pathname) ? (
             <P2pGate key={session.account} session={session}>
               <Outlet />
             </P2pGate>

@@ -18,6 +18,7 @@ import { Component } from '..'
 
 const wrapper = vi.hoisted(() => vi.fn())
 vi.mock('../../../api/client', () => ({
+  getConnectedNodeApiWrapper: wrapper,
   getNodeApiWrapper: wrapper,
   getNodeHealthApiWrapper: wrapper,
 }))

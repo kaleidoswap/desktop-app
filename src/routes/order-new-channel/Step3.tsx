@@ -20,6 +20,7 @@ import { useSettings } from '../../hooks/useSettings'
 import { Lsps1CreateOrderResponse } from '../../slices/makerApi/makerApi.slice'
 import { nodeApi, NiaAsset } from '../../slices/nodeApi/nodeApi.slice'
 import { AssetInfo } from '../../utils/channelOrderUtils'
+import { getFungibleAssets } from '../../utils/rgbUtils'
 
 interface Props {
   order: Lsps1CreateOrderResponse | null
@@ -72,7 +73,7 @@ export const Step3: React.FC<Props> = ({
     if (assetId) {
       getAssetList().then((result) => {
         if (result.data) {
-          const asset = result.data?.nia?.find(
+          const asset = getFungibleAssets(result.data)?.find(
             (a: any) => a.asset_id === assetId
           )
           if (asset) setFetchedAssetInfo(asset)

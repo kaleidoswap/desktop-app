@@ -1,9 +1,10 @@
 import {
   LdkChainSyncBlockSyncMode,
   LdkChainSyncTransactionSyncMode,
-} from 'kaleido-sdk/rln'
-import type { LdkChainSync, UnlockRequest } from 'kaleido-sdk/rln'
+} from '@kaleidoswap/rln-sdk'
+import type { LdkChainSync, UnlockRequest } from '@kaleidoswap/rln-sdk'
 
+import { EVM_CHAINS } from '../constants/networks'
 import { parseRpcUrl } from './utils'
 
 export const DESKTOP_ANNOUNCE_ALIAS = 'kaleidoswap-desktop'
@@ -11,6 +12,7 @@ export const DESKTOP_ANNOUNCE_ALIAS = 'kaleidoswap-desktop'
 interface UnlockNodeSettings {
   rpc_connection_url: string
   indexer_url: string
+  network?: string
 }
 
 interface BuildUnlockRequestArgs {
@@ -64,6 +66,7 @@ export const buildUnlockRequest = ({
 }: BuildUnlockRequestArgs): UnlockRequest => ({
   announce_addresses: announceAddresses,
   announce_alias: announceAlias,
+  evm_chains: EVM_CHAINS[nodeSettings.network ?? ''] ?? {},
   indexer_url: nodeSettings.indexer_url,
   ldk_chain_sync: buildChainSync(nodeSettings),
   password,

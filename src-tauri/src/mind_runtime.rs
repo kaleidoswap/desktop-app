@@ -16,7 +16,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 /// GitHub release tag the agent tarballs live under. Bump when the agent
 /// (provider/mcp/@qvac) version changes and new assets are published.
-const ASSETS_TAG: &str = "mind-assets-v0.11.1";
+const ASSETS_TAG: &str = "mind-assets-v0.11.1-1";
 const ASSETS_REPO: &str = "kaleidoswap/desktop-app";
 const RUNTIME_EVENT: &str = "mind-runtime";
 
@@ -58,7 +58,7 @@ fn runtime_base(app: &AppHandle) -> Option<PathBuf> {
 fn provider_entry(base: &Path) -> PathBuf {
     base.join("provider")
         .join("node_modules")
-        .join("@kaleidorg")
+        .join("@kaleidoswap")
         .join("mind-provider")
         .join("dist")
         .join("index.js")

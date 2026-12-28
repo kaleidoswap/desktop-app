@@ -258,6 +258,9 @@ pub struct NodeLogsResponse {
 
 fn main() {
     dotenvy::dotenv().ok();
+    // ring is the only provider built in (rustls with just its `ring` feature); rustls 0.23.48
+    // deprecated it for lacking post-quantum key exchange
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
 
     let node_process = Arc::new(Mutex::new(NodeProcess::new()));

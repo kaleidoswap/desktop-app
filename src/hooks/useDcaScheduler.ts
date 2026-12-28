@@ -20,6 +20,7 @@ import { logger } from '../utils/logger'
 import { FetchBaseQueryError } from '@reduxjs/toolkit/query'
 import { NiaAsset } from '../slices/nodeApi/nodeApi.slice'
 import { useBitcoinPrice } from './useBitcoinPrice'
+import { getFungibleAssets } from '../utils/rgbUtils'
 
 export const DCA_SCHEDULER_INTERVAL_MS = 20_000
 const MAX_SLIPPAGE_PCT = 2
@@ -549,7 +550,8 @@ export function useDcaScheduler() {
 
       try {
         // 1. Find USDT asset for precision + asset_id
-        const niassets: NiaAsset[] = (assetsRef.current as any)?.nia ?? []
+        const niassets: NiaAsset[] =
+          getFungibleAssets(assetsRef.current as any) ?? []
         logger.info(`DCA: ${niassets.length} NIA assets loaded`)
         const usdtAsset = niassets.find((a: any) => a.ticker === 'USDT') as any
         if (!usdtAsset) throw new Error('USDT asset not found in node assets')

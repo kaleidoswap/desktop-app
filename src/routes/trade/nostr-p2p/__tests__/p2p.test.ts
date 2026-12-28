@@ -32,9 +32,7 @@ function fakes() {
       calls.push(`node.sendBtc ${address} ${amountSat}`)
     },
     sendRgb: async (a) => {
-      calls.push(
-        `node.sendRgb ${a.assetId} ${a.amount} ${a.recipientId} ${a.transportEndpoints.join(',')}`
-      )
+      calls.push(`node.sendRgb ${a.assetId} ${a.amount} ${a.invoice}`)
     },
   }
   const daemon: Daemon = {
@@ -42,8 +40,7 @@ function fakes() {
     invoice: async (amount) => {
       calls.push(`daemon.invoice ${amount}`)
       return {
-        recipient_id: 'bcrt:utxob:abc',
-        transport_endpoints: ['rpc://127.0.0.1:3000/json-rpc'],
+        invoice: 'rgb:trading-invoice',
       }
     },
     sendBtc: async (address, amountSat) => {
@@ -59,7 +56,7 @@ function fakes() {
 }
 
 describe('moving funds between the node and the trading wallet', () => {
-  it('node → trading: the daemon invoices, the node pays that recipient', async () => {
+  it('node → trading: the daemon invoices, the node pays that invoice', async () => {
     const { calls, daemon, node } = fakes()
     await assetToTrading(node, daemon, {
       amount: 120,
@@ -68,7 +65,7 @@ describe('moving funds between the node and the trading wallet', () => {
     })
     expect(calls).toEqual([
       'daemon.invoice 120',
-      'node.sendRgb rgb:A 120 bcrt:utxob:abc rpc://127.0.0.1:3000/json-rpc',
+      'node.sendRgb rgb:A 120 rgb:trading-invoice',
     ])
   })
 

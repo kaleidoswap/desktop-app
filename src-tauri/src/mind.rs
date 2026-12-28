@@ -1,6 +1,6 @@
 //! KaleidoMind sidecar bridge.
 //!
-//! Supervises the `@kaleidorg/mind-provider` Node sidecar and relays its
+//! Supervises the `@kaleidoswap/mind-provider` Node sidecar and relays its
 //! line-delimited JSON protocol (apps/provider/src/protocol.ts): commands go to
 //! the child's stdin, stdout events are re-emitted verbatim as the `mind-event`
 //! Tauri event, stderr goes to the Tauri log. Rust stays a transparent pipe —

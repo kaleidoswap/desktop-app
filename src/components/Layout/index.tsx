@@ -351,7 +351,7 @@ export const Layout = (props: Props) => {
 
   useNodeReachabilityMonitor({
     accountKey: nodeSettingsData?.name,
-    skip: !isNodeWorkspace || !nodeSettingsData?.name,
+    skip: isSetupRoute || !nodeSettingsData?.name,
   })
 
   // In "Only Node" mode the KaleidoMind sidecar isn't reachable, so make sure

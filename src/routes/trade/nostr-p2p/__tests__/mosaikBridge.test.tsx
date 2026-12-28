@@ -5,7 +5,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const opener = vi.hoisted(() => ({
   openUrl: vi.fn().mockResolvedValue(undefined),
@@ -13,8 +13,14 @@ const opener = vi.hoisted(() => ({
 vi.mock('@tauri-apps/plugin-opener', () => opener)
 import { MosaikBridge } from '../market/MosaikBridge'
 
+const PREVIEW = 'https://preview.example/'
+
+beforeEach(() => {
+  vi.stubEnv('VITE_MOSAIK_PREVIEW_URL', PREVIEW)
+})
 afterEach(() => {
   cleanup()
+  vi.unstubAllEnvs()
   vi.clearAllMocks()
 })
 describe('private Mosaik handoff', () => {
@@ -23,13 +29,19 @@ describe('private Mosaik handoff', () => {
     expect(screen.queryByRole('button', { name: 'Open Mosaik' })).toBeNull()
     expect(opener.openUrl).not.toHaveBeenCalled()
   })
-  it('opens only the VPN origin on an explicit click, with no wallet information', () => {
+  it.each(['', 'http://preview.example/'])(
+    'is hidden when the build has no https preview (%j)',
+    (url) => {
+      vi.stubEnv('VITE_MOSAIK_PREVIEW_URL', url)
+      render(<MosaikBridge network="signetcustom" />)
+      expect(screen.queryByRole('button', { name: 'Open Mosaik' })).toBeNull()
+    }
+  )
+  it('opens only the configured origin on an explicit click, with no wallet information', () => {
     render(<MosaikBridge network="signetcustom" />)
     expect(opener.openUrl).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Open Mosaik' }))
-    expect(opener.openUrl).toHaveBeenCalledWith(
-      'https://kaleido-edge.mole-pangolin.ts.net:8444/'
-    )
+    expect(opener.openUrl).toHaveBeenCalledWith(PREVIEW)
     expect(screen.getByText(/separate extension wallet/i)).toBeTruthy()
   })
   it('shows an actionable failure if the browser cannot open', async () => {
@@ -37,7 +49,7 @@ describe('private Mosaik handoff', () => {
     render(<MosaikBridge network="signetcustom" />)
     fireEvent.click(screen.getByRole('button', { name: 'Open Mosaik' }))
     await waitFor(() =>
-      expect(screen.getByRole('alert').textContent).toContain('Tailscale VPN')
+      expect(screen.getByRole('alert').textContent).toContain('beta VPN')
     )
   })
 })

@@ -38,7 +38,7 @@ function Amount({
     <div className="rounded-xl border border-divider/30 bg-surface-overlay px-4 py-3">
       <p className="text-xs text-content-secondary">{label}</p>
       <p className="mt-1 text-lg font-semibold tabular-nums text-content-primary">
-        {loading || sats == null ? '…' : `${fmtSats(sats)} sats`}
+        {loading ? '…' : sats == null ? '—' : `${fmtSats(sats)} sats`}
       </p>
     </div>
   )
@@ -76,9 +76,11 @@ export function HomeView({
         <CardHeader>
           <h2 className="text-subhead font-bold">{t('ia.bitcoin')}</h2>
           <CardDescription>
-            {model.loading || model.totalSats == null
+            {model.loading
               ? t('common.loading')
-              : `${fmtSats(model.totalSats)} sats`}
+              : model.totalSats == null
+                ? '—'
+                : `${fmtSats(model.totalSats)} sats`}
           </CardDescription>
         </CardHeader>
         <div className="grid gap-3 px-6 pb-6 sm:grid-cols-3">

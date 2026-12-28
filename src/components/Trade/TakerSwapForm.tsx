@@ -8,6 +8,7 @@ import { useSettings } from '../../hooks/useSettings'
 import { getAssetPrecision } from '../../helpers/number'
 import { nodeApi } from '../../slices/nodeApi/nodeApi.slice'
 import { logger } from '../../utils/logger'
+import { getFungibleAssets } from '../../utils/rgbUtils'
 
 interface TakerSwapFormProps {
   assets: any[]
@@ -195,7 +196,11 @@ export const TakerSwapForm: React.FC<TakerSwapFormProps> = ({
   // Format balance for display
   const formatBalanceDisplay = (asset: string, balance: number) => {
     if (!asset) return '0'
-    const precision = getAssetPrecision(asset, bitcoinUnit, assetsData?.nia)
+    const precision = getAssetPrecision(
+      asset,
+      bitcoinUnit,
+      getFungibleAssets(assetsData)
+    )
     const formattedBalance = balance / Math.pow(10, precision)
     return formattedBalance.toLocaleString(undefined, {
       maximumFractionDigits: precision,
@@ -206,7 +211,9 @@ export const TakerSwapForm: React.FC<TakerSwapFormProps> = ({
   // Get asset ticker for display
   const getAssetTicker = (assetId: string) => {
     if (assetId === 'BTC') return bitcoinUnit === 'SAT' ? 'SAT' : 'BTC'
-    const asset = assetsData?.nia?.find((a: any) => a.asset_id === assetId)
+    const asset = getFungibleAssets(assetsData)?.find(
+      (a: any) => a.asset_id === assetId
+    )
     return asset ? asset.ticker || asset.name : assetId
   }
 

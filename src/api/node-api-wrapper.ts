@@ -1,4 +1,7 @@
-import { AssetFilterAnyOrNoneType, AssetFilterIdType } from 'kaleido-sdk/rln'
+import {
+  AssetFilterAnyOrNoneType,
+  AssetFilterIdType,
+} from '@kaleidoswap/rln-sdk'
 import type {
   RlnClient,
   NetworkInfoResponse,
@@ -57,10 +60,10 @@ import type {
   ListPeersResponse,
   ListSwapsResponse,
   TakerRequest as WhitelistTradeRequest,
-} from 'kaleido-sdk/rln'
+} from '@kaleidoswap/rln-sdk'
 
 import { ensureRefreshDefaults, ensureSkipSync } from './request-defaults'
-import { transformSdkError } from './errors'
+import { isEvmChainError, transformSdkError } from './errors'
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query'
 
 export type ApiResult<T> =
@@ -74,7 +77,6 @@ export type OpenChannelInput = Omit<
 >
 export type RefreshInput = Partial<Pick<RefreshRequest, 'skip_sync' | 'filter'>>
 export type SendBtcInput = Omit<SendBtcRequest, 'skip_sync'>
-// SendRgbRequest no longer carries skip_sync as of kaleido-sdk 0.1.8.
 export type SendRgbInput = SendRgbRequest
 export type RgbInvoiceInput = Omit<
   RgbInvoiceRequest,
@@ -108,7 +110,17 @@ export class NodeApiWrapper {
   }
 
   async unlockWallet(request: UnlockRequest): Promise<ApiResult<void>> {
-    return this.execute(() => this.client.unlockWallet(request))
+    return this.execute(async () => {
+      try {
+        await this.client.unlockWallet(request)
+      } catch (error) {
+        // The node stays locked when an EVM endpoint fails its checks. Only
+        // bridged assets need one, so don't let it block the whole wallet.
+        const hasEvmChains = Object.keys(request.evm_chains ?? {}).length > 0
+        if (!hasEvmChains || !isEvmChainError(error)) throw error
+        await this.client.unlockWallet({ ...request, evm_chains: {} })
+      }
+    })
   }
 
   async lockWallet(): Promise<ApiResult<void>> {
@@ -147,7 +159,6 @@ export class NodeApiWrapper {
     return this.execute(() => this.client.getBtcBalance(skipSync))
   }
 
-  // kaleido-sdk <= 0.1.21 resolves to void; newer versions return { txid }.
   async sendBtc(
     request: SendBtcInput
   ): Promise<ApiResult<{ txid?: string } | void>> {
@@ -214,9 +225,9 @@ export class NodeApiWrapper {
   }
 
   async refreshTransfers(request?: RefreshInput): Promise<ApiResult<void>> {
-    return this.execute(() =>
-      this.client.refreshTransfers(ensureRefreshDefaults(request || {}))
-    )
+    return this.execute(async () => {
+      await this.client.refreshTransfers(ensureRefreshDefaults(request || {}))
+    })
   }
 
   // Lightning Network - Channels

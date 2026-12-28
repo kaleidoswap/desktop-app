@@ -23,6 +23,7 @@ import {
   createOrder,
 } from '../../../../slices/dcaSlice'
 import { nodeApi } from '../../../../slices/nodeApi/nodeApi.slice'
+import { getFungibleAssets } from '../../../../utils/rgbUtils'
 
 interface Props {
   currentBtcPrice?: number
@@ -57,10 +58,12 @@ function useUsdtLnBalance(): UsdtLnBalance {
     { pollingInterval: 30_000 }
   )
 
-  if (!channelsData?.channels || !assetsData?.nia)
+  if (!channelsData?.channels || !getFungibleAssets(assetsData))
     return { balance: undefined, hasReadyUsdtChannel: undefined }
 
-  const usdtAsset = assetsData.nia.find((a: any) => a.ticker === 'USDT')
+  const usdtAsset = getFungibleAssets(assetsData)?.find(
+    (a: any) => a.ticker === 'USDT'
+  )
   if (!usdtAsset) return { balance: 0, hasReadyUsdtChannel: false }
 
   const usdtAssetId = usdtAsset.asset_id as string

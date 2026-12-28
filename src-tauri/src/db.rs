@@ -64,6 +64,34 @@ pub struct NwcConnection {
 }
 
 // Check if a database file exists, and create one if it does not.
+/// Accounts store the preset endpoints they were created with. Replace the ones that were
+/// retired, and keep custom endpoints.
+fn migrate_retired_endpoints(conn: &Connection) -> Result<(), String> {
+    conn.execute_batch(
+        "UPDATE Accounts SET indexer_url = 'https://esplora.mutinynet.kaleidoswap.com'
+         WHERE network = 'SignetCustom' COLLATE NOCASE
+           AND rtrim(trim(indexer_url), '/') = 'https://esplora.signet.kaleidoswap.com' COLLATE NOCASE;
+         -- Node 0.11 needs an RGB proxy with protocol 1.0.
+         UPDATE Accounts SET proxy_endpoint = CASE
+             WHEN network COLLATE NOCASE IN ('Signet', 'SignetCustom')
+             THEN 'rpcs://proxy-v1.kaleidoswap.com/json-rpc'
+             ELSE 'rpcs://proxy.iriswallet.com/1.0/json-rpc' END
+         WHERE rtrim(trim(proxy_endpoint), '/') = 'rpcs://proxy.iriswallet.com/0.2/json-rpc' COLLATE NOCASE;
+         UPDATE Accounts SET default_maker_url = 'https://api.signet.kaleidoswap.com/'
+         WHERE network = 'SignetCustom' COLLATE NOCASE
+           AND rtrim(trim(default_maker_url), '/') = 'https://api.mutinynet2.kaleidoswap.com' COLLATE NOCASE;
+         UPDATE Accounts SET default_lsp_url = 'https://api.signet.kaleidoswap.com/'
+         WHERE network = 'SignetCustom' COLLATE NOCASE
+           AND rtrim(trim(default_lsp_url), '/') = 'https://api.mutinynet2.kaleidoswap.com' COLLATE NOCASE;
+         UPDATE Accounts SET maker_urls = replace(replace(replace(maker_urls,
+             'https://api.mutinynet2.kaleidoswap.com/,', ''),
+             ',https://api.mutinynet2.kaleidoswap.com/', ''),
+             'https://api.mutinynet2.kaleidoswap.com/', 'https://api.signet.kaleidoswap.com/')
+         WHERE network = 'SignetCustom' COLLATE NOCASE;",
+    )
+    .map_err(|e| format!("failed to migrate retired endpoints: {}", e))
+}
+
 pub fn init() -> Result<(), String> {
     // Create database file if it doesn't exist
     if !db_file_exists() {
@@ -114,6 +142,8 @@ pub fn init() -> Result<(), String> {
         "ALTER TABLE Accounts ADD COLUMN language TEXT DEFAULT 'en'",
         (),
     );
+    migrate_retired_endpoints(&conn)?;
+
     // Add ChannelOrders table
     conn.execute(
         "CREATE TABLE IF NOT EXISTS 'ChannelOrders' (
@@ -819,4 +849,73 @@ pub fn reset_expired_nwc_budgets(now: i64) -> Result<usize, rusqlite::Error> {
          WHERE budget_renews_at IS NOT NULL AND budget_renews_at <= ?1",
         rusqlite::params![now],
     )
+}
+
+#[cfg(test)]
+mod endpoint_migration_tests {
+    use super::migrate_retired_endpoints;
+    use rusqlite::Connection;
+
+    fn migrated(network: &str, proxy: &str, maker: &str) -> [String; 4] {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE Accounts (network TEXT, indexer_url TEXT, proxy_endpoint TEXT,
+             default_maker_url TEXT, default_lsp_url TEXT,
+             maker_urls TEXT)",
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO Accounts VALUES (?1, '', ?2, ?3, ?3, ?3)",
+            [network, proxy, maker],
+        )
+        .unwrap();
+        migrate_retired_endpoints(&conn).unwrap();
+        migrate_retired_endpoints(&conn).unwrap();
+        conn.query_row(
+            "SELECT proxy_endpoint, default_maker_url, default_lsp_url, maker_urls FROM Accounts",
+            [],
+            |row| Ok([row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?]),
+        )
+        .unwrap()
+    }
+
+    const OLD_PROXY: &str = "rpcs://proxy.iriswallet.com/0.2/json-rpc";
+    const OLD_MAKER: &str = "https://api.mutinynet2.kaleidoswap.com/";
+
+    #[test]
+    fn replaces_retired_presets() {
+        let maker = "https://api.signet.kaleidoswap.com/";
+        assert_eq!(
+            migrated("SignetCustom", OLD_PROXY, OLD_MAKER),
+            [
+                "rpcs://proxy-v1.kaleidoswap.com/json-rpc",
+                maker,
+                maker,
+                maker
+            ]
+        );
+        assert_eq!(
+            migrated("Testnet", OLD_PROXY, "")[0],
+            "rpcs://proxy.iriswallet.com/1.0/json-rpc"
+        );
+    }
+
+    #[test]
+    fn drops_the_retired_maker_from_a_list() {
+        let list = format!("{OLD_MAKER},https://api.signet.kaleidoswap.com/");
+        assert_eq!(
+            migrated("SignetCustom", OLD_PROXY, &list)[3],
+            "https://api.signet.kaleidoswap.com/"
+        );
+    }
+
+    #[test]
+    fn keeps_custom_endpoints() {
+        let proxy = "rpcs://proxy.example.com/json-rpc";
+        let maker = "https://maker.example.com/";
+        assert_eq!(
+            migrated("SignetCustom", proxy, maker),
+            [proxy, maker, maker, maker]
+        );
+    }
 }
