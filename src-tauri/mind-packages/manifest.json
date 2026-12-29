@@ -10,8 +10,8 @@
       "sha256": "ad53e3f20c36da24f8c673c3dd473dd6a22a269a24ffd7bb18ac77a00926f7b6"
     },
     "kaleido-mcp": {
-      "file": "kaleido-mcp-0.5.1-rc.1.tgz",
-      "sha256": "070f0af631c01cce95927b24b9f5c7ec7c68d10799dde13345720596a5519e3a"
+      "file": "kaleido-mcp-0.6.0.tgz",
+      "sha256": "3427bd165e7d4e7dbbf074dff66c469516a243badeb70897ac68c95c21f91d88"
     }
   }
 }
