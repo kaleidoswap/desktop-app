@@ -153,10 +153,11 @@ function installFromNpm(name, deps) {
         private: true,
         dependencies: deps,
         // Dependency-package overrides are ignored by npm. Keep the same
-        // patched transport versions at the bundle root as in kaleido-mcp.
+        // patched versions at the bundle root as in kaleido-mcp.
         overrides: {
           '@modelcontextprotocol/sdk': '^1.32.1',
           axios: '^1.20.0',
+          zod: '^4.6.6',
         },
       },
       null,
