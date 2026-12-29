@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
+import { largestPaymentSats } from '../../app/ia/liquidity'
 import {
   CREATE_NEW_CHANNEL_PATH,
   ORDER_CHANNEL_PATH,
@@ -58,6 +59,7 @@ export const Component = () => {
   const { inboundSat, outboundSat } = summarizeChannelBalances(
     channels.filter((channel) => channel.is_usable)
   )
+  const paymentLimit = largestPaymentSats(channels)
   const unit = bitcoinUnit === 'SAT' ? 'sats' : bitcoinUnit
   const btc = (sats: number) => formatBitcoinAmount(sats, bitcoinUnit)
   const assetOf = (channel: Channel): WalletRgbAsset | undefined =>
@@ -125,14 +127,15 @@ export const Component = () => {
         <dl className="flex flex-1 flex-wrap gap-x-16 gap-y-4">
           {(
             [
-              ['canSend', outboundSat],
-              ['canReceive', inboundSat],
+              ['lightningView.canSend', outboundSat],
+              ['lightningView.canReceive', inboundSat],
+              ...(paymentLimit > 0 && paymentLimit < outboundSat * 0.9
+                ? [['ux.paymentLimit', paymentLimit] as const]
+                : []),
             ] as const
           ).map(([key, sats]) => (
             <div key={key}>
-              <dt className="text-sm text-content-secondary">
-                {t(`lightningView.${key}`)}
-              </dt>
+              <dt className="text-sm text-content-secondary">{t(key)}</dt>
               <dd className="mt-1 text-3xl font-bold tabular-nums text-content-primary">
                 {channelsQuery.data ? btc(sats) : '—'}{' '}
                 <span className="text-base">{unit}</span>

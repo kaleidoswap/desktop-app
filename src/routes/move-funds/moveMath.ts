@@ -7,13 +7,16 @@ const NODE_FEE_RATE = 7
 /** Share of a channel that stays locked in it while it is open. */
 const RESERVE = 0.01
 
+/** Sats kept aside to pay for closing the channel. */
+const CLOSE_FEE = 1_000
+
 export type MoveProblem = 'low' | 'high' | 'funds'
 
 export const moveFee = (coins: number[], sats: number) =>
   estimateOnchainFee(coins, sats, NODE_FEE_RATE)
 
 export const usableAfterMove = (sats: number) =>
-  Math.max(0, Math.floor(sats * (1 - RESERVE)))
+  Math.max(0, Math.floor(sats * (1 - RESERVE)) - CLOSE_FEE)
 
 export function maxMove(available: number, coins: number[]): number {
   return Math.min(

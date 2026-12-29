@@ -30,6 +30,10 @@ export interface WalletViewModel {
   hasLightning: boolean
   /** `null` could not be read. */
   lightningSats: number | null
+  /** Part of `lightningSats` in channels that cannot pay yet. */
+  lightningOpeningSats?: number
+  /** The largest single Lightning payment. */
+  lightningLimitSats?: number
   onchainSats: number | null
   heldWithAssets: number
   incomingSats: number
@@ -80,6 +84,9 @@ export function WalletView({
   const unit = bitcoinUnit === 'SAT' ? 'sats' : bitcoinUnit
   const btc = (sats: number) => formatBitcoinAmount(sats, bitcoinUnit)
   const { lightningSats, onchainSats, hasLightning } = model
+  const opening = model.lightningOpeningSats ?? 0
+  const limit = model.lightningLimitSats ?? 0
+  const limited = limit > 0 && limit < (lightningSats ?? 0) * 0.9
   // A total that silently leaves out a balance we could not read would be wrong.
   const total =
     onchainSats == null || (hasLightning && lightningSats == null)
@@ -192,8 +199,16 @@ export function WalletView({
             {hasLightning ? (
               <>
                 <Sats value={lightningSats} />
-                <p className="text-sm text-content-secondary">
-                  {t('walletView.lightningUse')}
+                <p
+                  className={`text-sm ${opening > 0 ? 'text-status-warning' : 'text-content-secondary'}`}
+                >
+                  {opening > 0
+                    ? t('walletView.incoming', {
+                        amount: `${btc(opening)} ${unit}`,
+                      })
+                    : limited
+                      ? `${t('ux.paymentLimit')}: ${btc(limit)} ${unit}`
+                      : t('walletView.lightningUse')}
                 </p>
               </>
             ) : (

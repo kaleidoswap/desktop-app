@@ -14,7 +14,7 @@ describe('buildSentSummary', () => {
       'SAT',
       assets
     )
-    expect(s.amountLabel).toBe(`${(25000).toLocaleString()} SATS`)
+    expect(s.amountLabel).toBe(`${(25000).toLocaleString()} sats`)
     expect(s.destination).toBe('tb1qdest')
     expect(s.reference).toBe('ab'.repeat(32))
   })

@@ -243,7 +243,9 @@ export class NodeApiWrapper {
       ...request,
       // Protocol requirements — always enforced regardless of caller input
       public: true,
-      push_msat: 3100000,
+      // An asset channel needs bitcoin on the peer's side too; this is a gift
+      // to the peer, so a bitcoin channel does not make it.
+      push_msat: request.asset_id ? 3100000 : 0,
       with_anchors: true,
       // Floor asset_amount to an integer if provided
       ...(request.asset_amount != null && request.asset_amount > 0

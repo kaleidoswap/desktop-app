@@ -22,7 +22,7 @@ export const buildSentSummary = (
   const isBtc = !assetForLabel || assetForLabel === BTC_ASSET_ID
   const unit = isBtc
     ? bitcoinUnit === 'SAT'
-      ? 'SATS'
+      ? 'sats'
       : bitcoinUnit
     : (assets.find((a) => a.asset_id === assetForLabel)?.ticker ?? '')
   const entered = Number(String(data.amount ?? '').replace(/,/g, ''))

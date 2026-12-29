@@ -181,7 +181,9 @@ function ToLightning({ btc, lightningSats, onchainSats, onFlip }: SideProps) {
           {t('moveView.startedTitle')}
         </p>
         <p className="max-w-sm text-sm text-content-secondary">
-          {t('moveView.startedBody', { amount: btc(sats) })}
+          {t('moveView.startedBody', {
+            amount: `≈ ${btc(usableAfterMove(sats))}`,
+          })}
         </p>
         <Button asChild className="mt-2" variant="surface">
           <Link to={CHANNELS_PATH}>{t('moveView.seeLightning')}</Link>
@@ -446,7 +448,7 @@ function ToOnchain({ btc, lightningSats, onchainSats, onFlip }: SideProps) {
       )}
 
       <dl className="flex flex-col gap-2.5 px-1 text-sm">
-        <Row label={t('moveView.ready')}>{t('moveView.readyClose')}</Row>
+        <Row label={t('moveView.ready')}>{t('moveView.readyOpen')}</Row>
         <Row label={t('moveView.cost')}>{t('moveView.costClose')}</Row>
       </dl>
 

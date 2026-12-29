@@ -18,6 +18,6 @@ it('refuses amounts a channel cannot have', () => {
   expect(maxMove(100, [100])).toBe(0)
 })
 
-it('leaves the channel reserve out of what becomes usable', () => {
-  expect(usableAfterMove(500_000)).toBe(495_000)
+it('leaves the channel reserve and closing fee out of what becomes usable', () => {
+  expect(usableAfterMove(500_000)).toBe(494_000)
 })

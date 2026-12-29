@@ -2,7 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
-import { lightningBalanceSats } from '../../app/ia/liquidity'
+import {
+  largestPaymentSats,
+  lightningBalanceSats,
+  openingSats,
+} from '../../app/ia/liquidity'
 import { swapEntryPath } from '../../app/ia/routing'
 import {
   MAINNET_WALLET_PATH,
@@ -19,8 +23,9 @@ import {
   type WalletViewAsset,
 } from '../../components/Wallet/WalletView'
 import { BTC_ASSET_ID } from '../../constants'
+import { closingAccount, closingSats } from '../../helpers/closingChannels'
 import { nodeApi } from '../../slices/nodeApi/nodeApi.slice'
-import { uiSliceActions } from '../../slices/ui/ui.slice'
+import { uiSliceActions, uiSliceSeletors } from '../../slices/ui/ui.slice'
 import { logger } from '../../utils/logger'
 import {
   getAllRgbAssets,
@@ -127,9 +132,24 @@ function NodeWallet({ network }: { network: string }) {
     assetBalance,
   ])
 
-  const { movements } = useMovements(
+  const { movements, refresh: refreshMovements } = useMovements(
     assetsResponse.data && nodeAssets.map((asset) => asset.asset_id)
   )
+  // Sending or receiving happens in a modal over this page.
+  const modalOpen = useAppSelector(
+    (state) => uiSliceSeletors.modal(state).type !== 'none'
+  )
+  const wasOpen = useRef(modalOpen)
+  useEffect(() => {
+    if (wasOpen.current && !modalOpen) {
+      void refreshData()
+      void refreshMovements()
+    }
+    wasOpen.current = modalOpen
+  }, [modalOpen, refreshData, refreshMovements])
+  const account = useAppSelector((state) => state.nodeSettings.data)
+  const { data: history } = nodeApi.endpoints.listTransactions.useQueryState()
+  const channels = channelsResponse.data?.channels ?? []
   const networkKey = nodeWalletNetworkKey(network)
   const testWallet = useDesktopTestNetworks(mainnet ? [] : undefined).find(
     (option) => option.key === networkKey
@@ -193,12 +213,13 @@ function NodeWallet({ network }: { network: string }) {
               : 'loading',
           hasLightning: true,
           heldWithAssets: colored?.spendable ?? 0,
-          incomingSats: Math.max(
-            0,
-            (vanilla?.future ?? 0) - (vanilla?.spendable ?? 0)
-          ),
+          incomingSats:
+            Math.max(0, (vanilla?.future ?? 0) - (vanilla?.spendable ?? 0)) +
+            closingSats(closingAccount(account), history?.transactions),
+          lightningLimitSats: largestPaymentSats(channels),
+          lightningOpeningSats: openingSats(channels),
           lightningSats: channelsResponse.data
-            ? lightningBalanceSats(channelsResponse.data.channels ?? [])
+            ? lightningBalanceSats(channels)
             : null,
           loading,
           movements,

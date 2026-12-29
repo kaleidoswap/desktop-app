@@ -394,7 +394,11 @@ const WithdrawForm = ({
         <dl className="flex flex-col gap-3 rounded-xl bg-surface-overlay p-4">
           <DetailRow
             label={t(
-              lightning ? 'sendView.availableLn' : 'sendView.availableOnchain'
+              !lightning
+                ? 'sendView.availableOnchain'
+                : btc
+                  ? 'ux.paymentLimit'
+                  : 'sendView.availableLn'
             )}
           >
             {label(

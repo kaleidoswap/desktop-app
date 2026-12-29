@@ -21,6 +21,28 @@ export function largestInboundSats(channels: ChannelLiquidity[]): number {
   )
 }
 
+/** The largest single payment this node can send; peers cap it below the balance. */
+export function largestPaymentSats(
+  channels: (ChannelLiquidity & { next_outbound_htlc_limit_msat?: number })[]
+): number {
+  return Math.floor(
+    channels.reduce(
+      (max, channel) =>
+        channel.ready === false || channel.is_usable === false
+          ? max
+          : Math.max(max, channel.next_outbound_htlc_limit_msat ?? 0),
+      0
+    ) / 1000
+  )
+}
+
+/** Own sats in channels that are still opening. */
+export function openingSats(channels: ChannelLiquidity[]): number {
+  return lightningBalanceSats(
+    channels.filter((channel) => channel.ready === false)
+  )
+}
+
 export function canReceiveLightning(channels: ChannelLiquidity[]): boolean {
   return inboundSats(channels) > 0
 }
