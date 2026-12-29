@@ -85,16 +85,14 @@ it('renders node balances and keeps an earlier account response out of the selec
   expect(
     screen.getByRole('heading', { level: 1, name: 'Wallet' })
   ).toBeVisible()
-  const assetRows = within(
-    screen.getByRole('region', { name: i18n.t('dashboard.assets') })
-  )
-  const btc = within(assetRows.getByRole('row', { name: /Bitcoin/ }))
-  fireEvent.click(btc.getByRole('button', { name: 'Receive · BTC' }))
+  const assets = () =>
+    within(screen.getByRole('region', { name: 'Other assets' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Receive' }))
   expect(store.getState().ui.modal).toEqual({
     assetId: BTC_ASSET_ID,
     type: 'deposit',
   })
-  fireEvent.click(btc.getByRole('button', { name: 'Send · BTC' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
   expect(store.getState().ui.modal).toEqual({
     assetId: BTC_ASSET_ID,
     type: 'withdraw',
@@ -103,12 +101,14 @@ it('renders node balances and keeps an earlier account response out of the selec
   act(() => {
     store.dispatch(nodeSettingsActions.setNodeSettings(second))
   })
-  expect(await screen.findByRole('cell', { name: '22' })).toBeVisible()
+  expect(await screen.findByText('22')).toBeVisible()
   await act(async () => resolveFirst(frozen(990)))
-  expect(screen.queryByRole('cell', { name: '99' })).toBeNull()
-  const asset = within(screen.getByRole('row', { name: /Shared asset/ }))
-  expect(asset.getByRole('cell', { name: '0' })).toBeVisible()
-  expect(asset.getByRole('cell', { name: '22' })).toBeVisible()
-  fireEvent.click(asset.getByRole('button', { name: 'Receive · TEST' }))
-  expect(store.getState().ui.modal).toEqual({ assetId: rgbId, type: 'deposit' })
+  expect(assets().queryByText('99')).toBeNull()
+  expect(assets().getByText('0 Lightning · 22 on-chain')).toBeVisible()
+  fireEvent.click(assets().getByRole('button', { name: '+ Add an asset' }))
+  expect(store.getState().ui.modal).toEqual({
+    assetId: undefined,
+    newAsset: true,
+    type: 'deposit',
+  })
 })

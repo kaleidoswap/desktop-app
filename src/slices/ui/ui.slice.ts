@@ -6,6 +6,8 @@ import {
 
 export type DepositModal = {
   assetId: string | undefined
+  /** Open on an invoice that accepts any asset the wallet does not know yet. */
+  newAsset?: boolean
   type: 'deposit'
 }
 

@@ -57,35 +57,17 @@ export interface FeeRateOption {
 // LightningInvoiceDetails component props
 export interface LightningInvoiceDetailsProps {
   decodedInvoice: DecodeInvoiceResponse
-  assets: any
-  bitcoinUnit: string
-  maxLightningCapacity: number
-  fetchAssetBalance: (
-    assetId: string,
-    mode?: 'spendable' | 'offchain_outbound'
-  ) => Promise<number>
 }
 
 // RGBInvoiceDetails component props
 export interface RGBInvoiceDetailsProps {
   decodedRgbInvoice: DecodeRGBInvoiceResponse
-  assets: any
-  bitcoinUnit: string
 }
 
 // PaymentStatus component props
 export interface PaymentStatusProps {
   paymentStatus: PaymentStatus
   isPollingStatus: boolean
-}
-
-// BalanceDisplay component props
-export interface BalanceDisplayProps {
-  addressType: AddressType
-  assetId: string
-  assetBalance: number
-  bitcoinUnit: string
-  assets: any
 }
 
 // ConfirmationModal component props
@@ -115,7 +97,6 @@ export interface WithdrawFormProps {
   showAssetDropdown: boolean
   decodedInvoice: DecodeInvoiceResponse | null
   decodedRgbInvoice: DecodeRGBInvoiceResponse | null
-  maxLightningCapacity: number
   maxAssetCapacities: Record<string, number>
   assetId: string
   assetBalance: number
@@ -131,14 +112,12 @@ export interface WithdrawFormProps {
   handlePasteFromClipboard: () => void
   setShowAssetDropdown: (show: boolean) => void
   setValue: (name: string, value: any) => void
-  fetchBtcBalance: () => Promise<void>
   fetchAssetBalance: (
     assetId: string,
     mode?: 'spendable' | 'offchain_outbound'
   ) => Promise<number>
   getMinAmount: () => number
   getMinAmountMessage: () => string
-  getFeeIcon: (type: string) => JSX.Element
   setCustomFee: (value: number) => void
   onSubmit: (data: Fields) => void
 }

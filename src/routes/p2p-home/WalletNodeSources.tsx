@@ -5,13 +5,10 @@ import { Link } from 'react-router-dom'
 import {
   MAINNET_ACTIVITY_PATH,
   MAINNET_SETTINGS_PATH,
-  MAINNET_WALLET_PATH,
   P2P_ACTIVITY_PATH,
   P2P_SETTINGS_PATH,
-  P2P_BALANCE_PATH,
   SETTINGS_PATH,
   WALLET_HISTORY_DEPOSITS_PATH,
-  WALLET_DASHBOARD_PATH,
 } from '../../app/router/paths'
 import { useAppSelector } from '../../app/store/hooks'
 import { useOptionalP2pSession } from '../trade/nostr-p2p/session'
@@ -30,12 +27,6 @@ const destinations = {
     mainnet: MAINNET_SETTINGS_PATH,
     node: SETTINGS_PATH,
     trading: P2P_SETTINGS_PATH,
-  },
-  wallet: {
-    label: 'unified.walletSource',
-    mainnet: MAINNET_WALLET_PATH,
-    node: WALLET_DASHBOARD_PATH,
-    trading: P2P_BALANCE_PATH,
   },
 } as const
 

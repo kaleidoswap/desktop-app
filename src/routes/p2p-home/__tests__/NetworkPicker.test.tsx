@@ -105,19 +105,11 @@ function renderNode(
             path="/wallet-config"
           />
           <Route
-            element={
-              <>
-                <NetworkPicker context="node" />
-                <WalletNodeSources section="wallet" source="node" />
-              </>
-            }
+            element={<NetworkPicker context="node" />}
             path="/wallet-dashboard"
           />
-          <Route element={<h1>Test on-chain wallet</h1>} path="/p2p/wallet" />
-          <Route
-            element={<WalletNodeSources section="wallet" source="mainnet" />}
-            path="/mainnet/wallet"
-          />
+          <Route element={<h1>Test wallet</h1>} path="/p2p/home" />
+          <Route element={<h1>Mainnet wallet</h1>} path="/mainnet/home" />
           <Route element={<h1>Mainnet node entry</h1>} path="/mainnet/node" />
           <Route
             element={
@@ -199,51 +191,26 @@ describe('network selection on a Lightning node', () => {
     expect(savedNetwork()).toBeNull()
   })
 
-  it('opens the on-chain wallet on the node network from its legacy dashboard URL', async () => {
-    saveNetwork('SignetCustom')
-    renderNode('Signet', '/wallet-dashboard')
-    const sources = within(
-      await screen.findByRole('navigation', { name: 'unified.walletSource' })
-    )
-    expect(sources.getByText('unified.node')).toHaveAttribute(
-      'aria-current',
-      'page'
-    )
-    fireEvent.click(
-      sources.getByRole('link', { name: 'unified.onchainWallet' })
-    )
-    expect(savedNetwork()).toBe('Signet')
-    expect(
-      screen.getByRole('heading', { name: 'Test on-chain wallet' })
-    ).toBeVisible()
-  })
-
   it('keeps Wallet when the user switches from a node wallet to another network', async () => {
     renderNode('Signet', '/wallet-dashboard')
     await chooseNetwork('Mutinynet · test')
     expect(savedNetwork()).toBe('SignetCustom')
-    expect(
-      screen.getByRole('heading', { name: 'Test on-chain wallet' })
-    ).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Test wallet' })).toBeVisible()
   })
 
-  it('never offers a node on another network as the mainnet wallet source', async () => {
+  it('opens the mainnet wallet instead of a node on another network', async () => {
     renderNode('Signet', '/wallet-dashboard')
     await chooseNetwork('Bitcoin Mainnet')
     expect(
-      screen.queryByRole('navigation', { name: 'unified.walletSource' })
-    ).toBeNull()
-    expect(screen.queryByRole('combobox')).toBeNull()
+      screen.getByRole('heading', { name: 'Mainnet wallet' })
+    ).toBeVisible()
   })
 
-  it('keeps a node-only wallet accessible without offering an unsupported on-chain wallet', async () => {
+  it('names the chain of a node-only wallet', async () => {
     renderNode('Testnet', '/wallet-dashboard')
     expect(
       await screen.findByRole('combobox', { name: 'Network' })
     ).toHaveTextContent('Testnet · test')
-    expect(
-      screen.queryByRole('navigation', { name: 'unified.walletSource' })
-    ).toBeNull()
   })
 
   it('opens the trading wallet’s activity on the node’s chain when a different wallet network was saved', async () => {

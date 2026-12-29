@@ -63,6 +63,8 @@ export const isNodeMarketPath = (pathname: string) =>
 
 export const WALLET_DASHBOARD_PATH = makePath(['wallet-dashboard'])
 
+export const MOVE_FUNDS_PATH = makePath(['move-funds'])
+
 export const SETTINGS_PATH = makePath(['settings'])
 
 export const NWC_PATH = makePath(['nwc'])

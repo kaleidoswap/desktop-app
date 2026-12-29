@@ -45,7 +45,7 @@ it.each(['signetcustom', 'signet'])(
     setWalletOverride(createP2pWalletWrapper())
     const view = render(
       <Provider store={store}>
-        <Step2 onBack={vi.fn()} onClose={vi.fn()} onNext={vi.fn()} />
+        <Step2 onClose={vi.fn()} onPickAsset={vi.fn()} />
       </Provider>
     )
     try {

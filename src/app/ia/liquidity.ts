@@ -13,6 +13,14 @@ export function inboundSats(channels: ChannelLiquidity[]): number {
   }, 0)
 }
 
+/** The largest payment one channel can take. A payer may not split across channels. */
+export function largestInboundSats(channels: ChannelLiquidity[]): number {
+  return channels.reduce(
+    (max, channel) => Math.max(max, inboundSats([channel])),
+    0
+  )
+}
+
 export function canReceiveLightning(channels: ChannelLiquidity[]): boolean {
   return inboundSats(channels) > 0
 }

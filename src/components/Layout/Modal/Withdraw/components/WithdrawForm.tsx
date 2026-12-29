@@ -1,234 +1,54 @@
-import {
-  Zap,
-  Link as ChainIcon,
-  ChevronDown,
-  Copy,
-  AlertTriangle,
-} from 'lucide-react'
-import React, { useState, useEffect } from 'react'
+import { cn, Icon } from 'kaleido-ui'
+import { useState } from 'react'
 import { Controller } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import { getWalletOverride } from '../../../../../api/wallet-override'
-import { sendPlaceholderKey } from '../../../../../app/ia/routing'
-import { lightningConnected } from '../../../../../app/ia/routing'
+import {
+  lightningConnected,
+  sendPlaceholderKey,
+} from '../../../../../app/ia/routing'
 import { useAppSelector } from '../../../../../app/store/hooks'
-
 import { BTC_ASSET_ID } from '../../../../../constants'
 import {
-  getAssetPrecision,
+  formatAmountInput,
+  parseAmountInput,
+} from '../../../../../helpers/amountInput'
+import { toSats } from '../../../../../helpers/btcUnits'
+import {
   formatAssetAmountWithPrecision,
-  getDisplayAsset,
-  formatNumberWithCommas,
+  getAssetPrecision,
   parseNumberWithCommas,
-  satoshiToBTC,
-  BTCtoSatoshi,
 } from '../../../../../helpers/number'
-import { NiaAsset } from '../../../../../slices/nodeApi/nodeApi.slice'
-import { WithdrawFormProps, AssetOption } from '../types'
+import {
+  bitcoinCoins,
+  estimateOnchainFee,
+  maxOnchainAmount,
+} from '../../../../../helpers/onchainFee'
+import { useBitcoinPrice } from '../../../../../hooks/useBitcoinPrice'
+import {
+  nodeApi,
+  type NiaAsset,
+} from '../../../../../slices/nodeApi/nodeApi.slice'
+import { getAssignmentAmount } from '../../../../../utils/rgbUtils'
+import { RouteBadge } from '../../../../Wallet/RouteBadge'
+import { WithdrawFormProps } from '../types'
 
-import { BalanceDisplay } from './BalanceDisplay'
+import { DetailRow } from './DetailRow'
 import { LightningInvoiceDetails } from './LightningInvoiceDetails'
 import { PaymentStatus } from './PaymentStatus'
 import { RGBInvoiceDetails } from './RGBInvoiceDetails'
 
-const MSATS_PER_SAT = 1000
+// Kept free in a channel so that it stays usable.
 const RGB_HTLC_MIN_SAT = 3000
 
-interface NumberInputProps {
-  value: string
-  onChange: (value: string) => void
-  min?: number
-  max?: number
-  precision?: number
-  label: string
-  placeholder?: string
-  className?: string
-  error?: string
-  showSlider?: boolean
-  onSliderChange?: (e: React.ChangeEvent<HTMLInputElement>) => void
-  sliderStep?: number
-  sliderValue?: number
-  displayUnit?: string
-  secondaryValue?: string
-  secondaryUnit?: string
-  onMax?: () => void
-}
+const plainAmount = (value: unknown) =>
+  value ? parseNumberWithCommas(String(value)) : ''
 
-const formatSliderValue = (value: number, precision: number = 0): string => {
-  if (isNaN(value) || value === 0) return ''
-  const formattedValue = new Intl.NumberFormat('en-US', {
-    maximumFractionDigits: precision,
-    minimumFractionDigits: precision,
-  }).format(value)
-  return formattedValue
-}
+const inputClass =
+  'w-full rounded-xl bg-surface-overlay px-4 py-3 text-content-primary placeholder:text-content-tertiary focus:outline-2 focus:outline-ring'
 
-const NumberInput: React.FC<NumberInputProps> = ({
-  value,
-  onChange,
-  min = 0,
-  max,
-  precision = 0,
-  label,
-  placeholder,
-  className = '',
-  error,
-  showSlider = false,
-  onSliderChange,
-  sliderStep,
-  sliderValue,
-  displayUnit,
-  secondaryValue,
-  secondaryUnit,
-  onMax,
-}) => {
-  const { t } = useTranslation()
-  const [displayValue, setDisplayValue] = useState(
-    value ? formatNumberWithCommas(value) : ''
-  )
-  const [isFocused, setIsFocused] = useState(false)
-  const [hasUserInteracted, setHasUserInteracted] = useState(false)
-
-  useEffect(() => {
-    if (!isFocused) {
-      setDisplayValue(value ? formatNumberWithCommas(value) : '')
-    }
-  }, [value, isFocused])
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setHasUserInteracted(true)
-    const rawValue = parseNumberWithCommas(e.target.value)
-
-    if (rawValue === '' || rawValue === '.') {
-      setDisplayValue(rawValue)
-      onChange(rawValue)
-      return
-    }
-
-    const parsedValue = parseFloat(rawValue)
-    if (isNaN(parsedValue)) return
-
-    // Handle precision
-    const [whole, decimal] = rawValue.split('.')
-    let formattedValue = rawValue
-    if (decimal && decimal.length > precision) {
-      formattedValue = `${whole}.${decimal.slice(0, precision)}`
-    }
-
-    // Don't auto-limit to max when there's an error - let user type freely
-    // This allows them to correct their input more easily
-    if (max !== undefined && parsedValue > max && !error) {
-      formattedValue = max.toString()
-    }
-
-    setDisplayValue(formattedValue)
-    onChange(formattedValue)
-  }
-
-  const handleFocus = () => {
-    setIsFocused(true)
-    setHasUserInteracted(true)
-    setDisplayValue(parseNumberWithCommas(value))
-  }
-
-  const handleBlur = () => {
-    setIsFocused(false)
-
-    if (!value) {
-      setDisplayValue('')
-      return
-    }
-
-    const parsedValue = parseFloat(value)
-    if (isNaN(parsedValue)) {
-      setDisplayValue(formatNumberWithCommas(value))
-      return
-    }
-
-    // Only format the display value, don't auto-correct to min/max
-    // Let form validation handle showing errors instead of forcing corrections
-    setDisplayValue(formatNumberWithCommas(value))
-  }
-
-  return (
-    <div className={className}>
-      <div className="flex justify-between items-center mb-2">
-        <label className="block text-xs font-medium text-content-secondary">
-          {label}
-        </label>
-        <span className="text-xs text-content-secondary">
-          {value ? formatSliderValue(parseFloat(value || '0'), precision) : ''}
-          {displayUnit && ` ${displayUnit}`}
-        </span>
-      </div>
-      <div className="relative">
-        <input
-          className={`w-full px-3 py-2 bg-surface-overlay/50 border ${
-            error ? 'border-red-500' : 'border-border-default'
-          } rounded-xl focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/60 transition-colors duration-200 text-white text-sm ${onMax ? 'pr-14' : ''}`}
-          onBlur={handleBlur}
-          onChange={handleChange}
-          onFocus={handleFocus}
-          placeholder={placeholder}
-          type="text"
-          value={
-            isFocused ? displayValue : formatNumberWithCommas(displayValue)
-          }
-        />
-        {onMax && (
-          <button
-            className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1
-                       bg-primary/20 hover:bg-primary/30 text-primary
-                       rounded-lg transition-colors text-xs font-medium"
-            onClick={onMax}
-            type="button"
-          >
-            MAX
-          </button>
-        )}
-        {error && hasUserInteracted && (
-          <div className="absolute mt-1 p-2 bg-red-500/10 rounded-lg border border-red-500/20 flex items-start gap-2 max-w-full">
-            <AlertTriangle className="w-3 h-3 text-red-400 flex-shrink-0 mt-0.5" />
-            <p className="text-xs text-red-400 break-words">{error}</p>
-          </div>
-        )}
-      </div>
-      {/* Secondary value display */}
-      {secondaryValue && secondaryUnit && (
-        <div className="mt-1 px-3 py-1.5 bg-surface-overlay/30 rounded-lg border border-border-default/50">
-          <div className="flex justify-between items-center">
-            <span className="text-xs text-content-secondary">
-              {t('withdrawModal.form.amount.equivalent', {
-                unit: secondaryUnit,
-              })}
-            </span>
-            <span className="text-xs text-primary font-medium">
-              {secondaryValue} {secondaryUnit}
-            </span>
-          </div>
-        </div>
-      )}
-      {showSlider && (
-        <input
-          className="w-full h-2 bg-surface-high rounded-lg appearance-none cursor-pointer mt-4 accent-primary"
-          max={max}
-          min={min}
-          onChange={(e) => {
-            setHasUserInteracted(true)
-            if (onSliderChange) onSliderChange(e)
-          }}
-          step={sliderStep}
-          type="range"
-          value={sliderValue}
-        />
-      )}
-    </div>
-  )
-}
-
-// WithdrawForm component for rendering the form
-const WithdrawForm: React.FC<WithdrawFormProps> = ({
+const WithdrawForm = ({
   form,
   addressType,
   validationMessage,
@@ -238,7 +58,6 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
   showAssetDropdown,
   decodedInvoice,
   decodedRgbInvoice,
-  maxLightningCapacity,
   assetId,
   assetBalance,
   bitcoinUnit,
@@ -253,108 +72,100 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
   handlePasteFromClipboard,
   setShowAssetDropdown,
   setValue,
-  fetchBtcBalance,
   fetchAssetBalance,
   getMinAmount,
   getMinAmountMessage,
-  getFeeIcon,
   setCustomFee,
   onSubmit,
-}) => {
+}: WithdrawFormProps) => {
   const { t } = useTranslation()
+  const { formatFiat } = useBitcoinPrice()
   const nodeName = useAppSelector((state) => state.nodeSettings.data.name)
   const reachability = useAppSelector((state) => state.node.reachability)
-  const sendPlaceholder = t(
-    sendPlaceholderKey(
-      !getWalletOverride() &&
-        lightningConnected({ accountName: nodeName, reachability })
-    )
-  )
+  const [showFees, setShowFees] = useState(false)
   const {
     control,
     formState: { errors },
   } = form
 
-  // Filter available assets based on address type
-  const filteredAvailableAssets = availableAssets.filter((asset) => {
-    if (addressType === 'rgb') {
-      // If RGB withdrawal, only show RGB assets (exclude BTC)
-      return asset.value !== BTC_ASSET_ID
-    }
-    // Otherwise, show all assets
-    return true
+  const lightning = addressType === 'lightning'
+  const rgb = addressType === 'rgb'
+  const onchain = addressType === 'bitcoin' || rgb
+  const known = lightning || onchain
+  const btc = assetId === BTC_ASSET_ID
+  const rgbAssets: NiaAsset[] = assets.data?.nia ?? []
+  const precision = getAssetPrecision(assetId, bitcoinUnit, rgbAssets)
+  const unit = availableAssets.find((asset) => asset.value === assetId)?.label
+  const label = (raw: number, asset = assetId) =>
+    `${formatAssetAmountWithPrecision(raw, asset === BTC_ASSET_ID ? 'BTC' : asset, bitcoinUnit, rgbAssets)} ${
+      availableAssets.find((item) => item.value === asset)?.label ?? ''
+    }`.trim()
+
+  const unspents = nodeApi.useListUnspentsQuery(undefined, {
+    skip: addressType !== 'bitcoin',
   })
+  const coins = bitcoinCoins(unspents.data?.unspents)
+  const rate =
+    feeRate === 'custom'
+      ? Math.max(1, Math.round(customFee || 1))
+      : (feeRates.find((fee) => fee.value === feeRate)?.rate ?? 1)
 
-  const validationText = validationMessage?.message ?? null
-  const hasValidationMessage = Boolean(validationMessage)
-  const isValidationError = validationMessage?.type === 'error'
+  // An invoice that names its amount leaves nothing to type.
+  const requested = decodedRgbInvoice?.assignment
+    ? getAssignmentAmount(decodedRgbInvoice.assignment)
+    : undefined
+  const fixedRaw = lightning
+    ? decodedInvoice?.asset_id
+      ? decodedInvoice.asset_amount || undefined
+      : decodedInvoice?.amt_msat
+        ? decodedInvoice.amt_msat / 1000
+        : undefined
+    : rgb && decodedRgbInvoice?.asset_id
+      ? requested || undefined
+      : undefined
 
-  // Calculate max withdraw amount based on HTLC limits for Lightning
-  const calculateMaxWithdrawAmount = (assetId: string): number => {
-    let maxRawAmount: number
-
-    if (addressType === 'lightning' || addressType === 'lightning-address') {
-      if (assetId === BTC_ASSET_ID) {
-        // For Lightning BTC withdrawals, use the HTLC limit
-        const maxHtlcSat = maxLightningCapacity / MSATS_PER_SAT
-        const maxWithdrawable = maxHtlcSat - RGB_HTLC_MIN_SAT
-        maxRawAmount = Math.max(0, maxWithdrawable)
-      } else {
-        // For Lightning RGB asset withdrawals, use the max local_asset_amount from channels
-        maxRawAmount = maxAssetCapacities[assetId] || 0
-      }
-    } else {
-      // For on-chain withdrawals, use the full balance
-      maxRawAmount = assetBalance
-    }
-
-    // Convert raw amount to display amount
-    if (assetId === BTC_ASSET_ID) {
-      // BTC: assetBalance is in satoshis, return in display units
-      return bitcoinUnit === 'SAT' ? maxRawAmount : maxRawAmount / 100000000
-    } else {
-      // RGB assets: convert from raw units to display units using precision
-      const assetInfo = assets.data?.nia.find(
-        (a: NiaAsset) => a.asset_id === assetId
-      )
-      const precision = assetInfo?.precision ?? 8
-      const displayAmount = maxRawAmount / Math.pow(10, precision)
-
-      return displayAmount
-    }
+  const maxRaw = lightning
+    ? btc
+      ? Math.max(0, assetBalance - RGB_HTLC_MIN_SAT)
+      : maxAssetCapacities[assetId] || 0
+    : btc
+      ? maxOnchainAmount(assetBalance, coins, rate)
+      : assetBalance
+  const toRaw = (value: unknown) => {
+    const amount = parseFloat(parseNumberWithCommas(String(value ?? '')))
+    if (!Number.isFinite(amount)) return NaN
+    return btc
+      ? toSats(amount, bitcoinUnit)
+      : Math.round(amount * 10 ** precision)
   }
+  const typedRaw = toRaw(form.watch('amount'))
+  const amountRaw = fixedRaw ?? (typedRaw > 0 ? typedRaw : 0)
+  const fee =
+    addressType === 'bitcoin'
+      ? estimateOnchainFee(coins, amountRaw, rate)
+      : undefined
 
-  // Format amount helper
-  const formatAmount = (amount: number, asset: string) => {
-    return formatAssetAmountWithPrecision(
-      amount,
-      asset,
-      bitcoinUnit,
-      assets.data?.nia
-    )
-  }
+  const speed = {
+    custom: t('sendView.arrivesCustom'),
+    fast: t('sendView.arrivesIn', { count: 10 }),
+    normal: t('sendView.arrivesIn', { count: 30 }),
+    slow: t('sendView.arrivesIn', { count: 60 }),
+  }[feeRate]
 
-  if (isDecodingInvoice) {
-    return (
-      <div className="flex justify-center items-center gap-2 p-6">
-        <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-        <span className="text-content-secondary text-sm">
-          {t('withdrawModal.form.analyzing')}
-        </span>
-      </div>
-    )
-  }
+  const error = validationMessage?.type === 'error'
 
   return (
     <form
-      className="space-y-4"
+      className="flex flex-col gap-4"
       id="withdraw-form"
       onSubmit={form.handleSubmit(onSubmit)}
     >
-      {/* Universal Address/Invoice Input */}
-      <div className="space-y-1">
-        <label className="text-xs font-medium text-content-secondary">
-          Address or Invoice
+      <div>
+        <label
+          className="mb-2 block text-sm text-content-secondary"
+          htmlFor="send-to"
+        >
+          {t('sendView.to')}
         </label>
         <div className="relative">
           <Controller
@@ -363,164 +174,213 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
             render={({ field }) => (
               <input
                 {...field}
-                className={`w-full px-3 py-2 pr-10 bg-surface-overlay/50 rounded-xl border
-                          text-white placeholder:text-content-tertiary text-sm focus:outline-none focus:ring-1
-                          ${
-                            errors.address ||
-                            hasValidationMessage ||
-                            addressType === 'invalid'
-                              ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
-                              : 'border-border-default focus:border-primary/60 focus:ring-primary/30'
-                          }`}
-                onChange={(e) => {
-                  field.onChange(e)
-                  handleInvoiceChange(e)
-                  // Clear validation errors when user starts typing new address
-                  if (validationMessage && e.target.value !== '') {
-                    clearValidationError()
-                  }
+                aria-invalid={error || addressType === 'invalid'}
+                autoComplete="off"
+                autoFocus
+                className={cn(inputClass, 'pr-12')}
+                id="send-to"
+                onChange={(event) => {
+                  field.onChange(event)
+                  handleInvoiceChange(event)
                 }}
-                placeholder={sendPlaceholder}
+                placeholder={t(
+                  sendPlaceholderKey(
+                    !getWalletOverride() &&
+                      lightningConnected({
+                        accountName: nodeName,
+                        reachability,
+                      })
+                  )
+                )}
+                spellCheck={false}
                 type="text"
               />
             )}
-            rules={{
-              required: t('withdrawModal.form.addressRequired') as string,
-            }}
+            rules={{ required: t('withdrawModal.form.addressRequired') }}
           />
           <button
-            className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg
-                      text-content-secondary hover:text-primary hover:bg-primary/10 transition-colors"
+            aria-label={t('sendView.paste')}
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-content-secondary transition-colors hover:text-brand"
             onClick={handlePasteFromClipboard}
-            title="Paste from clipboard"
+            title={t('sendView.paste')}
             type="button"
           >
-            <Copy className="w-3.5 h-3.5" />
+            <Icon name="content_paste" size="sm" />
           </button>
         </div>
         {errors.address && (
-          <p className="text-red-400 text-xs mt-1">{errors.address.message}</p>
+          <p className="mt-2 text-sm text-status-danger" role="alert">
+            {errors.address.message}
+          </p>
         )}
-
-        {/* Validation error message */}
+        {isDecodingInvoice && (
+          <p className="mt-3 text-sm text-content-secondary" role="status">
+            {t('withdrawModal.form.analyzing')}
+          </p>
+        )}
+        {known && (
+          <p className="mt-3 flex items-center gap-3 text-sm text-content-secondary">
+            <RouteBadge route={lightning ? 'lightning' : 'onchain'} />
+            {t(
+              lightning
+                ? 'sendView.isLightning'
+                : rgb
+                  ? 'sendView.isRgb'
+                  : 'sendView.isBitcoin'
+            )}
+          </p>
+        )}
         {validationMessage && (
-          <div
-            className={`mt-1 p-2 rounded-lg border flex items-start gap-2 ${
-              isValidationError
-                ? 'bg-red-500/10 border-red-500/20'
-                : 'bg-yellow-500/10 border-yellow-500/20'
-            }`}
+          <p
+            className={cn(
+              'mt-3 rounded-xl px-4 py-3 text-sm text-content-primary',
+              error ? 'bg-status-danger-subtle' : 'bg-surface-overlay'
+            )}
+            role={error ? 'alert' : 'status'}
           >
-            <AlertTriangle
-              className={`w-4 h-4 flex-shrink-0 mt-0.5 ${
-                isValidationError ? 'text-red-400' : 'text-yellow-400'
-              }`}
-            />
-            <div className="flex-1">
-              <p
-                className={`text-xs ${
-                  isValidationError ? 'text-red-400' : 'text-yellow-400'
-                }`}
-              >
-                {validationText}
-              </p>
-            </div>
-            <button
-              className={`text-xs underline flex-shrink-0 ${
-                isValidationError
-                  ? 'text-red-400 hover:text-red-300'
-                  : 'text-yellow-400 hover:text-yellow-300'
-              }`}
-              onClick={() => {
-                clearValidationError()
-                // Only clear the amount field, keep the address
-                form.setValue('amount', '')
-                form.clearErrors('amount')
-              }}
-              type="button"
-            >
-              {t('withdrawModal.form.clear')}
-            </button>
-          </div>
+            {validationMessage.message}
+          </p>
         )}
-
-        {/* Detected address type badge */}
-        {addressType !== 'unknown' &&
-          addressType !== 'invalid' &&
-          !errors.address &&
-          !hasValidationMessage && (
-            <div className="flex items-center mt-1.5">
-              <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${
-                  addressType === 'lightning' ||
-                  addressType === 'lightning-address'
-                    ? 'bg-primary/10 border-primary/30 text-primary'
-                    : addressType === 'bitcoin'
-                      ? 'bg-orange-500/10 border-orange-500/30 text-orange-400'
-                      : 'bg-green-500/10 border-green-500/30 text-green-400'
-                }`}
-              >
-                {addressType === 'lightning' ||
-                addressType === 'lightning-address' ? (
-                  <Zap className="w-3 h-3" />
-                ) : (
-                  <ChainIcon className="w-3 h-3" />
-                )}
-                {addressType === 'lightning'
-                  ? t('withdrawModal.form.detected.types.lightningInvoice')
-                  : addressType === 'lightning-address'
-                    ? t('withdrawModal.form.detected.types.lightningAddress')
-                    : addressType === 'bitcoin'
-                      ? t('withdrawModal.form.detected.types.bitcoinAddress')
-                      : t('withdrawModal.form.detected.types.rgbInvoice')}
-              </span>
-            </div>
-          )}
       </div>
 
-      {/* Lightning channel capacity for lightning payments */}
-      {(addressType === 'lightning' || addressType === 'lightning-address') &&
-        !hasValidationMessage && (
-          <div className="p-3 bg-primary/10 rounded-xl border border-primary/20">
-            <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-content-secondary text-sm">
-                  {t('withdrawModal.form.lightningCapacity.title')}
-                </span>
-                <span className="text-white font-medium">
-                  {(maxLightningCapacity / 1000).toLocaleString()} SATS
-                </span>
-              </div>
-              {assetId === BTC_ASSET_ID && (
-                <div className="flex justify-between items-center">
-                  <span className="text-content-secondary text-sm">
-                    {t('withdrawModal.form.lightningCapacity.withdrawable')}
+      {known && rgb && !decodedRgbInvoice?.asset_id && (
+        <div className="flex flex-col gap-1 rounded-xl bg-surface-overlay p-1">
+          <button
+            aria-expanded={showAssetDropdown}
+            className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-content-primary"
+            onClick={() => setShowAssetDropdown(!showAssetDropdown)}
+            type="button"
+          >
+            {btc
+              ? t('withdrawModal.form.assetSelector.placeholder')
+              : (unit ?? t('withdrawModal.form.assetSelector.placeholder'))}
+            <Icon name="expand_more" size="sm" />
+          </button>
+          {showAssetDropdown &&
+            availableAssets
+              .filter((asset) => asset.value !== BTC_ASSET_ID)
+              .map((asset) => (
+                <button
+                  className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-content-primary hover:bg-surface-high"
+                  key={asset.value}
+                  onClick={() => {
+                    setValue('asset_id', asset.value)
+                    setShowAssetDropdown(false)
+                    clearValidationError()
+                    void fetchAssetBalance(asset.value)
+                  }}
+                  type="button"
+                >
+                  {asset.label}
+                  <span className="font-mono text-xs text-content-tertiary">
+                    {asset.value.slice(4, 8)}…{asset.value.slice(-4)}
                   </span>
-                  <span className="text-primary font-medium">
-                    {formatAmount(
-                      calculateMaxWithdrawAmount(BTC_ASSET_ID),
-                      'BTC'
-                    )}{' '}
-                    {getDisplayAsset('BTC', bitcoinUnit)}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-      {/* Decoded Lightning Invoice Info */}
-      {decodedInvoice && addressType === 'lightning' && (
-        <LightningInvoiceDetails
-          assets={assets}
-          bitcoinUnit={bitcoinUnit}
-          decodedInvoice={decodedInvoice}
-          fetchAssetBalance={fetchAssetBalance}
-          maxLightningCapacity={maxLightningCapacity}
-        />
+                </button>
+              ))}
+        </div>
       )}
 
-      {/* Payment Status for Lightning payments */}
+      {known &&
+        (fixedRaw !== undefined ? (
+          <div className="py-3 text-center">
+            <p className="text-4xl font-bold tabular-nums text-content-primary">
+              {label(fixedRaw, decodedInvoice?.asset_id ?? assetId)}
+            </p>
+            {btc && formatFiat(fixedRaw) && (
+              <p className="mt-1 text-content-secondary">
+                ≈ {formatFiat(fixedRaw)}
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="py-3 text-center">
+            <Controller
+              control={control}
+              name="amount"
+              render={({ field }) => (
+                <>
+                  <label className="flex items-baseline justify-center gap-2">
+                    <span className="sr-only">
+                      {t('withdrawModal.form.amount.label')}
+                    </span>
+                    <input
+                      autoComplete="off"
+                      className="min-w-[1ch] max-w-full bg-transparent text-right text-4xl font-bold tabular-nums text-content-primary placeholder:text-content-tertiary focus:outline-none"
+                      inputMode="decimal"
+                      onChange={(event) => {
+                        field.onChange(
+                          parseAmountInput(
+                            event.target.value,
+                            plainAmount(field.value),
+                            precision
+                          )
+                        )
+                        form.clearErrors('amount')
+                      }}
+                      placeholder="0"
+                      style={{
+                        width: `${Math.max(1, formatAmountInput(plainAmount(field.value)).length) + 0.5}ch`,
+                      }}
+                      type="text"
+                      value={formatAmountInput(plainAmount(field.value))}
+                    />
+                    <span className="text-xl font-bold text-content-primary">
+                      {unit}
+                    </span>
+                  </label>
+                  <p className="mt-2 flex items-center justify-center gap-3 text-sm text-content-secondary">
+                    {btc && amountRaw > 0 && formatFiat(amountRaw) && (
+                      <span>≈ {formatFiat(amountRaw)}</span>
+                    )}
+                    {maxRaw > 0 && (
+                      <button
+                        className="font-medium text-brand hover:underline"
+                        onClick={() => {
+                          field.onChange(
+                            parseNumberWithCommas(
+                              formatAssetAmountWithPrecision(
+                                Math.floor(maxRaw),
+                                btc ? 'BTC' : assetId,
+                                bitcoinUnit,
+                                rgbAssets,
+                                'en-US'
+                              )
+                            )
+                          )
+                          form.clearErrors('amount')
+                        }}
+                        type="button"
+                      >
+                        {t('sendView.useMax')}
+                      </button>
+                    )}
+                  </p>
+                </>
+              )}
+              rules={{
+                validate: {
+                  isNumber: (value: unknown) =>
+                    toRaw(value) > 0 || t('sendView.enterAmount'),
+                  maxValue: (value: unknown) =>
+                    toRaw(value) <= (lightning ? maxRaw : assetBalance) ||
+                    t('sendView.tooMuch', {
+                      amount: label(Math.floor(maxRaw)),
+                    }),
+                  minValue: (value: unknown) =>
+                    parseFloat(parseNumberWithCommas(String(value))) >=
+                      getMinAmount() ||
+                    t('sendView.tooLittle', { amount: getMinAmountMessage() }),
+                },
+              }}
+            />
+            {errors.amount && (
+              <p className="mt-2 text-sm text-status-danger" role="alert">
+                {errors.amount.message}
+              </p>
+            )}
+          </div>
+        ))}
+
       {isPollingStatus && paymentStatus && (
         <PaymentStatus
           isPollingStatus={isPollingStatus}
@@ -528,572 +388,179 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
         />
       )}
 
-      {/* Decoded RGB Invoice info */}
-      {decodedRgbInvoice && addressType === 'rgb' && (
-        <RGBInvoiceDetails
-          assets={assets}
-          bitcoinUnit={bitcoinUnit}
-          decodedRgbInvoice={decodedRgbInvoice}
-        />
+      {known && (
+        <dl className="flex flex-col gap-3 rounded-xl bg-surface-overlay p-4">
+          <DetailRow
+            label={t(
+              lightning ? 'sendView.availableLn' : 'sendView.availableOnchain'
+            )}
+          >
+            {label(
+              lightning && !btc
+                ? maxAssetCapacities[assetId] || 0
+                : assetBalance
+            )}
+          </DetailRow>
+          <DetailRow label={t('sendView.arrives')}>
+            {lightning ? (
+              t('sendView.arrivesNow')
+            ) : (
+              <>
+                {speed}{' '}
+                <button
+                  aria-expanded={showFees}
+                  className="ml-1 font-medium text-brand hover:underline"
+                  onClick={() => setShowFees(!showFees)}
+                  type="button"
+                >
+                  {t('sendView.change')}
+                </button>
+              </>
+            )}
+          </DetailRow>
+          {onchain && showFees && (
+            <Controller
+              control={control}
+              name="fee_rate"
+              render={({ field }) => (
+                <div className="grid grid-cols-4 gap-1.5" role="group">
+                  {feeRates.map((option) => (
+                    <button
+                      aria-pressed={field.value === option.value}
+                      className={cn(
+                        'flex flex-col items-center gap-0.5 rounded-lg px-2 py-2 text-xs transition-colors',
+                        field.value === option.value
+                          ? 'bg-surface-elevated font-medium text-brand'
+                          : 'text-content-secondary hover:bg-surface-high'
+                      )}
+                      key={option.value}
+                      onClick={() => field.onChange(option.value)}
+                      type="button"
+                    >
+                      {option.label}
+                      <span>{option.rate || 1} sat/vB</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            />
+          )}
+          {onchain && showFees && feeRate === 'custom' && (
+            <label className="flex items-center justify-between gap-3 text-sm text-content-secondary">
+              {t('withdrawModal.form.fees.customLabel')}
+              <input
+                className="w-24 rounded-lg bg-surface-high px-3 py-2 text-right text-content-primary focus:outline-2 focus:outline-ring"
+                min={1}
+                onChange={(event) => setCustomFee(parseInt(event.target.value))}
+                step={1}
+                type="number"
+                value={Number.isFinite(customFee) ? customFee : ''}
+              />
+            </label>
+          )}
+          <DetailRow label={t('sendView.fee')}>
+            {lightning
+              ? t('sendView.feeLightning')
+              : fee !== undefined
+                ? t('sendView.about', { amount: label(fee, BTC_ASSET_ID) })
+                : t('sendView.feeRgb', { rate })}
+          </DetailRow>
+          {fee !== undefined && amountRaw > 0 && (
+            <>
+              <div className="h-px bg-divider/20" />
+              <DetailRow label={t('sendView.total')} strong>
+                {t('sendView.about', { amount: label(amountRaw + fee) })}
+              </DetailRow>
+            </>
+          )}
+        </dl>
       )}
 
-      {/* Witness Amount Input - Only for witness recipients */}
-      {decodedRgbInvoice?.recipient_type === 'Witness' &&
-        addressType === 'rgb' && (
-          <div className="space-y-1 animate-fadeIn">
-            <label className="text-xs font-medium text-content-secondary">
-              {t('withdrawModal.form.witness.label')}
-            </label>
-            <div className="flex items-center gap-2">
-              <div className="flex-1 relative">
-                <Controller
-                  control={form.control}
-                  name="witness_amount_sat"
-                  render={({ field }) => (
-                    <input
-                      className="w-full px-3 py-2 bg-surface-overlay/50 rounded-xl border border-border-default
-                             focus:border-primary/60 focus:ring-1 focus:ring-primary/30 text-white
-                             placeholder:text-content-tertiary transition-colors duration-200 text-sm"
-                      inputMode="numeric"
-                      onChange={(e) => {
-                        const value = e.target.value.replace(/[^\d]/g, '')
-                        field.onChange(value ? parseInt(value, 10) : '')
-                      }}
-                      placeholder={t('withdrawModal.form.witness.placeholder')}
-                      type="text"
-                      value={field.value || ''}
-                    />
-                  )}
-                  rules={{
-                    min: {
-                      message: t('withdrawModal.form.witness.errors.min'),
-                      value: 512,
-                    },
-                    required: t('withdrawModal.form.witness.errors.required'),
-                  }}
-                />
-              </div>
-              <div className="px-3 py-2 bg-surface-overlay/50 rounded-xl border border-border-default text-content-secondary text-sm">
-                {t('withdrawModal.form.units.sats')}
-              </div>
-            </div>
-            {form.formState.errors.witness_amount_sat && (
-              <p className="text-red-400 text-xs mt-1">
-                {form.formState.errors.witness_amount_sat.message}
-              </p>
-            )}
-            <div className="mt-1 p-2 bg-yellow-500/10 rounded-lg border border-yellow-500/20">
-              <p className="text-xs text-yellow-400">
-                {t('withdrawModal.form.witness.note')}
-              </p>
-            </div>
-          </div>
-        )}
-
-      {/* Balance Display */}
-      <BalanceDisplay
-        addressType={addressType}
-        assetBalance={assetBalance}
-        assetId={assetId}
-        assets={assets}
-        bitcoinUnit={bitcoinUnit}
-      />
-
-      {/* Conditional rendering based on address type */}
-      {(addressType === 'bitcoin' ||
-        addressType === 'rgb' ||
-        addressType === 'lightning-address' ||
-        (addressType === 'lightning' &&
-          decodedInvoice &&
-          (!decodedInvoice.amt_msat ||
-            decodedInvoice.amt_msat === 0 ||
-            (decodedInvoice.asset_id && !decodedInvoice.asset_amount)))) && (
-        <>
-          {/* Asset Selector - Only for rgb invoices without asset_id specified or lightning-address */}
-          {((addressType === 'rgb' && !decodedRgbInvoice?.asset_id) ||
-            addressType === 'lightning-address') && (
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-content-secondary">
-                {t('withdrawModal.form.assetSelector.label')}
-              </label>
-              <button
-                className="w-full p-3 bg-surface-overlay/50 rounded-xl border border-border-default
-                        hover:border-primary/50 transition-colors duration-200
-                        flex items-center justify-between text-left text-sm text-white"
-                onClick={() => setShowAssetDropdown(!showAssetDropdown)}
-                type="button"
-              >
-                <span>
-                  {filteredAvailableAssets.find(
-                    (a: AssetOption) => a.value === assetId
-                  )?.label || t('withdrawModal.form.assetSelector.placeholder')}
-                </span>
-                <ChevronDown
-                  className={`w-4 h-4 text-content-secondary transition-transform duration-200
-                  ${showAssetDropdown ? 'rotate-180' : ''}`}
-                />
-              </button>
-              {/* Inline list — avoids overflow-hidden clipping */}
-              {showAssetDropdown && (
-                <div className="rounded-xl border border-border-default bg-surface-overlay shadow-lg overflow-hidden">
-                  {filteredAvailableAssets.map((asset) => (
-                    <button
-                      className="w-full px-3 py-2.5 text-left hover:bg-primary/10 text-sm
-                              text-white transition-colors duration-200 border-b border-border-default/50 last:border-0"
-                      key={asset.value}
-                      onClick={() => {
-                        setValue('asset_id', asset.value)
-                        setShowAssetDropdown(false)
-                        if (asset.value === BTC_ASSET_ID) {
-                          fetchBtcBalance()
-                        } else {
-                          fetchAssetBalance(asset.value)
-                        }
-                      }}
-                      type="button"
-                    >
-                      {asset.label}
-                      {asset.value.startsWith('rgb:') && (
-                        <span className="ml-2 font-mono text-xs text-content-tertiary">
-                          {asset.value.slice(0, 10)}…{asset.value.slice(-6)}
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {errors.asset_id && (
-                <p className="text-red-400 text-xs mt-1">
-                  {errors.asset_id.message}
-                </p>
-              )}
-              {assetId && (
-                <div className="mt-2 p-2 bg-surface-overlay/30 rounded-lg border border-border-default/50">
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs text-content-secondary">
-                      {t('withdrawModal.balance.available')}
-                    </span>
-                    <span className="text-xs text-white font-medium">
-                      {assetId === BTC_ASSET_ID
-                        ? bitcoinUnit === 'SAT'
-                          ? assetBalance.toLocaleString()
-                          : (assetBalance / 100000000).toFixed(8)
-                        : (() => {
-                            const assetInfo = assets.data?.nia.find(
-                              (a: NiaAsset) => a.asset_id === assetId
-                            )
-                            const precision = assetInfo?.precision ?? 8
-                            const displayBalance =
-                              assetBalance / Math.pow(10, precision)
-                            return displayBalance.toLocaleString('en-US', {
-                              maximumFractionDigits: precision,
-                              minimumFractionDigits: 0,
-                              useGrouping: true,
-                            })
-                          })()}{' '}
-                      {
-                        filteredAvailableAssets.find(
-                          (a: AssetOption) => a.value === assetId
-                        )?.label
-                      }
-                    </span>
-                  </div>
-                  {/* Add max withdrawable info */}
-                  {(() => {
-                    const maxAmount = calculateMaxWithdrawAmount(assetId)
-                    const precision = getAssetPrecision(
-                      assetId,
-                      bitcoinUnit,
-                      assets.data?.nia
-                    )
-
-                    // Only show max if it's different from balance (e.g., Lightning limits)
-                    const isLimited =
-                      ['lightning', 'lightning-address'].includes(
-                        addressType
-                      ) &&
-                      assetId === BTC_ASSET_ID &&
-                      maxAmount <
-                        (bitcoinUnit === 'SAT'
-                          ? assetBalance
-                          : assetBalance / 100000000)
-
-                    if (isLimited) {
-                      return (
-                        <div className="flex justify-between items-center mt-1 pt-1 border-t border-border-default/30">
-                          <span className="text-xs text-primary">
-                            Max Withdrawable:
-                          </span>
-                          <span className="text-xs text-primary font-medium">
-                            {precision === 0
-                              ? maxAmount.toLocaleString()
-                              : maxAmount.toLocaleString('en-US', {
-                                  maximumFractionDigits: precision,
-                                  minimumFractionDigits: 0,
-                                  useGrouping: true,
-                                })}{' '}
-                            {
-                              filteredAvailableAssets.find(
-                                (a: AssetOption) => a.value === assetId
-                              )?.label
-                            }
-                          </span>
-                        </div>
-                      )
-                    }
-                    return null
-                  })()}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Amount Input - Only needed when not specified in invoice */}
-          {(addressType === 'bitcoin' ||
-            addressType === 'lightning-address' ||
-            addressType === 'rgb' ||
-            (addressType === 'lightning' &&
-              decodedInvoice &&
-              (!decodedInvoice.amt_msat ||
-                decodedInvoice.amt_msat === 0 ||
-                (decodedInvoice.asset_id &&
-                  !decodedInvoice.asset_amount)))) && (
-            <div className="space-y-1">
-              <Controller
-                control={control}
-                name="amount"
-                render={({ field }) => {
-                  const precision = getAssetPrecision(
-                    assetId,
-                    bitcoinUnit,
-                    assets.data?.nia
-                  )
-
-                  const maxWithdrawable = calculateMaxWithdrawAmount(assetId)
-                  const minAmount = getMinAmount()
-
-                  // Format display unit
-                  const displayUnit =
-                    filteredAvailableAssets.find(
-                      (a: AssetOption) => a.value === assetId
-                    )?.label ||
-                    getDisplayAsset(
-                      assetId === BTC_ASSET_ID ? 'BTC' : assetId,
-                      bitcoinUnit
-                    )
-
-                  // Calculate secondary value for BTC conversion
-                  const getSecondaryValue = () => {
-                    if (assetId !== BTC_ASSET_ID || !field.value) {
-                      return {
-                        secondaryUnit: undefined,
-                        secondaryValue: undefined,
-                      }
-                    }
-
-                    const cleanValue = parseNumberWithCommas(field.value)
-                    const numericValue = parseFloat(cleanValue || '0')
-
-                    if (isNaN(numericValue) || numericValue === 0) {
-                      return {
-                        secondaryUnit: undefined,
-                        secondaryValue: undefined,
-                      }
-                    }
-
-                    if (bitcoinUnit === 'SAT') {
-                      // User entered sats, show BTC equivalent
-                      const btcValue = satoshiToBTC(numericValue)
-                      return {
-                        secondaryUnit: 'BTC',
-                        secondaryValue: parseFloat(btcValue)
-                          .toFixed(8)
-                          .replace(/\.?0+$/, ''),
-                      }
-                    } else {
-                      // User entered BTC, show sats equivalent
-                      const satsValue = BTCtoSatoshi(numericValue)
-                      return {
-                        secondaryUnit: t('withdrawModal.form.units.sats'),
-                        secondaryValue: satsValue.toLocaleString(),
-                      }
-                    }
-                  }
-
-                  const { secondaryValue, secondaryUnit } = getSecondaryValue()
-
-                  return (
-                    <div className="overflow-x-hidden">
-                      <NumberInput
-                        className=""
-                        displayUnit={displayUnit}
-                        error={errors.amount?.message}
-                        label={t('withdrawModal.form.amount.label')}
-                        max={maxWithdrawable}
-                        min={minAmount}
-                        onChange={(value) => {
-                          field.onChange(value)
-                          if (errors.amount) {
-                            form.clearErrors('amount')
-                          }
-                          if (validationMessage) {
-                            clearValidationError()
-                          }
-                        }}
-                        onMax={() => {
-                          const formattedMaxAmount =
-                            precision === 0
-                              ? Math.round(maxWithdrawable).toString()
-                              : maxWithdrawable.toString()
-                          field.onChange(formattedMaxAmount)
-                        }}
-                        onSliderChange={(e) => {
-                          field.onChange(e.target.value)
-                          if (errors.amount) {
-                            form.clearErrors('amount')
-                          }
-                        }}
-                        placeholder={t(
-                          'withdrawModal.form.amount.placeholder',
-                          'Enter amount'
-                        )}
-                        precision={precision}
-                        secondaryUnit={secondaryUnit}
-                        secondaryValue={secondaryValue}
-                        showSlider
-                        sliderStep={
-                          precision === 0 ? 1 : 1 / Math.pow(10, precision)
-                        }
-                        sliderValue={
-                          field.value
-                            ? parseFloat(
-                                parseNumberWithCommas(field.value) || '0'
-                              )
-                            : minAmount
-                        }
-                        value={field.value || ''}
-                      />
-                    </div>
-                  )
+      {rgb && decodedRgbInvoice?.recipient_type === 'Witness' && (
+        <div>
+          <label
+            className="mb-2 block text-sm text-content-secondary"
+            htmlFor="send-witness"
+          >
+            {t('sendView.witness')}
+          </label>
+          <Controller
+            control={control}
+            name="witness_amount_sat"
+            render={({ field }) => (
+              <input
+                className={inputClass}
+                id="send-witness"
+                inputMode="numeric"
+                onChange={(event) => {
+                  const value = event.target.value.replace(/[^\d]/g, '')
+                  field.onChange(value ? parseInt(value, 10) : '')
                 }}
-                rules={{
-                  required: 'Amount is required',
-                  validate: {
-                    isNumber: (value) => {
-                      if (value === '' || value === undefined) {
-                        return 'Amount is required'
-                      }
-
-                      const cleanValue = String(value).replace(/,/g, '')
-                      if (cleanValue === '' || isNaN(parseFloat(cleanValue))) {
-                        return 'Please enter a valid number'
-                      }
-
-                      return true
-                    },
-                    maxValue: (value) => {
-                      const currentAssetInfo = assets.data?.nia.find(
-                        (a: NiaAsset) => a.asset_id === assetId
-                      )
-                      const ticker =
-                        currentAssetInfo?.ticker ||
-                        (assetId === BTC_ASSET_ID ? 'BTC' : 'Unknown')
-
-                      const cleanValue = String(value).replace(/,/g, '')
-                      const inputValue = parseFloat(cleanValue)
-
-                      if (isNaN(inputValue)) {
-                        return true // Let isNumber validation handle this
-                      }
-
-                      // Convert input to raw units for comparison with assetBalance
-                      let inputRawUnits: number
-
-                      if (assetId === BTC_ASSET_ID) {
-                        if (bitcoinUnit === 'SAT') {
-                          // Input is already in satoshis
-                          inputRawUnits = inputValue
-                        } else {
-                          // Input is in BTC, convert to satoshis
-                          inputRawUnits = inputValue * 100000000
-                        }
-                      } else {
-                        // RGB assets: convert display amount to raw units
-                        const assetInfo = assets.data?.nia.find(
-                          (a: NiaAsset) => a.asset_id === assetId
-                        )
-                        const precision = assetInfo?.precision ?? 8
-                        inputRawUnits = Math.round(
-                          inputValue * Math.pow(10, precision)
-                        )
-                      }
-
-                      if (
-                        addressType === 'lightning-address' &&
-                        assetId === BTC_ASSET_ID
-                      ) {
-                        // For lightning, compare against HTLC limits
-                        const maxHtlcSat = maxLightningCapacity / MSATS_PER_SAT
-                        const maxWithdrawableRaw = Math.max(
-                          0,
-                          Math.min(maxHtlcSat - RGB_HTLC_MIN_SAT, assetBalance)
-                        )
-
-                        if (inputRawUnits > maxWithdrawableRaw) {
-                          const maxWithdrawableDisplay =
-                            calculateMaxWithdrawAmount(assetId)
-                          const precision = getAssetPrecision(
-                            assetId,
-                            bitcoinUnit,
-                            assets.data?.nia
-                          )
-                          const formattedMax =
-                            precision === 0
-                              ? maxWithdrawableDisplay.toLocaleString()
-                              : maxWithdrawableDisplay.toFixed(precision)
-                          return `Maximum withdrawable: ${formattedMax} ${getDisplayAsset(ticker, bitcoinUnit)}. Click "Max" to use the maximum amount.`
-                        }
-                      } else {
-                        // For on-chain, compare against balance
-                        if (inputRawUnits > assetBalance) {
-                          return t('withdrawModal.form.amount.exceedsAvailable')
-                        }
-                      }
-
-                      return true
-                    },
-                    minValue: (value) => {
-                      const cleanValue = String(value).replace(/,/g, '')
-                      const inputValue = parseFloat(cleanValue)
-
-                      if (isNaN(inputValue)) {
-                        return true // Let isNumber validation handle this
-                      }
-
-                      const minDisplayAmount = getMinAmount()
-
-                      return (
-                        inputValue >= minDisplayAmount ||
-                        `Minimum amount: ${getMinAmountMessage()}`
-                      )
-                    },
-                  },
-                }}
+                type="text"
+                value={field.value || ''}
               />
-
-              {/* Show HTLC limit warning for Lightning withdrawals */}
-              {addressType === 'lightning-address' &&
-                assetId === BTC_ASSET_ID &&
-                maxLightningCapacity > 0 && (
-                  <div className="mt-1 p-2 bg-primary/10 rounded-lg border border-primary/20">
-                    <p className="text-xs text-primary">
-                      <span className="font-medium">
-                        {t('withdrawModal.form.amount.lightningLimit.title')}
-                      </span>{' '}
-                      {t(
-                        'withdrawModal.form.amount.lightningLimit.description'
-                      )}
-                    </p>
-                  </div>
-                )}
-            </div>
-          )}
-
-          {/* Fee Selection for BTC or RGB on-chain */}
-          {(assetId === BTC_ASSET_ID || addressType === 'rgb') &&
-            (addressType === 'bitcoin' || addressType === 'rgb') && (
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-content-secondary">
-                  {t('withdrawModal.form.fees.label')}
-                </label>
-                <div className="grid grid-cols-4 gap-2">
-                  {feeRates.map((fee) => (
-                    <Controller
-                      control={control}
-                      key={fee.value}
-                      name="fee_rate"
-                      render={({ field }) => (
-                        <button
-                          className={`py-1.5 px-2 flex flex-col items-center justify-center gap-0.5
-                                  rounded-lg transition-colors duration-200 border text-xs
-                                  ${
-                                    field.value === fee.value
-                                      ? 'bg-primary/10 border-primary text-primary'
-                                      : 'border-border-default hover:border-primary/50 text-content-secondary'
-                                  }`}
-                          onClick={() => field.onChange(fee.value)}
-                          type="button"
-                        >
-                          {getFeeIcon(fee.value)}
-                          <span className="text-[10px]">{fee.label}</span>
-                          <span className="text-[9px]">{fee.rate} sat/vB</span>
-                        </button>
-                      )}
-                    />
-                  ))}
-                </div>
-              </div>
             )}
-
-          {/* Custom Fee Input */}
-          {feeRate === 'custom' &&
-            (assetId === BTC_ASSET_ID || addressType === 'rgb') &&
-            (addressType === 'bitcoin' || addressType === 'rgb') && (
-              <div className="space-y-1 animate-fadeIn">
-                <label className="text-xs font-medium text-content-secondary">
-                  {t('withdrawModal.form.fees.customLabel')}
-                </label>
-                <input
-                  className="w-full px-3 py-2 bg-surface-overlay/50 rounded-xl border border-border-default 
-                        focus:border-primary/60 focus:ring-primary/30 text-white text-sm"
-                  min={0.1}
-                  onChange={(e) => setCustomFee(parseFloat(e.target.value))}
-                  step={0.1}
-                  type="number"
-                  value={customFee}
-                />
-              </div>
-            )}
-
-          {/* Donation Toggle for RGB Invoices */}
-          {addressType === 'rgb' && (
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <div>
-                  <label className="text-xs font-medium text-content-secondary">
-                    {t('withdrawModal.form.donation.label')}
-                  </label>
-                  <p className="text-[10px] text-content-tertiary mt-0.5">
-                    {t('withdrawModal.form.donation.description')}
-                  </p>
-                </div>
-                <Controller
-                  control={control}
-                  name="donation"
-                  render={({ field }) => (
-                    <button
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors
-                                ${
-                                  field.value ? 'bg-primary' : 'bg-surface-high'
-                                }`}
-                      onClick={() => field.onChange(!field.value)}
-                      type="button"
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform
-                                  ${
-                                    field.value
-                                      ? 'translate-x-6'
-                                      : 'translate-x-1'
-                                  }`}
-                      />
-                    </button>
-                  )}
-                />
-              </div>
-            </div>
+            rules={{
+              min: {
+                message: t('withdrawModal.form.witness.errors.min'),
+                value: 512,
+              },
+              required: t('withdrawModal.form.witness.errors.required'),
+            }}
+          />
+          {errors.witness_amount_sat && (
+            <p className="mt-2 text-sm text-status-danger" role="alert">
+              {errors.witness_amount_sat.message}
+            </p>
           )}
-        </>
+        </div>
+      )}
+
+      {((lightning && decodedInvoice) || (rgb && decodedRgbInvoice)) && (
+        <details className="group rounded-xl bg-surface-overlay/60 px-4 py-3">
+          <summary className="cursor-pointer list-none text-sm text-content-secondary hover:text-content-primary">
+            <span className="flex items-center justify-between gap-2">
+              {t('receiveView.details')}
+              <Icon
+                className="transition-transform group-open:rotate-180"
+                name="expand_more"
+                size="sm"
+              />
+            </span>
+          </summary>
+          <dl className="mt-3 flex flex-col gap-3">
+            {lightning && decodedInvoice && (
+              <LightningInvoiceDetails decodedInvoice={decodedInvoice} />
+            )}
+            {rgb && decodedRgbInvoice && (
+              <RGBInvoiceDetails decodedRgbInvoice={decodedRgbInvoice} />
+            )}
+          </dl>
+          {rgb && (
+            <Controller
+              control={control}
+              name="donation"
+              render={({ field }) => (
+                <label className="mt-4 flex items-start justify-between gap-4 text-sm">
+                  <span>
+                    <span className="block text-content-primary">
+                      {t('withdrawModal.form.donation.label')}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-content-secondary">
+                      {t('withdrawModal.form.donation.description')}
+                    </span>
+                  </span>
+                  <input
+                    checked={!!field.value}
+                    className="mt-1 size-4 accent-primary"
+                    onChange={(event) => field.onChange(event.target.checked)}
+                    type="checkbox"
+                  />
+                </label>
+              )}
+            />
+          )}
+        </details>
       )}
     </form>
   )

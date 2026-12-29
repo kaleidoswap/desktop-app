@@ -24,6 +24,7 @@ import {
   TRADE_NOSTR_P2P_PATH,
   CREATEUTXOS_PATH,
   WALLET_HISTORY_PATH,
+  MOVE_FUNDS_PATH,
   WALLET_DASHBOARD_PATH,
   SETTINGS_PATH,
   WALLET_SETUP_PATH,
@@ -42,7 +43,6 @@ import {
   isMindEnabled,
 } from '../../slices/settings/settings.slice'
 import { rememberProfile } from '../../routes/p2p-home/navigation'
-import { WalletNodeSources } from '../../routes/p2p-home/WalletNodeSources'
 import { uiSliceActions } from '../../slices/ui/ui.slice'
 import { BackupModal } from '../BackupModal'
 import { useBackup } from '../../hooks/useBackup'
@@ -275,7 +275,9 @@ export const Layout = (props: Props) => {
     pathname === WALLET_HISTORY_PATH ||
     pathname.startsWith(`${WALLET_HISTORY_PATH}/`)
   const isNodeWalletRoute =
-    pathname === WALLET_DASHBOARD_PATH || pathname === CREATEUTXOS_PATH
+    pathname === WALLET_DASHBOARD_PATH ||
+    pathname === MOVE_FUNDS_PATH ||
+    pathname === CREATEUTXOS_PATH
   const isSettingsRoute = pathname === SETTINGS_PATH
   const market = isNodeMarketPath(pathname)
   const section = market
@@ -304,11 +306,13 @@ export const Layout = (props: Props) => {
         ? t('unified.markets')
         : pathname === WALLET_DASHBOARD_PATH
           ? t('p2pShell.wallet')
-          : isActivityRoute
-            ? t('unified.activity')
-            : pathname === CREATEUTXOS_PATH
-              ? t('createUtxos.title')
-              : (activeLink?.label ?? t('unified.node'))
+          : pathname === MOVE_FUNDS_PATH
+            ? t('walletView.move')
+            : isActivityRoute
+              ? t('unified.activity')
+              : pathname === CREATEUTXOS_PATH
+                ? t('createUtxos.title')
+                : (activeLink?.label ?? t('unified.node'))
 
   const [lock] = nodeApi.endpoints.lock.useMutation()
 
@@ -854,11 +858,6 @@ export const Layout = (props: Props) => {
             <div
               className={`h-full min-h-0 ${isMindRoute ? 'overflow-hidden p-3' : 'overflow-y-auto p-4'}`}
             >
-              {isNodeWalletRoute && (
-                <div className="mx-auto max-w-screen-xl">
-                  <WalletNodeSources section="wallet" source="node" />
-                </div>
-              )}
               {props.children}
             </div>
           </div>

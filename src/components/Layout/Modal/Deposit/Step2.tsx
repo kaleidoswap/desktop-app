@@ -1,7 +1,9 @@
 import { openUrl } from '@tauri-apps/plugin-opener'
+import { Button } from 'kaleido-ui'
 import {
-  ArrowLeft,
-  Download,
+  Check,
+  ChevronDown,
+  Copy,
   Droplet,
   Loader,
   RefreshCw,
@@ -27,6 +29,7 @@ import { useAppSelector } from '../../../../app/store/hooks'
 import { useSettings } from '../../../../hooks/useSettings'
 import btcLogo from '../../../../assets/bitcoin-logo.svg'
 import { getWalletOverride } from '../../../../api/wallet-override'
+import { useOptionalP2pSession } from '../../../../routes/trade/nostr-p2p/session'
 import { marketApi } from '../../../../routes/trade/nostr-p2p/api'
 import lightningLogo from '../../../../assets/lightning-logo.svg'
 import rgbLogo from '../../../../assets/rgb-logo.svg'
@@ -38,21 +41,39 @@ import {
   getAssetPrecision,
   getDisplayAsset,
 } from '../../../../helpers/number'
+import {
+  formatAmountInput,
+  parseAmountInput,
+} from '../../../../helpers/amountInput'
 import { formatAssetAmount } from '../../../../helpers/walletHistoryUtils'
 import { SATS_PER_BTC, toMsat, toSats } from '../../../../helpers/btcUnits'
 import { useUtxoErrorHandler } from '../../../../hooks/useUtxoErrorHandler'
-import { getAllRgbAssets, onchainUsdtId } from '../../../../utils/rgbUtils'
+import {
+  getAllRgbAssets,
+  onchainUsdtId,
+  rgbIconTicker,
+} from '../../../../utils/rgbUtils'
 import {
   nodeApi,
   Network,
   Channel,
   AssignmentFungible,
 } from '../../../../slices/nodeApi/nodeApi.slice'
-import { canReceiveLightning } from '../../../../app/ia/liquidity'
-import { showBip21LightningBadge } from '../../../../app/ia/routing'
+import {
+  canReceiveLightning,
+  largestInboundSats,
+} from '../../../../app/ia/liquidity'
 import { logger } from '../../../../utils/logger'
 
-import { AddressField, ReceivedPanel, WaitingIndicator } from './ReceiveParts'
+import { AssetIcon, BitcoinIcon } from '../../../Wallet/AssetIcon'
+import { RouteBadge } from '../../../Wallet/RouteBadge'
+import { useCopyToClipboard } from '../../../../hooks/useCopyToClipboard'
+import {
+  AddressField,
+  CopyTextButton,
+  ReceivedPanel,
+  WaitingIndicator,
+} from './ReceiveParts'
 import {
   useOnchainDepositWatcher,
   useRgbReceiveWatcher,
@@ -61,14 +82,11 @@ import {
 
 interface Props {
   assetId?: string
-  onBack: VoidFunction
   onClose: () => void
-  onNext: VoidFunction
+  onPickAsset: VoidFunction
 }
 
-const MSATS_PER_SAT = 1000
-
-export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
+export const Step2 = ({ assetId, onClose, onPickAsset }: Props) => {
   const isBtc = assetId === BTC_ASSET_ID
   const p2pWallet = Boolean(getWalletOverride())
   const defaultPrivacy = !(p2pWallet && !assetId)
@@ -107,11 +125,18 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
     isBtc &&
     channelsReady &&
     canReceiveLightning(channelList.data?.channels ?? [])
+  const enteredSats = isBtc
+    ? toSats(parseFloat(amount.replace(/,/g, '')) || 0, bitcoinUnit)
+    : 0
+  // An invoice no channel can take would only fail for the payer.
+  const amountFitsLightning =
+    maxDepositAmount === 0 || enteredSats <= maxDepositAmount
+  const payableInvoice = amountFitsLightning ? lnInvoiceStr : undefined
 
   // Build BIP21 URI for BTC (unified QR code)
   const bip21URI = useMemo(() => {
     if (!isBtc) return ''
-    if (!onchainAddress && !lnInvoiceStr) return ''
+    if (!onchainAddress && !payableInvoice) return ''
 
     const cleanAmount = amount.replace(/,/g, '')
     const numericAmount = parseFloat(cleanAmount)
@@ -123,10 +148,10 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
       amountBTC = toSats(numericAmount, bitcoinUnit) / SATS_PER_BTC
     }
 
-    if (onchainAddress && lnInvoiceStr) {
+    if (onchainAddress && payableInvoice) {
       const params = new URLSearchParams()
       if (hasAmount) params.set('amount', amountBTC.toFixed(8))
-      params.set('lightning', lnInvoiceStr)
+      params.set('lightning', payableInvoice)
       return `bitcoin:${onchainAddress}${params.toString() ? '?' + params.toString() : ''}`
     }
     if (onchainAddress) {
@@ -134,11 +159,11 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
         return `bitcoin:${onchainAddress}?amount=${amountBTC.toFixed(8)}`
       return `bitcoin:${onchainAddress}`
     }
-    if (lnInvoiceStr) {
-      return `lightning:${lnInvoiceStr}`
+    if (payableInvoice) {
+      return `lightning:${payableInvoice}`
     }
     return ''
-  }, [isBtc, onchainAddress, lnInvoiceStr, amount, bitcoinUnit])
+  }, [isBtc, onchainAddress, payableInvoice, amount, bitcoinUnit])
 
   // Auto-generate BTC address + LN invoice on mount
   useEffect(() => {
@@ -265,18 +290,7 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
   const calculateMaxDepositAmount = useCallback(
     (asset: string): number => {
       if (asset === 'BTC') {
-        // The most a single Lightning payment can carry is the largest HTLC
-        // limit across all channels. This bound is Lightning-only; on-chain
-        // deposits are unlimited.
-        if (channels.length === 0) {
-          return 0
-        }
-
-        const htlcLimitsSats = channels.map(
-          (c: Channel) => (c.next_outbound_htlc_limit_msat ?? 0) / MSATS_PER_SAT
-        )
-
-        return Math.max(0, Math.max(...htlcLimitsSats))
+        return largestInboundSats(channels)
       } else {
         const assetChannels = channels.filter(
           (c: Channel) => c.asset_id === asset && c.is_usable
@@ -356,6 +370,9 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
   const assetTicker = isBtc ? 'BTC' : (selectedRgbAsset?.ticker ?? '')
 
   const { data: networkInfo } = nodeApi.useNetworkInfoQuery()
+  const session = useOptionalP2pSession()
+  const nodeNetwork = useAppSelector((state) => state.nodeSettings.data.network)
+  const rgbNetwork = session ? session.config?.key : nodeNetwork
 
   // Format amount helper
   const formatAmount = useCallback(
@@ -383,63 +400,14 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
     [bitcoinUnit, allRgbAssets]
   )
 
-  const titleText = assetId
-    ? assetTicker
-      ? t('depositModal.step2.titleWithTicker', { ticker: assetTicker })
-      : t('depositModal.step2.titleGeneric')
-    : t('depositModal.step2.titleAny')
-
-  // Enhanced amount input change handler with formatting
-  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let value = e.target.value
-
-    value = value.replace(/[^\d.,]/g, '')
-    const cleanValue = value.replace(/,/g, '')
-
-    const parts = cleanValue.split('.')
-    if (parts.length > 2) {
-      value = parts[0] + '.' + parts.slice(1).join('')
-    } else {
-      value = cleanValue
-    }
-
-    const precision = getAssetPrecision(amountAsset, bitcoinUnit, allRgbAssets)
-
-    const decimalParts = value.split('.')
-    if (decimalParts.length === 2 && decimalParts[1].length > precision) {
-      value = decimalParts[0] + '.' + decimalParts[1].substring(0, precision)
-    }
-
-    // For RGB lightning, validate against max deposit amount
-    if (!isBtc && network === 'lightning' && maxDepositAmount > 0) {
-      const numValue = parseFloat(value)
-      if (!isNaN(numValue) && numValue > 0) {
-        const baseUnits = parseAmount(value, amountAsset)
-        const maxBaseUnits = maxDepositAmount
-
-        if (baseUnits > maxBaseUnits) {
-          return
-        }
-      }
-    }
-
-    const formattedValue =
-      value.split('.').length === 2
-        ? value.split('.')[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') +
-          '.' +
-          value.split('.')[1]
-        : value.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-
-    setAmount(formattedValue)
-  }
-
-  // Handle setting max amount
-  const handleSetMaxAmount = () => {
-    if (maxDepositAmount > 0) {
-      const formattedMax = formatAmount(maxDepositAmount, amountAsset)
-      setAmount(formattedMax)
-    }
-  }
+  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) =>
+    setAmount(
+      parseAmountInput(
+        e.target.value,
+        amount,
+        getAssetPrecision(amountAsset, bitcoinUnit, allRgbAssets)
+      )
+    )
 
   const generateRgbInvoice = async (amountValue?: string) => {
     try {
@@ -569,13 +537,11 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
 
       const [addrRes, invoiceRes] = await Promise.all([
         addressQuery(),
-        lnInvoice(
-          hasAmount
-            ? {
-                amt_msat: toMsat(numericAmount, bitcoinUnit),
-              }
-            : {}
-        ),
+        allowLightning
+          ? lnInvoice(
+              hasAmount ? { amt_msat: toMsat(numericAmount, bitcoinUnit) } : {}
+            )
+          : undefined,
       ])
 
       if (addrRes.data?.address) {
@@ -599,8 +565,6 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
     const timer = setTimeout(generateAddress, 600)
     return () => clearTimeout(timer)
   }, [isBtc, address, network, amount, usePrivacy, noColorableUtxos])
-
-  const btcUnitLabel = bitcoinUnit === 'SAT' ? 'SATS' : bitcoinUnit
 
   // --- Payment detection ---------------------------------------------------
   const btcDeposit = useOnchainDepositWatcher(
@@ -666,13 +630,14 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
     }
   }, [invoiceStatus])
 
-  const displayTicker = isBtc ? btcUnitLabel : assetTicker
+  const unitLabel = bitcoinUnit === 'SAT' ? 'sats' : bitcoinUnit
+  const displayTicker = isBtc ? unitLabel : assetTicker
   const enteredAmount = parseFloat(amount.replace(/,/g, '')) > 0 ? amount : ''
 
   const received = lnReceived
     ? {
         amountLabel: enteredAmount
-          ? `${enteredAmount} ${displayTicker}`
+          ? `${formatAmountInput(enteredAmount)} ${displayTicker}`
           : undefined,
         confirmed: true,
         txid: undefined,
@@ -688,7 +653,7 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
                   isBtc,
                   bitcoinUnit,
                   rgbDeposit?.asset?.precision ?? 0
-                )} ${isBtc ? btcUnitLabel : rgbDeposit?.asset?.ticker}`
+                )} ${isBtc ? unitLabel : rgbDeposit?.asset?.ticker}`
               : undefined,
           confirmed: detected.confirmed,
           txid: detected.txid,
@@ -725,86 +690,73 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
       ? t('depositModal.step2.status.waitingLightning', 'Waiting for payment')
       : t('depositModal.step2.status.waitingOnchain', 'Waiting for transfer')
 
-  const qrBlock = (value: string, badge?: ReactNode) => (
-    <div className="flex flex-col items-center gap-3 py-1">
-      <div className="p-3 bg-white rounded-2xl shadow-xl">
-        <QRCodeCanvas
-          includeMargin={false}
-          level="M"
-          size={196}
-          value={value}
-        />
-      </div>
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <WaitingIndicator label={waitingLabel} />
-        {badge}
-      </div>
-    </div>
-  )
+  const payload = isBtc ? bip21URI : (address ?? '')
+  const lightningPayload = isBtc
+    ? payableInvoice
+    : network === 'lightning'
+      ? address
+      : undefined
+  const { copied, copy } = useCopyToClipboard(1500)
+  const [showAmount, setShowAmount] = useState(false)
+  const amountTooHigh =
+    !isBtc &&
+    network === 'lightning' &&
+    maxDepositAmount > 0 &&
+    !!enteredAmount &&
+    parseAmount(enteredAmount, amountAsset) > maxDepositAmount
+  const noAssetChannel =
+    !isBtc && network === 'lightning' && maxDepositAmount === 0
+  const canSetAmount = isBtc || !!selectedRgbAsset
+  const assetLabel = isBtc
+    ? 'Bitcoin'
+    : assetId
+      ? assetTicker || t('depositModal.step2.titleGeneric')
+      : t('receiveView.anyAsset')
+  const qrTitle = isBtc
+    ? payableInvoice
+      ? t('receiveView.oneCode')
+      : t('receiveView.onchainCode')
+    : t('receiveView.assetCode', { asset: assetLabel })
+  const qrHint = isBtc
+    ? payableInvoice
+      ? t('receiveView.oneCodeHint')
+      : t('receiveView.onchainCodeHint')
+    : t(
+        network === 'lightning'
+          ? 'receiveView.assetLightningHint'
+          : 'receiveView.assetOnchainHint'
+      )
 
-  const regenerateButton = (onClick: () => void, label: string) => (
+  const quietAction = (
+    icon: ReactNode,
+    label: string,
+    onClick: () => void,
+    title?: string
+  ) => (
     <button
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium
-                 text-content-secondary hover:text-white hover:bg-surface-overlay/50
-                 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+      className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-content-secondary transition-colors hover:bg-surface-overlay hover:text-content-primary disabled:opacity-40"
       disabled={loading}
       onClick={onClick}
+      title={title}
       type="button"
     >
-      {loading ? (
-        <Loader className="w-3.5 h-3.5 animate-spin" />
-      ) : (
-        <RefreshCw className="w-3.5 h-3.5" />
-      )}
+      {icon}
       {label}
     </button>
   )
-
-  const amountInput = (opts: {
-    label: string
-    placeholder: string
-    unit: string
-    showMax: boolean
-    autoFocus?: boolean
-  }) => (
-    <div className="space-y-1.5 animate-fadeIn">
-      <label className="block text-xs font-medium text-content-secondary">
-        {opts.label}
-      </label>
-      <div className="flex items-center gap-2 px-3 bg-surface-overlay/50 rounded-xl border border-border-default focus-within:border-primary transition-colors">
-        <input
-          autoFocus={opts.autoFocus}
-          className="flex-1 min-w-0 py-2.5 bg-transparent text-white text-sm tabular-nums
-                     placeholder:text-content-tertiary focus:outline-none"
-          inputMode="decimal"
-          onChange={handleAmountChange}
-          placeholder={opts.placeholder}
-          type="text"
-          value={amount}
-        />
-        <span className="text-xs font-medium text-content-secondary">
-          {opts.unit}
-        </span>
-        {opts.showMax && (
-          <button
-            className="px-2 py-1 bg-primary/20 hover:bg-primary/30 text-primary rounded-lg transition-colors text-xs font-medium"
-            onClick={handleSetMaxAmount}
-            type="button"
-          >
-            {t('depositModal.step2.amount.maxButton')}
-          </button>
-        )}
-      </div>
-    </div>
+  const copyLink = (value: string, label: string) => (
+    <CopyTextButton label={label} value={value} />
   )
 
   return (
     <div>
-      <div className="flex items-center gap-3 pb-4 border-b border-divider/10 mb-5">
-        <Download className="w-6 h-6 text-primary" />
-        <h3 className="text-xl font-bold text-white flex-1">{titleText}</h3>
+      <div className="mb-5 flex items-center gap-3">
+        <h3 className="flex-1 text-xl font-bold text-content-primary">
+          {t('ia.receive')}
+        </h3>
         <button
-          className="text-content-secondary hover:text-white p-1.5 rounded-lg hover:bg-surface-high/60 transition-colors"
+          aria-label={t('common.close')}
+          className="rounded-lg p-1.5 text-content-secondary transition-colors hover:bg-surface-high/60 hover:text-content-primary"
           onClick={onClose}
           type="button"
         >
@@ -820,29 +772,59 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
           }
           confirmed={received.confirmed}
           kind={isBtc ? 'btc' : 'rgb'}
-          onDone={onNext}
+          onDone={onClose}
           txid={received.txid}
         />
       ) : (
-        <div className="space-y-4">
-          {/* Network selection — RGB assets only; the P2P wallet has no Lightning */}
-          {!isBtc && !getWalletOverride() && (
-            <div className="grid grid-cols-2 gap-1 p-1 bg-surface-overlay/50 rounded-xl border border-border-default">
+        <div className="flex flex-col gap-4">
+          <button
+            aria-label={`${t('receiveView.chooseAsset')} · ${assetLabel}`}
+            className="flex w-full items-center gap-3 rounded-xl bg-surface-overlay px-4 py-3.5 text-left transition-colors hover:bg-surface-high"
+            onClick={onPickAsset}
+            type="button"
+          >
+            {isBtc ? (
+              <BitcoinIcon className="size-8 shrink-0" />
+            ) : (
+              <AssetIcon
+                className="size-8 shrink-0 rounded-full object-contain"
+                ticker={
+                  selectedRgbAsset
+                    ? rgbIconTicker(
+                        selectedRgbAsset.asset_id,
+                        selectedRgbAsset.ticker,
+                        rgbNetwork
+                      )
+                    : ''
+                }
+              />
+            )}
+            <span className="min-w-0 flex-1 truncate font-semibold text-content-primary">
+              {assetLabel}
+            </span>
+            <ChevronDown
+              aria-hidden
+              className="size-4 text-content-secondary"
+            />
+          </button>
+
+          {/* An RGB asset needs a different invoice for each route. */}
+          {!isBtc && !p2pWallet && (
+            <div
+              className="grid grid-cols-2 gap-1 rounded-xl bg-surface-overlay p-1"
+              role="group"
+            >
               {(['on-chain', 'lightning'] as const).map((type) => {
                 const isDisabled = type === 'lightning' && !assetId
                 const Icon = type === 'lightning' ? Zap : ChainIcon
-                const label = t(
-                  `depositModal.step2.network.${type === 'on-chain' ? 'onchain' : 'lightning'}`
-                )
                 return (
                   <button
-                    className={`py-2 px-3 flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors
-                      ${isDisabled ? 'opacity-40 cursor-not-allowed' : ''}
-                      ${
-                        network === type
-                          ? 'bg-surface-high text-white shadow-sm'
-                          : 'text-content-secondary hover:text-white'
-                      }`}
+                    aria-pressed={network === type}
+                    className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                      network === type
+                        ? 'bg-surface-high text-content-primary'
+                        : 'text-content-secondary hover:text-content-primary'
+                    }`}
                     disabled={isDisabled}
                     key={type}
                     onClick={() => setNetwork(type)}
@@ -853,328 +835,289 @@ export const Step2 = ({ assetId, onBack, onClose, onNext }: Props) => {
                     }
                     type="button"
                   >
-                    <Icon
-                      className={`w-4 h-4 ${
-                        network === type
-                          ? type === 'lightning'
-                            ? 'text-network-lightning'
-                            : 'text-network-rgb'
-                          : ''
-                      }`}
-                    />
-                    {label}
+                    <Icon aria-hidden className="size-4" />
+                    {t(type === 'lightning' ? 'ia.lightning' : 'ia.onchain')}
                   </button>
                 )
               })}
             </div>
           )}
 
-          {/* RGB privacy mode toggle */}
-          {!isBtc && network === 'on-chain' && assetId !== BTC_ASSET_ID && (
-            <div className="flex items-center justify-between gap-3 p-3 bg-surface-overlay/50 rounded-xl border border-border-default animate-fadeIn">
-              <div className="flex-1 min-w-0">
-                <h4 className="text-sm font-medium text-white">
-                  {t('depositModal.step2.privacy.title')}
-                </h4>
-                <p className="text-xs text-content-secondary mt-0.5">
-                  {usePrivacy
-                    ? t('depositModal.step2.privacy.modePrivacy')
-                    : t('depositModal.step2.privacy.modeWitness')}
-                </p>
-              </div>
-              <button
-                aria-checked={usePrivacy}
-                aria-label={t('depositModal.step2.privacy.title')}
-                className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full
-                  transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary/40
-                  ${usePrivacy ? 'bg-primary' : 'bg-surface-elevated'}`}
-                onClick={() => setUsePrivacy(!usePrivacy)}
-                role="switch"
-                type="button"
-              >
-                <span
-                  className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm
-                    transition-transform duration-200
-                    ${usePrivacy ? 'translate-x-6' : 'translate-x-1'}`}
-                />
-              </button>
-            </div>
-          )}
-
-          {/* No colorable UTXOs warning */}
           {noColorableUtxos && (
-            <div className="flex items-start gap-2 p-3 bg-yellow-500/10 rounded-xl border border-yellow-500/20">
-              <AlertTriangle className="text-yellow-500 w-4 h-4 mt-0.5 flex-shrink-0" />
-              <div className="flex-1">
-                <h4 className="text-yellow-400 font-medium text-xs mb-1">
+            <div className="flex items-start gap-3 rounded-xl bg-status-warning-subtle p-4">
+              <AlertTriangle
+                aria-hidden
+                className="mt-0.5 size-4 shrink-0 text-status-warning"
+              />
+              <div className="flex-1 text-sm">
+                <p className="font-medium text-content-primary">
                   {t('depositModal.step2.noColorable.title')}
-                </h4>
-                <p className="text-yellow-300/80 text-xs mb-2">
+                </p>
+                <p className="mt-1 text-content-secondary">
                   {t('depositModal.step2.noColorable.description')}
                 </p>
                 <button
-                  className="px-2 py-1 bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-400
-                          rounded-lg transition-colors text-xs flex items-center gap-1.5"
+                  className="mt-2 inline-flex items-center gap-1.5 font-medium text-brand hover:underline"
                   onClick={() => setShowUtxoModal(true)}
                   type="button"
                 >
-                  <Wallet className="w-3 h-3" />
+                  <Wallet aria-hidden className="size-4" />
                   {t('depositModal.step2.noColorable.cta')}
                 </button>
               </div>
             </div>
           )}
 
-          {/* === BTC unified view: amount + one BIP21 QR + both payloads === */}
-          {isBtc && (
+          {noAssetChannel ? (
+            <p className="flex items-start gap-3 rounded-xl bg-status-warning-subtle p-4 text-sm text-content-primary">
+              <AlertTriangle
+                aria-hidden
+                className="mt-0.5 size-4 shrink-0 text-status-warning"
+              />
+              {t('depositModal.step2.amount.noChannels')}
+            </p>
+          ) : payload ? (
             <>
-              {amountInput({
-                label: t('depositModal.step2.amount.optionalLabel'),
-                placeholder: t('depositModal.step2.amount.btcPlaceholder'),
-                showMax: maxDepositAmount > 0,
-                unit: btcUnitLabel,
-              })}
-              {maxDepositAmount > 0 && (
-                <p className="-mt-2 text-xs text-content-tertiary">
-                  {t(
-                    'depositModal.step2.amount.maxLightning',
-                    'Max via Lightning'
-                  )}
-                  : {formatAmount(maxDepositAmount, 'BTC')} {btcUnitLabel}
+              <div className="mx-auto rounded-2xl bg-white p-4">
+                <QRCodeCanvas
+                  includeMargin={false}
+                  level="M"
+                  size={208}
+                  value={payload}
+                />
+              </div>
+              <div className="text-center">
+                <p className="font-bold text-content-primary">{qrTitle}</p>
+                <p className="mx-auto mt-1 max-w-sm text-sm text-content-secondary">
+                  {qrHint}
                 </p>
-              )}
-
-              {onchainAddress || lnInvoiceStr ? (
-                <div className="space-y-3 animate-fadeIn">
-                  {isBtc && channelsReady && !allowLightning && (
-                    <div
-                      className="rounded-lg border border-status-warning/40 bg-status-warning/10 p-3 text-sm text-content-primary"
-                      role="status"
-                    >
-                      <p className="font-semibold">{t('ia.noInboundTitle')}</p>
-                      <p className="mt-1 text-content-secondary">
-                        {t('ia.noInboundBody')}
-                      </p>
-                    </div>
-                  )}
-                  {qrBlock(
-                    bip21URI || onchainAddress || '',
-                    showBip21LightningBadge(allowLightning) && lnInvoiceStr ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-overlay/50 border border-border-default text-xs text-content-secondary">
-                        <ChainIcon className="w-3 h-3 text-network-bitcoin" />
-                        <span>+</span>
-                        <Zap className="w-3 h-3 text-network-lightning" />
-                        <span>{t('depositModal.step2.bip21.badge')}</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-overlay/50 border border-border-default text-xs text-content-secondary">
-                        <ChainIcon className="w-3 h-3 text-network-bitcoin" />
-                        <span>
-                          {allowLightning
-                            ? t('p2pUx.bip21Onchain', {
-                                defaultValue: 'On-chain address',
-                              })
-                            : t('ia.onchain')}
-                        </span>
-                      </span>
-                    )
-                  )}
-
-                  {onchainAddress && (
-                    <AddressField
-                      icon={btcLogo}
-                      label={t('depositModal.step2.labels.btcAddress')}
-                      value={onchainAddress}
-                    />
-                  )}
-                  {lnInvoiceStr && (
-                    <AddressField
-                      icon={lightningLogo}
-                      label={t('depositModal.step2.labels.lnInvoice')}
-                      value={lnInvoiceStr}
-                    />
-                  )}
-                </div>
-              ) : (
-                <div className="flex justify-center py-16">
-                  <Loader className="w-6 h-6 animate-spin text-primary" />
-                </div>
-              )}
+              </div>
             </>
+          ) : loading || isBtc || !noColorableUtxos ? (
+            <div
+              aria-label={t('common.loading')}
+              className="flex justify-center py-20"
+              role="status"
+            >
+              <Loader className="size-6 animate-spin text-primary" />
+            </div>
+          ) : (
+            <Button onClick={generateAddress} type="button">
+              <RefreshCw aria-hidden className="size-4" />
+              {t('depositModal.step2.actions.generateAddressCta')}
+            </Button>
           )}
 
-          {/* === RGB asset flows === */}
-          {!isBtc && (
-            <>
-              {network === 'on-chain' &&
-                selectedRgbAsset &&
-                amountInput({
-                  label: t('depositModal.step2.amount.optionalLabel'),
-                  placeholder: t(
-                    'depositModal.step2.amount.requiredLabel',
-                    'Enter amount'
-                  ),
-                  showMax: false,
-                  unit: assetTicker,
-                })}
-
-              {network === 'lightning' && (
-                <>
-                  {amountInput({
-                    autoFocus: true,
-                    label: t('depositModal.step2.amount.optionalLabel'),
-                    placeholder: t(
-                      'depositModal.step2.amount.requiredLabel',
-                      'Enter amount'
-                    ),
-                    showMax: maxDepositAmount > 0,
-                    unit: assetTicker,
-                  })}
-                  {maxDepositAmount > 0 && (
-                    <p className="-mt-2 text-xs text-content-tertiary">
-                      Max: {formatAmount(maxDepositAmount, amountAsset)}{' '}
-                      {assetTicker}
-                    </p>
-                  )}
-                  {maxDepositAmount > 0 &&
-                    enteredAmount &&
-                    parseAmount(enteredAmount, amountAsset) >
-                      maxDepositAmount && (
-                      <p className="p-2 text-xs text-red-400 bg-red-500/10 rounded-lg border border-red-500/20">
-                        {t('depositModal.step2.amount.exceeds', {
-                          amount: formatAmount(maxDepositAmount, amountAsset),
-                          asset: getDisplayAsset(assetTicker, bitcoinUnit),
-                        })}
-                      </p>
-                    )}
-                  {maxDepositAmount === 0 ? (
-                    <div className="flex items-center gap-2 px-3 py-2 bg-yellow-500/15 border border-yellow-500/40 rounded-lg">
-                      <AlertTriangle className="w-3.5 h-3.5 text-yellow-400 flex-shrink-0" />
-                      <p className="text-xs text-yellow-300 font-medium">
-                        {t('depositModal.step2.amount.noChannels')}
-                      </p>
-                    </div>
-                  ) : (
-                    <p className="text-xs text-content-tertiary">
-                      {t('depositModal.step2.amount.rgbNote')}
-                    </p>
-                  )}
-                </>
-              )}
-
-              {address ? (
-                <div className="space-y-3 animate-fadeIn">
-                  {qrBlock(address)}
-
-                  <AddressField
-                    icon={network === 'lightning' ? lightningLogo : rgbLogo}
-                    label={
-                      network === 'lightning'
-                        ? t('depositModal.step2.labels.lnInvoice')
-                        : t('depositModal.step2.labels.rgbInvoice')
-                    }
-                    value={address}
-                  />
-
-                  {recipientId && network === 'on-chain' && (
-                    <AddressField
-                      icon={rgbLogo}
-                      label={t(
-                        'depositModal.step2.labels.recipientId',
-                        'Recipient ID'
-                      )}
-                      value={recipientId}
-                    />
-                  )}
-                </div>
-              ) : (
-                <div className="flex flex-col items-center gap-3 py-10">
-                  {loading ? (
-                    <Loader className="w-6 h-6 animate-spin text-primary" />
-                  ) : (
-                    <button
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/15 hover:bg-primary/25 text-primary text-sm font-semibold transition-colors"
-                      onClick={generateAddress}
-                      type="button"
-                    >
-                      <RefreshCw className="w-4 h-4" />
-                      {network === 'lightning'
-                        ? t('depositModal.step2.actions.generateInvoice')
-                        : t('depositModal.step2.actions.generateAddressCta')}
-                    </button>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-
-          {/* Secondary actions: fresh address + test-coin faucet off mainnet */}
-          {(onchainAddress || lnInvoiceStr || address || !isMainnet) && (
-            <div className="flex flex-wrap items-center justify-center gap-1">
-              {isBtc &&
-                (onchainAddress || lnInvoiceStr) &&
-                regenerateButton(
-                  handleRegenerateBtc,
-                  t('depositModal.step2.actions.regenerate')
-                )}
-              {!isBtc &&
-                address &&
-                regenerateButton(
-                  generateAddress,
-                  t('depositModal.step2.actions.generateAddress')
-                )}
-              {rgbFaucetInvoice && (
-                <button
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-content-secondary hover:text-white hover:bg-surface-overlay/50 transition-colors"
-                  onClick={() =>
-                    void openUrl(
-                      `https://faucet.mutinynet.kaleidoswap.com/?invoice=${encodeURIComponent(rgbFaucetInvoice)}`
-                    )
-                  }
-                  type="button"
-                >
-                  <Droplet className="w-3.5 h-3.5" />
-                  {t('depositModal.step2.networkInfo.usdtFaucet')}
-                </button>
-              )}
-              {isBtc && faucetLink && (
-                <button
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium
-                             text-content-secondary hover:text-white hover:bg-surface-overlay/50 transition-colors"
-                  onClick={() => openUrl(faucetLink)}
-                  title={t(
-                    `depositModal.step2.networkInfo.description.${faucetKey}`
-                  )}
-                  type="button"
-                >
-                  <Droplet className="w-3.5 h-3.5" />
-                  {t(`depositModal.step2.networkInfo.button.${faucetKey}`)}
-                </button>
+          {showAmount && canSetAmount && (
+            <div>
+              <label className="flex items-center gap-2 rounded-xl bg-surface-overlay px-4 focus-within:outline-2 focus-within:outline-ring">
+                <span className="sr-only">
+                  {t('depositModal.step2.amount.optionalLabel')}
+                </span>
+                <input
+                  autoFocus
+                  className="min-w-0 flex-1 bg-transparent py-3 text-lg font-semibold tabular-nums text-content-primary placeholder:text-content-tertiary focus:outline-none"
+                  inputMode="decimal"
+                  onChange={handleAmountChange}
+                  placeholder="0"
+                  type="text"
+                  value={formatAmountInput(amount)}
+                />
+                <span className="text-sm text-content-secondary">
+                  {isBtc ? unitLabel : assetTicker}
+                </span>
+              </label>
+              {(amountTooHigh || (isBtc && !amountFitsLightning)) && (
+                <p className="mt-2 text-sm text-status-warning" role="status">
+                  {isBtc
+                    ? t('receiveView.overLightning', {
+                        amount: `${formatAmount(maxDepositAmount, 'BTC')} ${unitLabel}`,
+                      })
+                    : t('depositModal.step2.amount.exceeds', {
+                        amount: formatAmount(maxDepositAmount, amountAsset),
+                        asset: getDisplayAsset(assetTicker, bitcoinUnit),
+                      })}
+                </p>
               )}
             </div>
           )}
 
-          {/* Navigation */}
-          <div className="flex justify-between pt-2 border-t border-divider/10">
-            <button
-              className="mt-3 px-3 py-2 text-content-secondary hover:text-white transition-colors
-                       flex items-center gap-1.5 hover:bg-surface-overlay/50 rounded-lg text-sm"
-              onClick={onBack}
-              type="button"
+          {!noAssetChannel && (
+            <div
+              className={`grid gap-2.5 ${canSetAmount ? 'grid-cols-2' : 'grid-cols-1'}`}
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{t('depositModal.common.back')}</span>
-            </button>
+              {canSetAmount && (
+                <Button
+                  onClick={() => {
+                    if (showAmount) setAmount('')
+                    setShowAmount(!showAmount)
+                  }}
+                  type="button"
+                  variant="surface"
+                >
+                  {t(
+                    showAmount
+                      ? 'receiveView.removeAmount'
+                      : 'receiveView.addAmount'
+                  )}
+                </Button>
+              )}
+              <Button
+                disabled={!payload}
+                onClick={() => copy(payload)}
+                type="button"
+              >
+                {copied ? (
+                  <Check aria-hidden className="size-4" />
+                ) : (
+                  <Copy aria-hidden className="size-4" />
+                )}
+                {copied
+                  ? t('depositModal.step2.actions.copied', 'Copied')
+                  : t('depositModal.step2.actions.copy')}
+              </Button>
+            </div>
+          )}
 
-            <button
-              className="mt-3 px-4 py-2 bg-surface-overlay/50 hover:bg-surface-high text-white border border-border-default
-                       rounded-lg transition-colors flex items-center gap-1.5 text-sm font-semibold"
-              onClick={onNext}
-              type="button"
-            >
-              {t('depositModal.common.done', 'Done')}
-            </button>
-          </div>
+          {isBtc && onchainAddress && (
+            <ul className="flex flex-col gap-3 rounded-xl bg-surface-overlay p-4 text-sm">
+              {!p2pWallet && (
+                <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <RouteBadge route="lightning" />
+                  <span className="flex-1 text-content-secondary">
+                    {payableInvoice
+                      ? t('receiveView.lightningLimit', {
+                          amount: `${formatAmount(maxDepositAmount, 'BTC')} ${unitLabel}`,
+                        })
+                      : amountFitsLightning
+                        ? t(
+                            allowLightning
+                              ? 'common.loading'
+                              : 'receiveView.lightningNotYet'
+                          )
+                        : t('receiveView.lightningTooMuch')}
+                  </span>
+                  {payableInvoice &&
+                    copyLink(payableInvoice, t('receiveView.copyInvoice'))}
+                </li>
+              )}
+              <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <RouteBadge route="onchain" />
+                <span className="flex-1 text-content-secondary">
+                  {t('receiveView.onchainLimit')}
+                </span>
+                {copyLink(onchainAddress, t('receiveView.copyAddress'))}
+              </li>
+            </ul>
+          )}
+
+          <details className="group rounded-xl bg-surface-overlay/60 px-4 py-3 text-sm">
+            <summary className="cursor-pointer list-none text-content-secondary hover:text-content-primary">
+              <span className="flex items-center justify-between gap-2">
+                {t('receiveView.details')}
+                <ChevronDown
+                  aria-hidden
+                  className="size-4 transition-transform group-open:rotate-180"
+                />
+              </span>
+            </summary>
+            <div className="mt-3 flex flex-col gap-3">
+              {!isBtc && network === 'on-chain' && (
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-content-primary">
+                      {t('depositModal.step2.privacy.title')}
+                    </p>
+                    <p className="mt-0.5 text-xs text-content-secondary">
+                      {usePrivacy
+                        ? t('depositModal.step2.privacy.modePrivacy')
+                        : t('depositModal.step2.privacy.modeWitness')}
+                    </p>
+                  </div>
+                  <button
+                    aria-checked={usePrivacy}
+                    aria-label={t('depositModal.step2.privacy.title')}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${usePrivacy ? 'bg-primary' : 'bg-surface-high'}`}
+                    onClick={() => setUsePrivacy(!usePrivacy)}
+                    role="switch"
+                    type="button"
+                  >
+                    <span
+                      className={`inline-block size-4 rounded-full bg-white transition-transform ${usePrivacy ? 'translate-x-6' : 'translate-x-1'}`}
+                    />
+                  </button>
+                </div>
+              )}
+              {isBtc && onchainAddress && (
+                <AddressField
+                  icon={btcLogo}
+                  label={t('depositModal.step2.labels.btcAddress')}
+                  value={onchainAddress}
+                />
+              )}
+              {!isBtc && address && network === 'on-chain' && (
+                <AddressField
+                  icon={rgbLogo}
+                  label={t('depositModal.step2.labels.rgbInvoice')}
+                  value={address}
+                />
+              )}
+              {lightningPayload && (
+                <AddressField
+                  icon={lightningLogo}
+                  label={t('depositModal.step2.labels.lnInvoice')}
+                  value={lightningPayload}
+                />
+              )}
+              {!isBtc && recipientId && network === 'on-chain' && (
+                <AddressField
+                  icon={rgbLogo}
+                  label={t(
+                    'depositModal.step2.labels.recipientId',
+                    'Recipient ID'
+                  )}
+                  value={recipientId}
+                />
+              )}
+              {payload &&
+                quietAction(
+                  <RefreshCw aria-hidden className="size-3.5" />,
+                  t(
+                    isBtc
+                      ? 'depositModal.step2.actions.regenerate'
+                      : 'depositModal.step2.actions.generateAddress'
+                  ),
+                  () => void (isBtc ? handleRegenerateBtc() : generateAddress())
+                )}
+            </div>
+          </details>
+
+          {payload && (
+            <p className="flex justify-center">
+              <WaitingIndicator label={waitingLabel} />
+            </p>
+          )}
+          {!isMainnet && (rgbFaucetInvoice || (isBtc && faucetLink)) && (
+            <div className="flex justify-center">
+              {rgbFaucetInvoice &&
+                quietAction(
+                  <Droplet aria-hidden className="size-3.5" />,
+                  t('depositModal.step2.networkInfo.usdtFaucet'),
+                  () =>
+                    void openUrl(
+                      `https://faucet.mutinynet.kaleidoswap.com/?invoice=${encodeURIComponent(rgbFaucetInvoice)}`
+                    )
+                )}
+              {isBtc &&
+                faucetLink &&
+                quietAction(
+                  <Droplet aria-hidden className="size-3.5" />,
+                  t(`depositModal.step2.networkInfo.button.${faucetKey}`),
+                  () => void openUrl(faucetLink),
+                  t(`depositModal.step2.networkInfo.description.${faucetKey}`)
+                )}
+            </div>
+          )}
         </div>
       )}
 

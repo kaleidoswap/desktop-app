@@ -70,6 +70,26 @@ export const AddressField = ({ icon, label, value }: AddressFieldProps) => {
   )
 }
 
+export const CopyTextButton = ({
+  label,
+  value,
+}: {
+  label: string
+  value: string
+}) => {
+  const { t } = useTranslation()
+  const { copied, copy } = useCopyToClipboard(1500)
+  return (
+    <button
+      className="font-medium text-brand hover:underline"
+      onClick={() => copy(value)}
+      type="button"
+    >
+      {copied ? t('depositModal.step2.actions.copied', 'Copied') : label}
+    </button>
+  )
+}
+
 export const WaitingIndicator = ({ label }: { label: string }) => (
   <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-overlay/50 border border-border-default text-xs text-content-secondary">
     <span className="relative flex h-2 w-2">
