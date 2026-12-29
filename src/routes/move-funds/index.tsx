@@ -13,6 +13,7 @@ import {
 import { useAppSelector } from '../../app/store/hooks'
 import { CloseChannelModal } from '../../components/CloseChannelModal'
 import { CreateUTXOModal } from '../../components/CreateUTXOModal'
+import { shorten } from '../../components/Layout/Modal/Withdraw/components/DetailRow'
 import { RouteBadge } from '../../components/Wallet/RouteBadge'
 import { MAX_CHANNEL_CAPACITY, MIN_CHANNEL_CAPACITY } from '../../constants'
 import { formatAmountInput, parseAmountInput } from '../../helpers/amountInput'
@@ -31,7 +32,7 @@ import {
 import { useTradingBalance } from '../trade/nostr-p2p/useTradingBalance'
 
 import { maxMove, moveFee, moveProblem, usableAfterMove } from './moveMath'
-import { LspUnavailableError, useOpenLspChannel } from './useOpenLspChannel'
+import { useOpenLspChannel } from './useOpenLspChannel'
 
 export const Component = () => {
   const { t } = useTranslation()
@@ -131,11 +132,9 @@ function ToLightning({ btc, lightningSats, onchainSats, onFlip }: SideProps) {
   const unit = bitcoinUnit === 'SAT' ? 'sats' : bitcoinUnit
   const [amount, setAmount] = useState('')
   const [state, setState] = useState<'idle' | 'opening' | 'done'>('idle')
-  const [error, setError] = useState<{ text: string; lsp: boolean } | null>(
-    null
-  )
+  const [error, setError] = useState('')
   const busy = useRef(false)
-  const openLspChannel = useOpenLspChannel()
+  const { lsp, open: openLspChannel } = useOpenLspChannel()
   const { data: unspents } = nodeApi.useListUnspentsQuery()
   const { showUtxoModal, setShowUtxoModal, utxoModalProps, handleApiError } =
     useUtxoErrorHandler()
@@ -149,30 +148,26 @@ function ToLightning({ btc, lightningSats, onchainSats, onFlip }: SideProps) {
 
   const open = async () => {
     // A second click must not open a second channel.
-    if (busy.current || problem) return
+    if (busy.current || problem || !lsp) return
     busy.current = true
     setState('opening')
-    setError(null)
+    setError('')
     try {
-      await openLspChannel(sats)
+      await openLspChannel(lsp, sats)
       setState('done')
     } catch (err) {
       logger.error('Failed to move funds to Lightning:', err)
       setState('idle')
-      if (err instanceof LspUnavailableError)
-        setError({ lsp: true, text: t('moveView.lspDown') })
-      else if (
+      if (
         !handleApiError(err, 'channel', sats, async () => {
-          await openLspChannel(sats)
+          await openLspChannel(lsp, sats)
           setState('done')
         })
       )
-        setError({
-          lsp: false,
-          text:
-            (err as { data?: { error?: string } })?.data?.error ??
-            t('moveView.failed'),
-        })
+        setError(
+          (err as { data?: { error?: string } })?.data?.error ??
+            t('moveView.failed')
+        )
     } finally {
       busy.current = false
     }
@@ -273,6 +268,17 @@ function ToLightning({ btc, lightningSats, onchainSats, onFlip }: SideProps) {
       </div>
 
       <dl className="flex flex-col gap-2.5 px-1 text-sm">
+        {lsp && (
+          <Row label={t('moveView.provider')}>
+            {lsp.host}{' '}
+            <span
+              className="font-mono text-xs text-content-secondary"
+              title={lsp.pubkey}
+            >
+              {shorten(lsp.pubkey)}
+            </span>
+          </Row>
+        )}
         <Row label={t('moveView.ready')}>{t('moveView.readyOpen')}</Row>
         <Row label={t('moveView.cost')}>
           {t('sendView.about', { amount: btc(moveFee(coins, sats)) })}
@@ -293,13 +299,13 @@ function ToLightning({ btc, lightningSats, onchainSats, onFlip }: SideProps) {
               : t('moveView.notEnough')}
         </p>
       )}
-      {error && (
+      {(error || lsp === null) && (
         <p
           className="rounded-xl bg-status-danger-subtle px-4 py-3 text-sm text-content-primary"
           role="alert"
         >
-          {error.text}{' '}
-          {error.lsp && (
+          {error || t('moveView.lspDown')}{' '}
+          {!error && (
             <Link
               className="font-medium text-brand hover:underline"
               to={CREATE_NEW_CHANNEL_PATH}
@@ -311,7 +317,7 @@ function ToLightning({ btc, lightningSats, onchainSats, onFlip }: SideProps) {
       )}
 
       <Button
-        disabled={state === 'opening' || !!problem}
+        disabled={state === 'opening' || !!problem || !lsp}
         onClick={() => void open()}
         size="lg"
         type="button"
@@ -373,7 +379,7 @@ function ToOnchain({ btc, lightningSats, onchainSats, onFlip }: SideProps) {
           </div>
           <div className="text-right">
             <p className="text-2xl font-bold tabular-nums text-content-primary">
-              {btc(channel ? own(channel) : 0)}
+              {channel ? btc(own(channel)) : '—'}
             </p>
             <p className="mt-1 text-sm text-content-secondary">
               {lightningSats === null

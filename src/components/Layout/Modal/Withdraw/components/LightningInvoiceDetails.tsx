@@ -21,11 +21,6 @@ const LightningInvoiceDetails = ({
           </span>
         </DetailRow>
       )}
-      {!!decodedInvoice.asset_id && !!decodedInvoice.amt_msat && (
-        <DetailRow label={t('sendView.carrier')}>
-          {(decodedInvoice.amt_msat / 1000).toLocaleString()} sats
-        </DetailRow>
-      )}
       {expires && (
         <DetailRow label={t('sendView.expires')}>
           {new Date(expires).toLocaleString()}

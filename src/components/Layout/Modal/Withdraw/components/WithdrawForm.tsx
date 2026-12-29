@@ -32,6 +32,7 @@ import {
 } from '../../../../../slices/nodeApi/nodeApi.slice'
 import { getAssignmentAmount } from '../../../../../utils/rgbUtils'
 import { RouteBadge } from '../../../../Wallet/RouteBadge'
+import { carrierSats } from '../paymentInput'
 import { WithdrawFormProps } from '../types'
 
 import { DetailRow } from './DetailRow'
@@ -120,7 +121,7 @@ const WithdrawForm = ({
       : decodedInvoice?.amt_msat
         ? decodedInvoice.amt_msat / 1000
         : undefined
-    : rgb && decodedRgbInvoice?.asset_id
+    : rgb && !btc
       ? requested || undefined
       : undefined
 
@@ -281,6 +282,7 @@ const WithdrawForm = ({
       )}
 
       {known &&
+        !(rgb && btc) &&
         (fixedRaw !== undefined ? (
           <div className="py-3 text-center">
             <p className="text-4xl font-bold tabular-nums text-content-primary">
@@ -401,6 +403,11 @@ const WithdrawForm = ({
                 : assetBalance
             )}
           </DetailRow>
+          {carrierSats(decodedInvoice) > 0 && lightning && (
+            <DetailRow label={t('sendView.carrier')}>
+              {label(carrierSats(decodedInvoice), BTC_ASSET_ID)}
+            </DetailRow>
+          )}
           <DetailRow label={t('sendView.arrives')}>
             {lightning ? (
               t('sendView.arrivesNow')

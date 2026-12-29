@@ -24,6 +24,7 @@ import {
   TRADE_NOSTR_P2P_PATH,
   CREATEUTXOS_PATH,
   WALLET_HISTORY_PATH,
+  CHANNELS_PATH,
   MOVE_FUNDS_PATH,
   WALLET_DASHBOARD_PATH,
   SETTINGS_PATH,
@@ -308,11 +309,13 @@ export const Layout = (props: Props) => {
           ? t('p2pShell.wallet')
           : pathname === MOVE_FUNDS_PATH
             ? t('walletView.move')
-            : isActivityRoute
-              ? t('unified.activity')
-              : pathname === CREATEUTXOS_PATH
-                ? t('createUtxos.title')
-                : (activeLink?.label ?? t('unified.node'))
+            : pathname === CHANNELS_PATH
+              ? t('ia.lightning')
+              : isActivityRoute
+                ? t('unified.activity')
+                : pathname === CREATEUTXOS_PATH
+                  ? t('createUtxos.title')
+                  : (activeLink?.label ?? t('unified.node'))
 
   const [lock] = nodeApi.endpoints.lock.useMutation()
 
@@ -734,28 +737,30 @@ export const Layout = (props: Props) => {
                       </Button>
                     )}
                   </nav>
-                  {!isMindRoute && nodeSettingsData?.name && (
-                    <div className="flex shrink-0 gap-1">
-                      <Button
-                        onClick={() => handleTransactionAction('deposit')}
-                        size="sm"
-                        type="button"
-                        variant="surface"
-                      >
-                        <Icon name="download" size="sm" />
-                        {t('ia.receive')}
-                      </Button>
-                      <Button
-                        onClick={() => handleTransactionAction('withdraw')}
-                        size="sm"
-                        type="button"
-                        variant="surface"
-                      >
-                        <Icon name="upload" size="sm" />
-                        {t('ia.send')}
-                      </Button>
-                    </div>
-                  )}
+                  {!isMindRoute &&
+                    pathname !== CHANNELS_PATH &&
+                    nodeSettingsData?.name && (
+                      <div className="flex shrink-0 gap-1">
+                        <Button
+                          onClick={() => handleTransactionAction('deposit')}
+                          size="sm"
+                          type="button"
+                          variant="surface"
+                        >
+                          <Icon name="download" size="sm" />
+                          {t('ia.receive')}
+                        </Button>
+                        <Button
+                          onClick={() => handleTransactionAction('withdraw')}
+                          size="sm"
+                          type="button"
+                          variant="surface"
+                        >
+                          <Icon name="upload" size="sm" />
+                          {t('ia.send')}
+                        </Button>
+                      </div>
+                    )}
                 </div>
               )
             )

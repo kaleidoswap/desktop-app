@@ -181,7 +181,7 @@ export function WalletView({
           </div>
         </div>
 
-        <div className="mt-6 grid items-stretch gap-3 md:grid-cols-[1fr_auto_1fr]">
+        <div className="mt-6 grid items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <div className="flex flex-col gap-2.5 rounded-xl bg-surface-overlay p-5">
             <div className="flex items-center justify-between gap-3">
               <RouteBadge route="lightning" />
@@ -209,7 +209,7 @@ export function WalletView({
           </div>
           {onMove ? (
             <button
-              className="flex min-w-24 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-brand transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring md:flex-col"
+              className="flex min-w-24 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-brand transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring lg:flex-col"
               onClick={onMove}
               type="button"
             >
@@ -248,7 +248,13 @@ export function WalletView({
                   onClick={separateWallet.onClick}
                   to={separateWallet.to}
                 >
-                  {t('walletView.manageOnchain')}
+                  {t(
+                    model.separate.state === 'loading' ||
+                      model.separate.state === 'unavailable' ||
+                      model.separate.sats > 0
+                      ? 'walletView.manageOnchain'
+                      : 'walletView.separateWallet'
+                  )}
                 </Link>
               </p>
             )}

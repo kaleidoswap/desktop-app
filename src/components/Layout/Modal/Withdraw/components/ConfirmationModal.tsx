@@ -9,11 +9,19 @@ import {
 } from '../../../../../helpers/number'
 import { formatAmountInput } from '../../../../../helpers/amountInput'
 import { toSats } from '../../../../../helpers/btcUnits'
+import {
+  bitcoinCoins,
+  estimateOnchainFee,
+} from '../../../../../helpers/onchainFee'
 import { useBitcoinPrice } from '../../../../../hooks/useBitcoinPrice'
 import { RouteBadge } from '../../../../Wallet/RouteBadge'
+import { nodeApi } from '../../../../../slices/nodeApi/nodeApi.slice'
+import { carrierSats } from '../paymentInput'
 import { ConfirmationModalProps, HTLCStatus } from '../types'
 
 import { DetailRow } from './DetailRow'
+
+const RGB_HTLC_MIN_SAT = 3000
 
 const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   pendingData,
@@ -31,6 +39,11 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
 }) => {
   const { t } = useTranslation()
   const { formatFiat } = useBitcoinPrice()
+  const { data: unspents } = nodeApi.useListUnspentsQuery(undefined, {
+    skip:
+      pendingData?.network === 'lightning' ||
+      pendingData?.asset_id !== BTC_ASSET_ID,
+  })
   if (!pendingData) return null
 
   const lightning = pendingData.network === 'lightning'
@@ -55,6 +68,13 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           parseNumberWithCommas(String(pendingData.amount ?? ''))
         )
   } ${unit}`
+  const carrier = lightning ? carrierSats(pendingData.decodedInvoice) : 0
+  const carrierLabel = `${formatAssetAmountWithPrecision(carrier, 'BTC', bitcoinUnit)} ${
+    bitcoinUnit === 'SAT' ? 'sats' : bitcoinUnit
+  }`
+  // More than a channel needs to carry an asset is a payment of its own.
+  const paysBitcoinToo = carrier > RGB_HTLC_MIN_SAT
+  const paid = paysBitcoinToo ? `${amount} + ${carrierLabel}` : amount
   const fiat = btc ? formatFiat(toSats(typed, bitcoinUnit)) : null
   const rate =
     pendingData.fee_rate === 'custom'
@@ -67,7 +87,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
       <div className="flex flex-col items-center gap-2 py-3 text-center">
         <RouteBadge route={lightning ? 'lightning' : 'onchain'} />
         <p className="text-4xl font-bold tabular-nums text-content-primary">
-          {amount}
+          {paid}
         </p>
         {fiat && <p className="text-content-secondary">≈ {fiat}</p>}
       </div>
@@ -94,8 +114,27 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
               )}
         </DetailRow>
         <DetailRow label={t('sendView.fee')}>
-          {lightning ? t('sendView.feeLightning') : `${rate} sat/vB`}
+          {lightning
+            ? t('sendView.feeLightning')
+            : btc
+              ? t('sendView.about', {
+                  amount: `${formatAssetAmountWithPrecision(
+                    estimateOnchainFee(
+                      bitcoinCoins(unspents?.unspents),
+                      toSats(typed, bitcoinUnit),
+                      rate
+                    ),
+                    'BTC',
+                    bitcoinUnit
+                  )} ${unit}`,
+                })
+              : t('sendView.feeRgb', { rate })}
         </DetailRow>
+        {carrier > 0 && (
+          <DetailRow label={t('sendView.carrier')} strong={paysBitcoinToo}>
+            {carrierLabel}
+          </DetailRow>
+        )}
         {!lightning && !btc && pendingData.donation && (
           <DetailRow label={t('withdrawModal.form.donation.label')}>
             {t('common.yes')}
@@ -148,7 +187,9 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
         >
           {busy
             ? t('withdrawModal.paymentStatus.pending')
-            : t(lightning ? 'sendView.pay' : 'sendView.send', { amount })}
+            : t(lightning ? 'sendView.pay' : 'sendView.send', {
+                amount: paid,
+              })}
         </Button>
       </div>
     </div>

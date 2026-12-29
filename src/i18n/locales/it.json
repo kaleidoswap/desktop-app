@@ -4584,7 +4584,8 @@
     "confirming": "In conferma",
     "closedTitle": "Il wallet on-chain è chiuso",
     "closedBody": "Aprilo per vedere il saldo e fare pagamenti.",
-    "openOnchain": "Apri il wallet"
+    "openOnchain": "Apri il wallet",
+    "separateWallet": "Wallet on-chain separato"
   },
   "receiveView": {
     "chooseAsset": "Scegli cosa ricevere",
@@ -4638,7 +4639,9 @@
     "payee": "Destinatario",
     "noUndo": "Un pagamento on-chain non si può annullare. Controlla l'indirizzo.",
     "pay": "Paga {{amount}}",
-    "send": "Invia {{amount}}"
+    "send": "Invia {{amount}}",
+    "check": "Controlla e conferma",
+    "amountChanged": "L'importo non corrisponde più alla fattura. Incollala di nuovo."
   },
   "lightningView": {
     "canSend": "Puoi inviare",
@@ -4695,6 +4698,7 @@
     "failed": "Lo spostamento non è partito.",
     "separate": "Hai anche {{amount}} nel wallet on-chain separato. Prima portali qui.",
     "separateAction": "Portali qui",
-    "seeLightning": "Vedi Lightning"
+    "seeLightning": "Vedi Lightning",
+    "provider": "Canale con"
   }
 }

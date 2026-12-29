@@ -716,7 +716,9 @@ export const Step2 = ({ assetId, onClose, onPickAsset }: Props) => {
     ? payableInvoice
       ? t('receiveView.oneCode')
       : t('receiveView.onchainCode')
-    : t('receiveView.assetCode', { asset: assetLabel })
+    : assetId
+      ? t('receiveView.assetCode', { asset: assetLabel })
+      : t('receiveView.anyAsset')
   const qrHint = isBtc
     ? payableInvoice
       ? t('receiveView.oneCodeHint')

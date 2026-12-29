@@ -4590,7 +4590,8 @@
     "confirming": "Confirmándose",
     "closedTitle": "Tu billetera on-chain está cerrada",
     "closedBody": "Ábrela para ver tu saldo y hacer pagos.",
-    "openOnchain": "Abrir la billetera"
+    "openOnchain": "Abrir la billetera",
+    "separateWallet": "Billetera on-chain separada"
   },
   "receiveView": {
     "chooseAsset": "Elige qué recibir",
@@ -4644,7 +4645,9 @@
     "payee": "Destinatario",
     "noUndo": "Un pago on-chain no se puede deshacer. Comprueba la dirección.",
     "pay": "Pagar {{amount}}",
-    "send": "Enviar {{amount}}"
+    "send": "Enviar {{amount}}",
+    "check": "Revisa y confirma",
+    "amountChanged": "El importe ya no coincide con la factura. Pégala de nuevo."
   },
   "lightningView": {
     "canSend": "Puedes enviar",
@@ -4701,6 +4704,7 @@
     "failed": "El movimiento no se ha iniciado.",
     "separate": "También tienes {{amount}} en la billetera on-chain separada. Tráelos aquí primero.",
     "separateAction": "Traerlos aquí",
-    "seeLightning": "Ver Lightning"
+    "seeLightning": "Ver Lightning",
+    "provider": "Canal con"
   }
 }

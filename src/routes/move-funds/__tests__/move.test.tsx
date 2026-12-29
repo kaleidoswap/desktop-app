@@ -17,6 +17,7 @@ vi.mock('../../../api/client', () => ({
   getNodeHealthApiWrapper: wrapper,
 }))
 
+const LSP = `03${'b'.repeat(64)}@lsp.example:9735`
 const openChannel = vi.fn()
 const connectPeer = vi.fn(async () => ({ data: {} }))
 const channel = {
@@ -34,7 +35,7 @@ beforeEach(async () => {
   openChannel.mockReset().mockResolvedValue({ data: {} })
   connectPeer.mockClear()
   vi.spyOn(axios, 'get').mockResolvedValue({
-    data: { lsp_connection_url: '03bb@lsp.example:9735' },
+    data: { lsp_connection_url: LSP },
   })
   wrapper.mockReturnValue({
     connectPeer,
@@ -82,16 +83,17 @@ it('opens one channel with the provider for the chosen amount', async () => {
   await enter('200000')
   const move = screen.getByRole('button', { name: 'Move to Lightning' })
   await waitFor(() => expect(move).toBeEnabled())
+  expect(screen.getByText('lsp.example')).toBeVisible()
   fireEvent.click(move)
   fireEvent.click(move)
   expect(await screen.findByText('Your bitcoin is on its way')).toBeVisible()
   expect(connectPeer).toHaveBeenCalledWith({
-    peer_pubkey_and_addr: '03bb@lsp.example:9735',
+    peer_pubkey_and_addr: LSP,
   })
   expect(openChannel).toHaveBeenCalledTimes(1)
   expect(openChannel.mock.calls[0][0]).toMatchObject({
     capacity_sat: 200_000,
-    peer_pubkey_and_opt_addr: '03bb@lsp.example:9735',
+    peer_pubkey_and_opt_addr: LSP,
   })
 })
 
@@ -113,11 +115,10 @@ it('says when the provider does not answer and opens nothing', async () => {
   open()
   await enter('200000')
   const move = screen.getByRole('button', { name: 'Move to Lightning' })
-  await waitFor(() => expect(move).toBeEnabled())
-  fireEvent.click(move)
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'provider is not answering'
   )
+  expect(move).toBeDisabled()
   expect(openChannel).not.toHaveBeenCalled()
 })
 

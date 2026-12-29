@@ -4584,7 +4584,8 @@
     "confirming": "Confirming",
     "closedTitle": "Your on-chain wallet is closed",
     "closedBody": "Open it to see your balance and make payments.",
-    "openOnchain": "Open the wallet"
+    "openOnchain": "Open the wallet",
+    "separateWallet": "Separate on-chain wallet"
   },
   "receiveView": {
     "chooseAsset": "Choose what to receive",
@@ -4638,7 +4639,9 @@
     "payee": "Recipient",
     "noUndo": "An on-chain payment cannot be undone. Check the address.",
     "pay": "Pay {{amount}}",
-    "send": "Send {{amount}}"
+    "send": "Send {{amount}}",
+    "check": "Check and confirm",
+    "amountChanged": "The amount no longer matches the invoice. Paste it again."
   },
   "lightningView": {
     "canSend": "You can send",
@@ -4695,6 +4698,7 @@
     "failed": "The move did not start.",
     "separate": "You also have {{amount}} in the separate on-chain wallet. Bring them here first.",
     "separateAction": "Bring them here",
-    "seeLightning": "See Lightning"
+    "seeLightning": "See Lightning",
+    "provider": "Channel with"
   }
 }

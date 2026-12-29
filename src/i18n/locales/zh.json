@@ -4581,7 +4581,8 @@
     "confirming": "确认中",
     "closedTitle": "链上钱包已关闭",
     "closedBody": "打开后即可查看余额并付款。",
-    "openOnchain": "打开钱包"
+    "openOnchain": "打开钱包",
+    "separateWallet": "独立的链上钱包"
   },
   "receiveView": {
     "chooseAsset": "选择要接收的资产",
@@ -4635,7 +4636,9 @@
     "payee": "收款方",
     "noUndo": "链上付款无法撤销，请核对地址。",
     "pay": "支付 {{amount}}",
-    "send": "发送 {{amount}}"
+    "send": "发送 {{amount}}",
+    "check": "核对并确认",
+    "amountChanged": "金额与发票不符，请重新粘贴。"
   },
   "lightningView": {
     "canSend": "可发送",
@@ -4692,6 +4695,7 @@
     "failed": "转移未能开始。",
     "separate": "独立的链上钱包中还有 {{amount}}，请先转到这里。",
     "separateAction": "转到这里",
-    "seeLightning": "查看闪电网络"
+    "seeLightning": "查看闪电网络",
+    "provider": "通道对方"
   }
 }

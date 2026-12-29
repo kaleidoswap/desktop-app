@@ -1,50 +1,65 @@
 import axios from 'axios'
+import { useCallback, useEffect, useState } from 'react'
 
 import { useAppSelector } from '../../app/store/hooks'
 import { NETWORK_DEFAULTS } from '../../constants/networks'
 import { nodeApi } from '../../slices/nodeApi/nodeApi.slice'
 
-export class LspUnavailableError extends Error {}
+import { parseLsp, trustedLspUrl, type Lsp } from './lsp'
 
-/** Opens a bitcoin channel of `sats` with the wallet's liquidity provider. */
+/** The wallet's liquidity provider, and a way to open a bitcoin channel with it. */
 export function useOpenLspChannel() {
-  const account = useAppSelector((state) => state.nodeSettings.data)
+  const lspUrl = useAppSelector(
+    (state) =>
+      state.nodeSettings.data.default_lsp_url ||
+      state.nodeSettings.data.default_maker_url
+  )
   const [networkInfo] = nodeApi.endpoints.networkInfo.useLazyQuery()
   const [listPeers] = nodeApi.endpoints.listPeers.useLazyQuery()
   const [connectPeer] = nodeApi.endpoints.connectPeer.useMutation()
   const [openChannel] = nodeApi.endpoints.openChannel.useMutation()
+  /** `undefined` while it is looked up, `null` when it cannot be used. */
+  const [lsp, setLsp] = useState<Lsp | null>()
 
-  const findLsp = async (): Promise<string> => {
-    const { network } = await networkInfo().unwrap()
-    const key = Object.keys(NETWORK_DEFAULTS).find(
-      (name) => name.toLowerCase() === String(network).toLowerCase()
-    )
-    const url = (
-      account.default_lsp_url ||
-      account.default_maker_url ||
-      (key ? NETWORK_DEFAULTS[key].default_lsp_url : '')
-    ).replace(/\/+$/, '')
-    if (!url) throw new LspUnavailableError()
+  const findLsp = useCallback(async (): Promise<Lsp | null> => {
     try {
-      const { data } = await axios.get(`${url}/api/v1/lsps1/get_info`, {
+      let url = lspUrl
+      if (!url) {
+        const { network } = await networkInfo().unwrap()
+        const key = Object.keys(NETWORK_DEFAULTS).find(
+          (name) => name.toLowerCase() === String(network).toLowerCase()
+        )
+        url = key ? NETWORK_DEFAULTS[key].default_lsp_url : ''
+      }
+      const base = trustedLspUrl(url)
+      if (!base) return null
+      const { data } = await axios.get(`${base}/api/v1/lsps1/get_info`, {
         timeout: 15_000,
       })
-      if (!data?.lsp_connection_url) throw new LspUnavailableError()
-      return data.lsp_connection_url
+      return parseLsp(data?.lsp_connection_url)
     } catch {
-      throw new LspUnavailableError()
+      return null
     }
-  }
+  }, [lspUrl, networkInfo])
 
-  return async (sats: number) => {
-    const lsp = await findLsp()
-    const pubkey = lsp.split('@')[0]
+  useEffect(() => {
+    let current = true
+    void findLsp().then((found) => {
+      if (current) setLsp(found)
+    })
+    return () => {
+      current = false
+    }
+  }, [findLsp])
+
+  const open = async (provider: Lsp, sats: number) => {
     const { peers } = await listPeers().unwrap()
-    if (!peers?.some((peer) => peer.pubkey === pubkey))
-      await connectPeer({ peer_pubkey_and_addr: lsp }).unwrap()
+    if (!peers?.some((peer) => peer.pubkey === provider.pubkey))
+      await connectPeer({ peer_pubkey_and_addr: provider.uri }).unwrap()
     return openChannel({
       capacity_sat: sats,
-      peer_pubkey_and_opt_addr: lsp,
+      peer_pubkey_and_opt_addr: provider.uri,
     }).unwrap()
   }
+  return { lsp, open }
 }

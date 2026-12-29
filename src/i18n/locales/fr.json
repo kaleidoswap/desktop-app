@@ -4590,7 +4590,8 @@
     "confirming": "En cours de confirmation",
     "closedTitle": "Votre portefeuille on-chain est fermé",
     "closedBody": "Ouvrez-le pour voir votre solde et effectuer des paiements.",
-    "openOnchain": "Ouvrir le portefeuille"
+    "openOnchain": "Ouvrir le portefeuille",
+    "separateWallet": "Portefeuille on-chain séparé"
   },
   "receiveView": {
     "chooseAsset": "Choisissez quoi recevoir",
@@ -4644,7 +4645,9 @@
     "payee": "Destinataire",
     "noUndo": "Un paiement on-chain est irréversible. Vérifiez l'adresse.",
     "pay": "Payer {{amount}}",
-    "send": "Envoyer {{amount}}"
+    "send": "Envoyer {{amount}}",
+    "check": "Vérifier et confirmer",
+    "amountChanged": "Le montant ne correspond plus à la facture. Collez-la à nouveau."
   },
   "lightningView": {
     "canSend": "Vous pouvez envoyer",
@@ -4701,6 +4704,7 @@
     "failed": "Le déplacement n'a pas démarré.",
     "separate": "Vous avez aussi {{amount}} dans le portefeuille on-chain séparé. Ramenez-les d'abord ici.",
     "separateAction": "Les ramener ici",
-    "seeLightning": "Voir Lightning"
+    "seeLightning": "Voir Lightning",
+    "provider": "Canal avec"
   }
 }

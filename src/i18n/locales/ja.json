@@ -4590,7 +4590,8 @@
     "confirming": "承認待ち",
     "closedTitle": "オンチェーンウォレットは閉じています",
     "closedBody": "開くと残高の確認と支払いができます。",
-    "openOnchain": "ウォレットを開く"
+    "openOnchain": "ウォレットを開く",
+    "separateWallet": "別のオンチェーンウォレット"
   },
   "receiveView": {
     "chooseAsset": "受け取る資産を選択",
@@ -4644,7 +4645,9 @@
     "payee": "受取人",
     "noUndo": "オンチェーン送金は取り消せません。アドレスを確認してください。",
     "pay": "{{amount}} を支払う",
-    "send": "{{amount}} を送る"
+    "send": "{{amount}} を送る",
+    "check": "確認して送信",
+    "amountChanged": "金額がインボイスと一致しません。もう一度貼り付けてください。"
   },
   "lightningView": {
     "canSend": "送金可能",
@@ -4701,6 +4704,7 @@
     "failed": "移動を開始できませんでした。",
     "separate": "別のオンチェーンウォレットにも {{amount}} あります。先にこちらへ移してください。",
     "separateAction": "こちらへ移す",
-    "seeLightning": "Lightningを見る"
+    "seeLightning": "Lightningを見る",
+    "provider": "チャネルの相手"
   }
 }

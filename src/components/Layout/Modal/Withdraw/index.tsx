@@ -855,13 +855,43 @@ export const WithdrawModalContent: React.FC<{
         return
       }
 
-      if (data.network === 'on-chain' && data.asset_id !== BTC_ASSET_ID) {
-        const enteredAmount = Number(data.amount)
-        if (enteredAmount > assetBalance) {
+      const formattedData = { ...data }
+
+      if (addressType === 'rgb') {
+        if (data.asset_id === BTC_ASSET_ID) {
+          toast.error(t('withdrawModal.main.errors.assetMissing'), {
+            autoClose: 5000,
+          })
+          return
+        }
+        const display = (raw: number, locale?: string) =>
+          formatAssetAmountWithPrecision(
+            raw,
+            data.asset_id,
+            bitcoinUnit,
+            assets.data?.nia,
+            locale
+          )
+        // The invoice's own amount is what gets sent, whatever the asset.
+        const requested = decodedRgbInvoice?.assignment
+          ? getAssignmentAmount(decodedRgbInvoice.assignment)
+          : 0
+        if (requested)
+          formattedData.amount = display(requested, 'en-US').replace(
+            /,/g,
+            ''
+          ) as never
+        const raw = parseAssetAmountWithPrecision(
+          String(formattedData.amount ?? ''),
+          data.asset_id,
+          bitcoinUnit,
+          assets.data?.nia
+        )
+        if (raw > assetBalance) {
           toast.error(
             t('withdrawModal.main.errors.onchainExceedsBalance', {
-              amount: enteredAmount,
-              balance: assetBalance,
+              amount: display(raw),
+              balance: display(assetBalance),
             }),
             {
               autoClose: 5000,
@@ -894,8 +924,6 @@ export const WithdrawModalContent: React.FC<{
           }
         }
       }
-
-      const formattedData = { ...data }
 
       if (formattedData.network === 'lightning' && decodedInvoice) {
         // Set the decoded invoice in the formatted data
@@ -958,7 +986,9 @@ export const WithdrawModalContent: React.FC<{
     [
       validationMessage,
       assetBalance,
+      addressType,
       availableBalance,
+      decodedRgbInvoice,
       BTC_ASSET_ID,
       decodedInvoice,
       bitcoinUnit,
@@ -1222,6 +1252,9 @@ export const WithdrawModalContent: React.FC<{
             ) {
               assignmentAmount = decodedRgbInvoice.assignment.value
             }
+            // Never send an amount other than the one that was confirmed.
+            if (Math.round(rawAmount) !== assignmentAmount)
+              throw new Error(t('sendView.amountChanged'))
 
             // Check if recipient is witness type and provide witness_data
             let witnessData:
@@ -1420,7 +1453,7 @@ export const WithdrawModalContent: React.FC<{
             {sent
               ? t('withdrawModal.sent.title', 'Payment sent')
               : showConfirmation
-                ? t('withdrawModal.main.title.confirm')
+                ? t('sendView.check')
                 : t('ia.send')}
           </h3>
           <button

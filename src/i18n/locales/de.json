@@ -4584,7 +4584,8 @@
     "confirming": "Wird bestätigt",
     "closedTitle": "Deine On-Chain-Wallet ist geschlossen",
     "closedBody": "Öffne sie, um dein Guthaben zu sehen und zu bezahlen.",
-    "openOnchain": "Wallet öffnen"
+    "openOnchain": "Wallet öffnen",
+    "separateWallet": "Separate On-Chain-Wallet"
   },
   "receiveView": {
     "chooseAsset": "Wähle, was du empfangen möchtest",
@@ -4638,7 +4639,9 @@
     "payee": "Empfänger",
     "noUndo": "Eine On-Chain-Zahlung kann nicht rückgängig gemacht werden. Prüfe die Adresse.",
     "pay": "{{amount}} bezahlen",
-    "send": "{{amount}} senden"
+    "send": "{{amount}} senden",
+    "check": "Prüfen und bestätigen",
+    "amountChanged": "Der Betrag stimmt nicht mehr mit der Rechnung überein. Füge sie erneut ein."
   },
   "lightningView": {
     "canSend": "Du kannst senden",
@@ -4695,6 +4698,7 @@
     "failed": "Das Verschieben wurde nicht gestartet.",
     "separate": "Du hast außerdem {{amount}} in der separaten On-Chain-Wallet. Hole sie zuerst hierher.",
     "separateAction": "Hierher holen",
-    "seeLightning": "Lightning ansehen"
+    "seeLightning": "Lightning ansehen",
+    "provider": "Kanal mit"
   }
 }

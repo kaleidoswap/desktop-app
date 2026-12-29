@@ -1,3 +1,10 @@
+/** Bitcoin that leaves the wallet together with an asset invoice, in sats. */
+export function carrierSats(
+  invoice?: { asset_id?: string | null; amt_msat?: number | null } | null
+): number {
+  return invoice?.asset_id ? Math.ceil((invoice.amt_msat ?? 0) / 1000) : 0
+}
+
 export interface PaymentInput {
   /** What to pay: an address or an invoice, without its URI wrapping. */
   target: string
