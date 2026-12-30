@@ -3465,11 +3465,14 @@
         "regListed": "已在登记处",
         "regNot": "不在登记处",
         "search": "代号或资产 ID",
-        "yourWallet": "你的钱包"
+        "yourWallet": "你的钱包",
+        "buyFrom": "买入价",
+        "sellAt": "卖出价"
       },
       "depth": {
         "empty": "深度图会随着订单到来逐渐形成。",
-        "label": "{{ticker}} 的深度图"
+        "label": "{{ticker}} 的深度图",
+        "loading": "正在加载深度…"
       },
       "activity": {
         "cancelled": "订单已取消",
@@ -3494,7 +3497,12 @@
         "bought": "买入",
         "sold": "卖出",
         "inFlight": "{{n}} 笔进行中",
-        "moveFunds": "从你的节点转入资金"
+        "moveFunds": "从你的节点转入资金",
+        "all": "全部",
+        "details": "详情",
+        "nothing": "暂无报价或交易",
+        "local": "此钱包",
+        "loading": "正在加载你的活动…"
       },
       "swap": {
         "confirming": "确认中",
@@ -3660,7 +3668,10 @@
         "foot": "订单只能整笔成交。点击一个订单即可交易。",
         "loading": "正在加载订单簿…",
         "makerOnline": "挂单方在线",
-        "makerAway": "挂单方离开"
+        "makerAway": "挂单方离开",
+        "maker": "来自",
+        "youLive": "你 · 生效中",
+        "yoursLive": "你的报价已在这台电脑上生效。其他人可能要过几秒才能看到。"
       },
       "market": {
         "loading": "正在加载市场…",
@@ -3739,7 +3750,10 @@
         "noCoin": "每笔兑换都要花掉各自的币，而你的钱包有 {{n}} 个空闲币。这些完成后，还可以再进行 {{left}} 个订单。",
         "perMaker": "做市商一次只与你进行几笔兑换，所以还剩 {{n}} 个订单留到下一轮。",
         "splitHint": "想同时进行更多笔，请把比特币从节点分几份转入。",
-        "openFunds": "打开资金"
+        "openFunds": "打开资金",
+        "committed": "{{n}} 已预留给你的未成交报价。",
+        "bestPrice": "订单簿最优价",
+        "position": "订单簿第 {{n}} 位,共 {{total}}"
       },
       "registry": {
         "notListed": "不在登记处",
@@ -3861,7 +3875,9 @@
         "feesByTaker": "接受报价的一方需为两项手续费预留资金。",
         "platform": "平台费用",
         "network": "网络费用",
-        "unavailable": "不可用"
+        "unavailable": "不可用",
+        "totalPay": "总支付",
+        "totalReceive": "扣费后收到"
       },
       "guide": {
         "s1": "接收",
@@ -4719,5 +4735,43 @@
     "notEnough": "链上比特币不足。请先收款，或在高级中减少金额。",
     "action": "预留并继续",
     "gift": "{{amount}} sats 会归对方节点所有，不会退回：资产通道两端都需要有比特币。"
+  },
+  "marketNode": {
+    "market": "市场",
+    "node": "节点",
+    "yourNode": "你的节点",
+    "connected": "节点已连接",
+    "checking": "正在检查节点…",
+    "offline": "节点无响应",
+    "none": "未连接节点",
+    "connect": "连接节点",
+    "activeChannels": "活跃通道:{{active}} / {{total}}",
+    "blockHeight": "区块 {{height}}",
+    "status": "状态",
+    "channels": "活跃通道",
+    "countOf": "{{active}} / {{total}}",
+    "block": "区块",
+    "name": "名称",
+    "network": "网络",
+    "openNode": "打开节点",
+    "openMarket": "打开市场",
+    "attention": "需要检查的通道:{{count}}",
+    "needAttention": "需检查",
+    "assetChannels": "RGB 资产",
+    "openChannel": "打开通道",
+    "backup": "立即备份",
+    "backupHint": "恢复通道和资产需要备份。",
+    "onMarket": "市场动态",
+    "ready": "可交易:{{amount}}",
+    "held": "另有 {{amount}} 与资产绑定",
+    "nothing": "没有进行中的报价或交易。",
+    "closed": "打开市场查看你的报价和交易。",
+    "yourOffer": "你的报价",
+    "trade": "交易进行中",
+    "buyAmount": "买入 {{amount}}",
+    "sellAmount": "卖出 {{amount}}",
+    "waiting": "等待中",
+    "negotiating": "协商中",
+    "confirming": "确认中 {{have}}/{{need}}"
   }
 }

@@ -14,7 +14,6 @@ import { UTXOManagementModal } from '../../components/UTXOManagementModal'
 import { useSettings } from '../../hooks/useSettings'
 import { uiSliceActions } from '../../slices/ui/ui.slice'
 import { marketApi } from '../trade/nostr-p2p/api'
-import { heldWithAssets } from '../trade/nostr-p2p/notices'
 import {
   fmtSats,
   fmtUnits,
@@ -22,6 +21,7 @@ import {
   short,
 } from '../trade/nostr-p2p/format'
 import { usePoll } from '../trade/nostr-p2p/market/hooks'
+import { useHeldSats } from '../trade/nostr-p2p/useHeldSats'
 import { useP2pSession } from '../trade/nostr-p2p/session'
 import { WalletSwitch } from '../trade/nostr-p2p/WalletSwitch'
 
@@ -49,7 +49,7 @@ export const Component = () => {
   const balance = usePoll(marketApi.balance, 5_000)
   const info = usePoll(marketApi.info, 60_000)
   const trades = usePoll(marketApi.trades, 5_000)
-  const held = heldWithAssets(trades.data ?? [])
+  const held = useHeldSats(trades.data ?? [])
   const settled = useRef<Set<string> | null>(null)
   useEffect(() => {
     if (!trades.data) return

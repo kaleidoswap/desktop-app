@@ -73,14 +73,14 @@ it.each([
     selector: 'nav',
   })
   expect(primary.querySelector('a[aria-current="page"]')).toHaveTextContent(
-    'Lightning'
+    'Node'
   )
   const sidebar = within(primary)
   expect(sidebar.getByRole('link', { name: 'Wallet' })).toHaveAttribute(
     'href',
     '/wallet-dashboard'
   )
-  expect(sidebar.getByRole('link', { name: 'Lightning' })).toHaveAttribute(
+  expect(sidebar.getByRole('link', { name: 'Node' })).toHaveAttribute(
     'href',
     '/channels'
   )
@@ -119,7 +119,7 @@ it('opens a legacy Nostr market link in Markets while preserving its wallet back
   const primary = within(
     screen.getByRole('navigation', { name: i18n.t('p2pShell.menu') })
   )
-  expect(primary.getByRole('link', { name: /Swap/ })).toHaveAttribute(
+  expect(primary.getByRole('link', { name: 'Market' })).toHaveAttribute(
     'aria-current',
     'page'
   )
@@ -141,7 +141,7 @@ it('groups Lightning orders with the market maker', () => {
   const primary = within(
     screen.getByRole('navigation', { name: i18n.t('p2pShell.menu') })
   )
-  expect(primary.getByRole('link', { name: /Swap/ })).toHaveAttribute(
+  expect(primary.getByRole('link', { name: 'Market' })).toHaveAttribute(
     'aria-current',
     'page'
   )

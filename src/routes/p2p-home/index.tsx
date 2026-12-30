@@ -64,9 +64,9 @@ const sections: Record<string, DesktopSection> = {
 const labels = {
   activity: 'unified.activity',
   maker: 'ia.maker',
-  market: 'ia.swap',
+  market: 'marketNode.market',
   mind: 'navigation.kaleidoMind',
-  node: 'ia.lightning',
+  node: 'marketNode.node',
   settings: 'navigation.settings',
   wallet: 'p2pShell.wallet',
 }

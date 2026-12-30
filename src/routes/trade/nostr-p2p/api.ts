@@ -232,6 +232,10 @@ export const marketApi = {
       'DELETE',
       signedPath(`/api/orders/${encodeURIComponent(id)}`, expectedNpub)
     ),
+  /** Bitcoin sitting on RGB outputs, change included. */
+  heldSats: async () =>
+    (await post<{ colored: { settled: number } }>('/api/rln/btcbalance', {}))
+      .colored.settled,
   info: () => get<Info>('/api/info'),
   /** Profiles of up to 20 makers. Checking a NIP-05 name asks its domain, so ask only on demand. */
   makers: (npubs: string[]) =>

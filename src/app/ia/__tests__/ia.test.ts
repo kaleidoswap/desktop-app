@@ -24,7 +24,7 @@ describe('swap routing', () => {
         nodeConnected: true,
         offersExist: true,
       })
-    ).toBe('/p2p/trade?view=swap')
+    ).toBe('/p2p/trade?view=book')
   })
 
   it('uses the Lightning maker when a node is connected and the book is empty', () => {

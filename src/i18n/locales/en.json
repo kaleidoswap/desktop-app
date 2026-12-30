@@ -3468,11 +3468,14 @@
         "regListed": "In the registry",
         "regNot": "Not in the registry",
         "search": "Ticker or asset ID",
-        "yourWallet": "Your wallet"
+        "yourWallet": "Your wallet",
+        "buyFrom": "Buy from",
+        "sellAt": "Sell at"
       },
       "depth": {
         "empty": "The depth chart fills in as orders arrive.",
-        "label": "Depth chart for {{ticker}}"
+        "label": "Depth chart for {{ticker}}",
+        "loading": "Loading depth…"
       },
       "activity": {
         "cancelled": "Order cancelled",
@@ -3497,7 +3500,12 @@
         "bought": "Bought",
         "sold": "Sold",
         "inFlight": "{{n}} in flight",
-        "moveFunds": "Move funds from your node"
+        "moveFunds": "Move funds from your node",
+        "all": "All",
+        "details": "Details",
+        "nothing": "No offers or trades yet",
+        "local": "On this wallet",
+        "loading": "Loading your activity…"
       },
       "swap": {
         "confirming": "Confirming",
@@ -3663,7 +3671,10 @@
         "foot": "Orders fill whole. Click one to trade it.",
         "loading": "Loading the order book…",
         "makerOnline": "Maker online",
-        "makerAway": "Maker away"
+        "makerAway": "Maker away",
+        "maker": "From",
+        "youLive": "you · live",
+        "yoursLive": "Your order is live on this computer. It can take a few seconds to show up for everyone else."
       },
       "market": {
         "loading": "Loading the market…",
@@ -3742,7 +3753,10 @@
         "noCoin": "Each swap spends a coin of its own and your wallet has {{n}} free. {{left}} more order(s) can follow once these settle.",
         "perMaker": "A maker takes a few swaps from you at a time, so {{n}} more order(s) are left for next.",
         "splitHint": "To run more at once, move your bitcoin from the node in several parts.",
-        "openFunds": "Open Funds"
+        "openFunds": "Open Funds",
+        "committed": "{{n}} is already set aside for your open offers.",
+        "bestPrice": "Best price in the book",
+        "position": "Position {{n}} of {{total}} in the book"
       },
       "registry": {
         "notListed": "Not in the registry",
@@ -3864,7 +3878,9 @@
         "feesByTaker": "The trader who accepts the offer reserves both fees.",
         "platform": "Platform fee",
         "network": "Network fee",
-        "unavailable": "Unavailable"
+        "unavailable": "Unavailable",
+        "totalPay": "You pay in total",
+        "totalReceive": "You receive after fees"
       },
       "guide": {
         "s1": "Receive",
@@ -4722,5 +4738,43 @@
     "notEnough": "Not enough bitcoin on-chain. Receive some, or lower the amounts under Advanced.",
     "action": "Set aside and continue",
     "gift": "{{amount}} sats go to the other node, and do not come back: a channel with an asset needs bitcoin on both sides."
+  },
+  "marketNode": {
+    "market": "Market",
+    "node": "Node",
+    "yourNode": "Your node",
+    "connected": "Node connected",
+    "checking": "Checking the node…",
+    "offline": "Node not responding",
+    "none": "No node connected",
+    "connect": "Connect a node",
+    "activeChannels": "Active channels: {{active}} of {{total}}",
+    "blockHeight": "Block {{height}}",
+    "status": "Status",
+    "channels": "Active channels",
+    "countOf": "{{active}} of {{total}}",
+    "block": "Block",
+    "name": "Name",
+    "network": "Network",
+    "openNode": "Open node",
+    "openMarket": "Open market",
+    "attention": "Channels that need attention: {{count}}",
+    "needAttention": "Need attention",
+    "assetChannels": "RGB assets",
+    "openChannel": "Open a channel",
+    "backup": "Back up now",
+    "backupHint": "You need a backup to recover channels and assets.",
+    "onMarket": "On the market",
+    "ready": "Ready to trade: {{amount}}",
+    "held": "{{amount}} more held with assets",
+    "nothing": "No offers or trades in progress.",
+    "closed": "Open the market to see your offers and trades.",
+    "yourOffer": "Your offer",
+    "trade": "Trade in progress",
+    "buyAmount": "Buy {{amount}}",
+    "sellAmount": "Sell {{amount}}",
+    "waiting": "Waiting",
+    "negotiating": "Negotiating",
+    "confirming": "Confirming {{have}}/{{need}}"
   }
 }

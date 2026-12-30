@@ -3474,11 +3474,14 @@
         "regListed": "En el registro",
         "regNot": "No está en el registro",
         "search": "Ticker o ID del activo",
-        "yourWallet": "Tu cartera"
+        "yourWallet": "Tu cartera",
+        "buyFrom": "Compras desde",
+        "sellAt": "Vendes a"
       },
       "depth": {
         "empty": "El gráfico de profundidad se completa a medida que llegan órdenes.",
-        "label": "Gráfico de profundidad de {{ticker}}"
+        "label": "Gráfico de profundidad de {{ticker}}",
+        "loading": "Cargando profundidad…"
       },
       "activity": {
         "cancelled": "Orden cancelada",
@@ -3503,7 +3506,12 @@
         "bought": "Compra",
         "sold": "Venta",
         "inFlight": "{{n}} en curso",
-        "moveFunds": "Mover fondos desde tu nodo"
+        "moveFunds": "Mover fondos desde tu nodo",
+        "all": "Todo",
+        "details": "Detalles",
+        "nothing": "Aún no hay ofertas ni operaciones",
+        "local": "En esta cartera",
+        "loading": "Cargando tu actividad…"
       },
       "swap": {
         "confirming": "Confirmando",
@@ -3669,7 +3677,10 @@
         "foot": "Las órdenes se ejecutan enteras. Haz clic en una para operarla.",
         "loading": "Cargando el libro de órdenes…",
         "makerOnline": "Maker en línea",
-        "makerAway": "Maker ausente"
+        "makerAway": "Maker ausente",
+        "maker": "De",
+        "youLive": "tú · activa",
+        "yoursLive": "Tu oferta está activa en este equipo. Los demás pueden tardar unos segundos en verla."
       },
       "market": {
         "loading": "Cargando el mercado…",
@@ -3748,7 +3759,10 @@
         "noCoin": "Cada swap gasta una moneda propia y tu monedero tiene {{n}} libres. Podrán seguir {{left}} orden(es) más cuando se liquiden estas.",
         "perMaker": "Un maker te toma unos pocos swaps a la vez, así que quedan {{n}} orden(es) más para después.",
         "splitHint": "Para hacer más a la vez, pasa tus bitcoin desde el nodo en varias partes.",
-        "openFunds": "Abrir Fondos"
+        "openFunds": "Abrir Fondos",
+        "committed": "{{n}} ya está reservado para tus ofertas abiertas.",
+        "bestPrice": "El mejor precio del libro",
+        "position": "Posición {{n}} de {{total}} en el libro"
       },
       "registry": {
         "notListed": "No está en el registro",
@@ -3870,7 +3884,9 @@
         "feesByTaker": "Quien acepta la oferta reserva los sats de ambas comisiones.",
         "platform": "Comisión de la plataforma",
         "network": "Comisión de red",
-        "unavailable": "No disponible"
+        "unavailable": "No disponible",
+        "totalPay": "Pagas en total",
+        "totalReceive": "Recibes tras comisiones"
       },
       "guide": {
         "s1": "Recibir",
@@ -4728,5 +4744,43 @@
     "notEnough": "No tienes suficiente bitcoin on-chain. Recibe más o reduce las cantidades en Avanzado.",
     "action": "Reservar y continuar",
     "gift": "{{amount}} sats pasan al otro nodo y no vuelven: un canal con un activo necesita bitcoin en ambos lados."
+  },
+  "marketNode": {
+    "market": "Mercado",
+    "node": "Nodo",
+    "yourNode": "Tu nodo",
+    "connected": "Nodo conectado",
+    "checking": "Comprobando el nodo…",
+    "offline": "El nodo no responde",
+    "none": "Ningún nodo conectado",
+    "connect": "Conectar un nodo",
+    "activeChannels": "Canales activos: {{active}} de {{total}}",
+    "blockHeight": "Bloque {{height}}",
+    "status": "Estado",
+    "channels": "Canales activos",
+    "countOf": "{{active}} de {{total}}",
+    "block": "Bloque",
+    "name": "Nombre",
+    "network": "Red",
+    "openNode": "Abrir nodo",
+    "openMarket": "Abrir mercado",
+    "attention": "Canales que revisar: {{count}}",
+    "needAttention": "Por revisar",
+    "assetChannels": "Activos RGB",
+    "openChannel": "Abrir un canal",
+    "backup": "Hacer copia ahora",
+    "backupHint": "Necesitas una copia para recuperar canales y activos.",
+    "onMarket": "En el mercado",
+    "ready": "Listo para operar: {{amount}}",
+    "held": "Otros {{amount}} retenidos con activos",
+    "nothing": "No hay ofertas ni operaciones en curso.",
+    "closed": "Abre el mercado para ver tus ofertas y operaciones.",
+    "yourOffer": "Tu oferta",
+    "trade": "Operación en curso",
+    "buyAmount": "Compras {{amount}}",
+    "sellAmount": "Vendes {{amount}}",
+    "waiting": "En espera",
+    "negotiating": "Negociando",
+    "confirming": "Confirmando {{have}}/{{need}}"
   }
 }

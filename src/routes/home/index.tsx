@@ -16,13 +16,17 @@ import {
 } from '../../app/router/paths'
 import { useAppDispatch, useAppSelector } from '../../app/store/hooks'
 import { useMovements } from '../../components/Wallet/useMovements'
+import { MarketPanel } from '../../components/Wallet/WalletPanels'
 import { WalletView } from '../../components/Wallet/WalletView'
 import { BTC_ASSET_ID } from '../../constants'
 import { uiSliceActions, uiSliceSeletors } from '../../slices/ui/ui.slice'
 import { rgbIconTicker } from '../../utils/rgbUtils'
 import { useNodeConnected } from '../p2p-home/networks'
 import { bitcoinSummary } from '../p2p-home/summary'
-import { marketApi, type Balance } from '../trade/nostr-p2p/api'
+import {
+  readTradingWallet,
+  type TradingWalletRead,
+} from '../trade/nostr-p2p/readWallet'
 import { useOptionalP2pSession } from '../trade/nostr-p2p/session'
 
 /** The wallet without a node. With one, the node's page shows both together. */
@@ -45,10 +49,9 @@ function OnchainOnly({ mainnet }: { mainnet: boolean }) {
   const opening =
     session?.phase === 'starting' ||
     (session?.phase === 'loading' && session.options?.length !== 0)
-  const [read, setRead] = useState<{
-    account: string
-    balance: Balance | null
-  } | null>(null)
+  const [read, setRead] = useState<
+    (TradingWalletRead & { account: string }) | null
+  >(null)
   const account = session?.account ?? ''
   const walletTo = mainnet ? MAINNET_WALLET_PATH : P2P_BALANCE_PATH
 
@@ -56,14 +59,9 @@ function OnchainOnly({ mainnet }: { mainnet: boolean }) {
     if (!running) return
     let live = true
     const load = () =>
-      marketApi.balance().then(
-        (balance) => {
-          if (live) setRead({ account, balance })
-        },
-        () => {
-          if (live) setRead({ account, balance: null })
-        }
-      )
+      readTradingWallet().then((result) => {
+        if (live) setRead({ account, ...result })
+      })
     void load()
     const id = setInterval(() => void load(), 15_000)
     return () => {
@@ -144,6 +142,16 @@ function OnchainOnly({ mainnet }: { mainnet: boolean }) {
       onReceive={() => open('deposit')}
       onSend={() => open('withdraw')}
       onSwap={() => navigate(swapEntryPath(mainnet))}
+      panels={
+        running && (
+          <MarketPanel
+            activity={current?.activity}
+            heldSats={current?.heldSats}
+            readySats={balance && btc.ready}
+            to={swapEntryPath(mainnet)}
+          />
+        )
+      }
       separateWallet={running ? { to: walletTo } : undefined}
     />
   )

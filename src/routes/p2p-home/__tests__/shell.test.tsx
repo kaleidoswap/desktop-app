@@ -50,7 +50,7 @@ it('opens direct links to the node chooser without starting a trading wallet ses
       </MemoryRouter>
     </Provider>
   )
-  expect(screen.getByRole('heading', { name: 'Lightning' })).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Node' })).toBeVisible()
   expect(P2pSessionProvider).not.toHaveBeenCalled()
 })
 

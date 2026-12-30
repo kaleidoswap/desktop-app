@@ -58,6 +58,7 @@ const card = 'rounded-2xl bg-surface-card p-5 sm:p-6'
 export function WalletView({
   model,
   notice,
+  panels,
   onAddAsset,
   onMove,
   onReceive,
@@ -69,6 +70,8 @@ export function WalletView({
 }: {
   model: WalletViewModel
   notice?: ReactNode
+  /** Node and market summaries, between the balance and the assets. */
+  panels?: ReactNode
   onAddAsset: () => void
   onMove?: () => void
   onReceive: () => void
@@ -92,6 +95,7 @@ export function WalletView({
     onchainSats == null || (hasLightning && lightningSats == null)
       ? null
       : onchainSats + (lightningSats ?? 0)
+  const price = formatFiat(1e8)
   const fiat = total == null || model.loading ? null : formatFiat(total)
 
   const assetName = (id: string | null | undefined) =>
@@ -278,13 +282,21 @@ export function WalletView({
       </section>
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
+        {panels}
         <section aria-labelledby="wallet-assets" className={card}>
-          <h2
-            className="text-lg font-bold text-content-primary"
-            id="wallet-assets"
-          >
-            {t('walletView.otherAssets')}
-          </h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2
+              className="text-lg font-bold text-content-primary"
+              id="wallet-assets"
+            >
+              {t('walletView.otherAssets')}
+            </h2>
+            {price && (
+              <span className="text-sm tabular-nums text-content-secondary">
+                1 BTC = {price}
+              </span>
+            )}
+          </div>
           {model.assetsState === 'loading' ? (
             <p className="mt-4 text-sm text-content-secondary" role="status">
               {t('common.loading')}

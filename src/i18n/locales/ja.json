@@ -3474,11 +3474,14 @@
         "regListed": "レジストリに掲載あり",
         "regNot": "レジストリに未掲載",
         "search": "ティッカーまたは資産 ID",
-        "yourWallet": "自分のウォレット"
+        "yourWallet": "自分のウォレット",
+        "buyFrom": "購入",
+        "sellAt": "売却"
       },
       "depth": {
         "empty": "注文が入るとデプスチャートが表示されます。",
-        "label": "{{ticker}} のデプスチャート"
+        "label": "{{ticker}} のデプスチャート",
+        "loading": "板の厚みを読み込み中…"
       },
       "activity": {
         "cancelled": "注文をキャンセルしました",
@@ -3503,7 +3506,12 @@
         "bought": "購入",
         "sold": "売却",
         "inFlight": "{{n}} 件処理中",
-        "moveFunds": "ノードから資金を移動"
+        "moveFunds": "ノードから資金を移動",
+        "all": "すべて",
+        "details": "詳細",
+        "nothing": "オファーや取引はまだありません",
+        "local": "このウォレット",
+        "loading": "アクティビティを読み込み中…"
       },
       "swap": {
         "confirming": "承認中",
@@ -3669,7 +3677,10 @@
         "foot": "注文は全量で約定します。クリックして取引してください。",
         "loading": "オーダーブックを読み込み中…",
         "makerOnline": "メイカーはオンライン",
-        "makerAway": "メイカーは離席中"
+        "makerAway": "メイカーは離席中",
+        "maker": "相手",
+        "youLive": "あなた · 公開中",
+        "yoursLive": "このコンピューターでオファーが有効です。他の人に表示されるまで数秒かかることがあります。"
       },
       "market": {
         "loading": "マーケットを読み込み中…",
@@ -3748,7 +3759,10 @@
         "noCoin": "スワップごとに専用のコインを消費しますが、ウォレットの空きコインは {{n}} 個です。これらが決済されると、さらに {{left}} 件の注文を続けられます。",
         "perMaker": "メイカーは一度に数件のスワップしか受け付けないため、次に回る注文があと {{n}} 件あります。",
         "splitHint": "より多く同時に実行するには、ノードからビットコインを複数に分けて移してください。",
-        "openFunds": "資金を開く"
+        "openFunds": "資金を開く",
+        "committed": "{{n}} は公開中のオファーに確保済みです。",
+        "bestPrice": "板で最良の価格",
+        "position": "板で {{total}} 件中 {{n}} 番目"
       },
       "registry": {
         "notListed": "レジストリに未掲載",
@@ -3870,7 +3884,9 @@
         "feesByTaker": "オファーを受ける側が両方の手数料を確保します。",
         "platform": "プラットフォーム手数料",
         "network": "ネットワーク手数料",
-        "unavailable": "利用できません"
+        "unavailable": "利用できません",
+        "totalPay": "支払い合計",
+        "totalReceive": "手数料差引後の受取"
       },
       "guide": {
         "s1": "受け取る",
@@ -4728,5 +4744,43 @@
     "notEnough": "オンチェーンのビットコインが足りません。受け取るか、詳細設定で額を減らしてください。",
     "action": "確保して続ける",
     "gift": "{{amount}} sats は相手のノードに渡り、戻りません。アセットのチャネルには両側にビットコインが必要です。"
+  },
+  "marketNode": {
+    "market": "マーケット",
+    "node": "ノード",
+    "yourNode": "あなたのノード",
+    "connected": "ノード接続済み",
+    "checking": "ノードを確認中…",
+    "offline": "ノードが応答しません",
+    "none": "ノード未接続",
+    "connect": "ノードを接続",
+    "activeChannels": "アクティブなチャネル: {{active}} / {{total}}",
+    "blockHeight": "ブロック {{height}}",
+    "status": "状態",
+    "channels": "アクティブなチャネル",
+    "countOf": "{{active}} / {{total}}",
+    "block": "ブロック",
+    "name": "名前",
+    "network": "ネットワーク",
+    "openNode": "ノードを開く",
+    "openMarket": "マーケットを開く",
+    "attention": "確認が必要なチャネル: {{count}}",
+    "needAttention": "要確認",
+    "assetChannels": "RGBアセット",
+    "openChannel": "チャネルを開く",
+    "backup": "今すぐバックアップ",
+    "backupHint": "チャネルとアセットの復元にはバックアップが必要です。",
+    "onMarket": "マーケット",
+    "ready": "取引可能: {{amount}}",
+    "held": "さらに {{amount}} がアセットに紐付いています",
+    "nothing": "進行中のオファーや取引はありません。",
+    "closed": "オファーと取引を見るにはマーケットを開いてください。",
+    "yourOffer": "あなたのオファー",
+    "trade": "取引中",
+    "buyAmount": "{{amount}} を購入",
+    "sellAmount": "{{amount}} を売却",
+    "waiting": "待機中",
+    "negotiating": "交渉中",
+    "confirming": "承認中 {{have}}/{{need}}"
   }
 }

@@ -312,7 +312,7 @@ export const Layout = (props: Props) => {
           : pathname === MOVE_FUNDS_PATH
             ? t('walletView.move')
             : pathname === CHANNELS_PATH
-              ? t('ia.lightning')
+              ? t('marketNode.node')
               : isActivityRoute
                 ? t('unified.activity')
                 : pathname === CREATEUTXOS_PATH

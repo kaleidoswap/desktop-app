@@ -82,7 +82,7 @@ export function Component() {
     <section className="mx-auto flex w-full max-w-5xl flex-col items-start gap-5">
       <PageHeader
         className="sr-only"
-        title={t('ia.lightning', { defaultValue: 'Lightning' })}
+        title={t('marketNode.node', { defaultValue: 'Node' })}
         variant="page"
       />
       {connected ? (

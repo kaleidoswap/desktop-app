@@ -9,6 +9,7 @@ import {
 } from '../../app/ia/liquidity'
 import { swapEntryPath } from '../../app/ia/routing'
 import {
+  CHANNELS_PATH,
   MAINNET_WALLET_PATH,
   MOVE_FUNDS_PATH,
   P2P_BALANCE_PATH,
@@ -18,6 +19,7 @@ import {
 import { useAppDispatch, useAppSelector } from '../../app/store/hooks'
 import { AssetDetailsModal } from '../../components/AssetDetailsModal'
 import { useMovements } from '../../components/Wallet/useMovements'
+import { MarketPanel, NodePanel } from '../../components/Wallet/WalletPanels'
 import {
   WalletView,
   type WalletViewAsset,
@@ -261,6 +263,25 @@ function NodeWallet({ network }: { network: string }) {
           )
         }
         onSwap={() => navigate(swapEntryPath(mainnet))}
+        panels={
+          <>
+            <NodePanel
+              channels={channelsResponse.data?.channels}
+              to={CHANNELS_PATH}
+            />
+            {(mainnet || testWallet) && (
+              <MarketPanel
+                activity={trading.activity}
+                heldSats={trading.heldSats}
+                onOpen={
+                  testWallet ? () => saveNetwork(testWallet.key) : undefined
+                }
+                readySats={trading.sats}
+                to={swapEntryPath(mainnet)}
+              />
+            )}
+          </>
+        }
         separateWallet={
           mainnet
             ? { to: MAINNET_WALLET_PATH }

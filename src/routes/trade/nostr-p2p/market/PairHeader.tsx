@@ -96,30 +96,30 @@ export function MarketStats({
   bestBid,
   bestAsk,
   last,
-  open,
+  ticker,
 }: {
   bestBid?: number
   bestAsk?: number
   last?: number
-  open: number
+  ticker: string
 }) {
   const tr = useTr()
   const rows: [string, string, string?][] = [
     [
-      tr('header.bestBuy', 'Best buy'),
-      bestBid === undefined ? '–' : `${fmtPrice(bestBid)} sat`,
-      bestBid === undefined ? undefined : 'text-status-success',
-    ],
-    [
-      tr('header.bestSell', 'Best sell'),
+      tr('header.buyFrom', 'Buy from'),
       bestAsk === undefined ? '–' : `${fmtPrice(bestAsk)} sat`,
       bestAsk === undefined ? undefined : 'text-status-danger',
     ],
     [
+      tr('header.sellAt', 'Sell at'),
+      bestBid === undefined ? '–' : `${fmtPrice(bestBid)} sat`,
+      bestBid === undefined ? undefined : 'text-status-success',
+    ],
+    ['1 BTC', bestAsk ? `${fmtPrice(1e8 / bestAsk)} ${ticker}` : '–'],
+    [
       tr('header.lastOwn', 'Your last trade'),
       last === undefined ? '–' : `${fmtPrice(last)} sat`,
     ],
-    [tr('header.openOrders', 'Open orders'), String(open)],
   ]
   return (
     <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">

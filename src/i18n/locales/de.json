@@ -3468,11 +3468,14 @@
         "regListed": "In der Registry",
         "regNot": "Nicht in der Registry",
         "search": "Ticker oder Asset-ID",
-        "yourWallet": "Deine Wallet"
+        "yourWallet": "Deine Wallet",
+        "buyFrom": "Kaufen ab",
+        "sellAt": "Verkaufen zu"
       },
       "depth": {
         "empty": "Das Tiefendiagramm füllt sich, sobald Angebote eintreffen.",
-        "label": "Tiefendiagramm für {{ticker}}"
+        "label": "Tiefendiagramm für {{ticker}}",
+        "loading": "Tiefe wird geladen…"
       },
       "activity": {
         "cancelled": "Angebot storniert",
@@ -3497,7 +3500,12 @@
         "bought": "Gekauft",
         "sold": "Verkauft",
         "inFlight": "{{n}} unterwegs",
-        "moveFunds": "Guthaben aus deinem Node verschieben"
+        "moveFunds": "Guthaben aus deinem Node verschieben",
+        "all": "Alle",
+        "details": "Details",
+        "nothing": "Noch keine Angebote oder Trades",
+        "local": "In dieser Wallet",
+        "loading": "Aktivität wird geladen…"
       },
       "swap": {
         "confirming": "Bestätigung",
@@ -3663,7 +3671,10 @@
         "foot": "Angebote werden ganz ausgeführt. Klicke eins an, um es zu handeln.",
         "loading": "Orderbuch wird geladen …",
         "makerOnline": "Maker online",
-        "makerAway": "Maker abwesend"
+        "makerAway": "Maker abwesend",
+        "maker": "Von",
+        "youLive": "du · aktiv",
+        "yoursLive": "Dein Angebot ist auf diesem Computer aktiv. Für andere erscheint es eventuell erst nach einigen Sekunden."
       },
       "market": {
         "loading": "Markt wird geladen…",
@@ -3742,7 +3753,10 @@
         "noCoin": "Jeder Swap verbraucht eine eigene Münze, und dein Wallet hat {{n}} frei. {{left}} weitere Angebote können folgen, sobald diese abgeschlossen sind.",
         "perMaker": "Ein Maker nimmt jeweils nur ein paar Swaps von dir an, daher folgen als Nächstes noch {{n}} Angebote.",
         "splitHint": "Um mehr gleichzeitig zu starten, verschiebe deine Bitcoin in mehreren Teilen aus dem Node.",
-        "openFunds": "Guthaben öffnen"
+        "openFunds": "Guthaben öffnen",
+        "committed": "{{n}} sind bereits für deine offenen Angebote reserviert.",
+        "bestPrice": "Bester Preis im Orderbuch",
+        "position": "Position {{n}} von {{total}} im Orderbuch"
       },
       "registry": {
         "notListed": "Nicht in der Registry",
@@ -3864,7 +3878,9 @@
         "feesByTaker": "Wer das Angebot annimmt, reserviert die Sats für beide Gebühren.",
         "platform": "Plattformgebühr",
         "network": "Netzwerkgebühr",
-        "unavailable": "Nicht verfügbar"
+        "unavailable": "Nicht verfügbar",
+        "totalPay": "Du zahlst insgesamt",
+        "totalReceive": "Du erhältst nach Gebühren"
       },
       "guide": {
         "s1": "Empfangen",
@@ -4722,5 +4738,43 @@
     "notEnough": "Nicht genug Bitcoin on-chain. Empfange mehr oder verringere die Beträge unter Erweitert.",
     "action": "Zurücklegen und weiter",
     "gift": "{{amount}} sats gehen an den anderen Knoten und kommen nicht zurück: Ein Kanal mit Asset braucht Bitcoin auf beiden Seiten."
+  },
+  "marketNode": {
+    "market": "Markt",
+    "node": "Node",
+    "yourNode": "Deine Node",
+    "connected": "Node verbunden",
+    "checking": "Node wird geprüft…",
+    "offline": "Node antwortet nicht",
+    "none": "Keine Node verbunden",
+    "connect": "Node verbinden",
+    "activeChannels": "Aktive Kanäle: {{active}} von {{total}}",
+    "blockHeight": "Block {{height}}",
+    "status": "Status",
+    "channels": "Aktive Kanäle",
+    "countOf": "{{active}} von {{total}}",
+    "block": "Block",
+    "name": "Name",
+    "network": "Netzwerk",
+    "openNode": "Node öffnen",
+    "openMarket": "Markt öffnen",
+    "attention": "Kanäle, die Aufmerksamkeit brauchen: {{count}}",
+    "needAttention": "Zu prüfen",
+    "assetChannels": "RGB-Assets",
+    "openChannel": "Kanal öffnen",
+    "backup": "Jetzt sichern",
+    "backupHint": "Ein Backup ist nötig, um Kanäle und Assets wiederherzustellen.",
+    "onMarket": "Auf dem Markt",
+    "ready": "Bereit zum Handeln: {{amount}}",
+    "held": "Weitere {{amount}} an Assets gebunden",
+    "nothing": "Keine laufenden Angebote oder Trades.",
+    "closed": "Öffne den Markt, um Angebote und Trades zu sehen.",
+    "yourOffer": "Dein Angebot",
+    "trade": "Laufender Trade",
+    "buyAmount": "Kauf {{amount}}",
+    "sellAmount": "Verkauf {{amount}}",
+    "waiting": "Wartet",
+    "negotiating": "Verhandlung",
+    "confirming": "Bestätigung {{have}}/{{need}}"
   }
 }

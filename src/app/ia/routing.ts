@@ -40,7 +40,7 @@ export function swapDestination(input: {
 }): string {
   if (chooseSwapVenue(input) === 'lightning') return TRADE_MARKET_MAKER_PATH
   const path = input.mainnet ? MAINNET_MARKET_PATH : P2P_TRADE_PATH
-  return `${path}?view=swap`
+  return `${path}?view=book`
 }
 
 export function homePath(mainnet: boolean): string {

@@ -90,6 +90,16 @@ export function OfferSummary({
       : `${fmtSats(value)} sat`
   const asset = `${fmtUnits(offer.amount, offer.precision)} ${tickerOf(offer)}`
   const buying = costs.side === 'buy'
+  const fees =
+    costs.platformFeeSat === null || costs.networkFeeSat === null
+      ? null
+      : costs.platformFeeSat + costs.networkFeeSat
+  const total =
+    costs.priceSat === null || fees === null
+      ? null
+      : buying
+        ? costs.priceSat + fees
+        : costs.priceSat - fees
   const rows = [
     {
       label: tr('cost.platform', 'Platform fee'),
@@ -155,6 +165,12 @@ export function OfferSummary({
       <NostrParticipants taker={taker} />
       <div className="[&_dd]:shrink-0 [&_dd]:whitespace-nowrap">
         <SummaryRows rows={rows} />
+        <p className="mt-3 flex items-baseline justify-between gap-3 border-t border-divider/15 pt-3 font-bold text-content-primary">
+          {buying
+            ? tr('cost.totalPay', 'You pay in total')
+            : tr('cost.totalReceive', 'You receive after fees')}
+          <span className="whitespace-nowrap tabular-nums">{btc(total)}</span>
+        </p>
       </div>
       <Button onClick={() => onReview(offer)} type="button">
         {tr('offers.review', 'Review swap')}{' '}

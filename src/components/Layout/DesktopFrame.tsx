@@ -38,6 +38,7 @@ import { rememberNodeWalletNetwork } from '../../routes/p2p-home/networks'
 import { AppVersion } from '../AppVersion'
 import { SupportModal } from '../SupportModal'
 import { LanguagePicker } from './LanguagePicker'
+import { NodeStatus } from './NodeStatus'
 
 export type DesktopSection =
   'wallet' | 'market' | 'maker' | 'activity' | 'node' | 'settings' | 'mind'
@@ -111,6 +112,11 @@ export function DesktopFrame({
       : context
   const mainnet = walletContext === 'mainnet'
   const walletTo = hasNode ? WALLET_DASHBOARD_PATH : homePath(mainnet)
+  const nodeTo = hasNode
+    ? CHANNELS_PATH
+    : mainnet
+      ? MAINNET_NODE_PATH
+      : P2P_NODE_PATH
   const HeaderTitle =
     section === 'activity' || (section === 'wallet' && context !== 'node')
       ? 'h1'
@@ -123,10 +129,16 @@ export function DesktopFrame({
       to: walletTo,
     },
     {
-      icon: 'swap_horiz',
-      label: t('ia.swap'),
+      icon: 'bar_chart',
+      label: t('marketNode.market'),
       section: 'market',
       to: swapEntryPath(mainnet),
+    },
+    {
+      icon: 'hub',
+      label: t('marketNode.node'),
+      section: 'node',
+      to: nodeTo,
     },
     {
       icon: 'history',
@@ -137,12 +149,6 @@ export function DesktopFrame({
         : mainnet
           ? MAINNET_ACTIVITY_PATH
           : P2P_ACTIVITY_PATH,
-    },
-    {
-      icon: 'bolt',
-      label: t('ia.lightning'),
-      section: 'node',
-      to: hasNode ? CHANNELS_PATH : mainnet ? MAINNET_NODE_PATH : P2P_NODE_PATH,
     },
   ]
   const maker: Entry = {
@@ -278,6 +284,13 @@ export function DesktopFrame({
                 type="button"
               />
             </DrawerNavItem>
+            {!collapsed && !navigationLocked && !setupNetwork && (
+              <NodeStatus
+                live={hasNode}
+                onClick={() => follow(false)}
+                to={nodeTo}
+              />
+            )}
             {!collapsed && (
               <AppVersion className="relative mx-auto mt-2 hidden w-fit md:block" />
             )}

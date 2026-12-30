@@ -1,6 +1,6 @@
 import { NostrParticipants } from '../NostrParticipants'
 import { Trash2, Wallet } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { toast } from 'react-toastify'
 
 import { marketApi, type Balance, type Order, type Trade } from '../api'
@@ -23,16 +23,20 @@ import { useTr } from './hooks'
 import { SwapSteps } from './SwapSteps'
 import { EmptyState, Panel, Pill, cx, type Tone } from './ui'
 
-type Tab = 'orders' | 'trades' | 'balances'
+type Tab = 'all' | 'orders' | 'trades' | 'balances'
 
 const TAB_KEY = 'p2p-trade.activity'
+
+const RECENT_TRADES = 5
 
 const savedTab = (): Tab => {
   try {
     const value = localStorage.getItem(TAB_KEY)
-    return value === 'trades' || value === 'balances' ? value : 'orders'
+    return value === 'orders' || value === 'trades' || value === 'balances'
+      ? value
+      : 'all'
   } catch {
-    return 'orders'
+    return 'all'
   }
 }
 
@@ -63,12 +67,12 @@ export function Activity({
   tradesLoading = false,
   onChanged,
   onOpenFunds,
-  initialTab = 'orders',
+  initialTab = 'all',
   focusTrades = 0,
 }: Props) {
   const tr = useTr()
   const [tab, setTab] = useState<Tab>(
-    initialTab === 'orders' ? savedTab() : initialTab
+    initialTab === 'all' ? savedTab() : initialTab
   )
   const chooseTab = (next: Tab) => {
     setTab(next)
@@ -98,6 +102,7 @@ export function Activity({
   }
 
   const tabs: [Tab, string, number?][] = [
+    ['all', tr('activity.all', 'All')],
     ['orders', tr('activity.orders', 'Open orders'), live.length],
     ['trades', tr('activity.trades', 'Trades'), trades.length],
     ['balances', tr('activity.balances', 'Balances')],
@@ -177,11 +182,91 @@ export function Activity({
       </div>
 
       {((tab === 'orders' && ordersLoading) ||
-        (tab === 'trades' && tradesLoading)) && (
+        (tab === 'trades' && tradesLoading) ||
+        (tab === 'all' && (ordersLoading || tradesLoading))) && (
         <p className="px-2 py-6 text-center text-caption text-content-tertiary">
           {tr('activity.loading', 'Loading your activity…')}
         </p>
       )}
+
+      {!ordersLoading &&
+        !tradesLoading &&
+        tab === 'all' &&
+        (live.length + trades.length === 0 ? (
+          <EmptyState
+            description={tr(
+              'activity.noTradesBody',
+              'Your swaps show up here as soon as they start.'
+            )}
+            title={tr('activity.nothing', 'No offers or trades yet')}
+          />
+        ) : (
+          <ul className="flex flex-col divide-y divide-divider/15">
+            {live.map((o) => {
+              const [tone, label] = orderTone(o.state)
+              return (
+                <Row
+                  action={
+                    o.state === 'open' ? (
+                      <RowButton
+                        label={tr('activity.cancel', 'Cancel order')}
+                        onClick={() => void cancel(o.order_id)}
+                      />
+                    ) : undefined
+                  }
+                  amount={`${fmtUnits(o.amount, o.precision)} ${tickerOf(o)}`}
+                  key={o.order_id}
+                  sats={o.price_sat}
+                  side={
+                    o.side === 'buy'
+                      ? tr('activity.buy', 'Buy')
+                      : tr('activity.sell', 'Sell')
+                  }
+                  status={
+                    <>
+                      <Pill tone={tone}>{label}</Pill>
+                      <span className="tabular-nums text-content-secondary">
+                        {timeLeft(o.expiry)}
+                      </span>
+                    </>
+                  }
+                />
+              )
+            })}
+            {[...trades]
+              .sort((a, b) => b.ts - a.ts)
+              .slice(0, RECENT_TRADES)
+              .map((t) => {
+                const [tone, label] = tradeTone(t)
+                return (
+                  <Row
+                    action={
+                      <RowButton
+                        label={tr('activity.details', 'Details')}
+                        onClick={() => chooseTab('trades')}
+                      />
+                    }
+                    amount={tradeAmount(t).text}
+                    key={`${t.id}-${t.role}`}
+                    sats={t.price_sat}
+                    side={
+                      t.side === 'buy'
+                        ? tr('activity.bought', 'Bought')
+                        : tr('activity.sold', 'Sold')
+                    }
+                    status={
+                      <>
+                        <Pill tone={tone}>{label}</Pill>
+                        <span className="text-content-secondary">
+                          {ago(t.ts)}
+                        </span>
+                      </>
+                    }
+                  />
+                )
+              })}
+          </ul>
+        ))}
 
       {!ordersLoading &&
         tab === 'orders' &&
@@ -357,5 +442,46 @@ export function Activity({
         </div>
       )}
     </Panel>
+  )
+}
+
+function Row({
+  action,
+  amount,
+  sats,
+  side,
+  status,
+}: {
+  action?: ReactNode
+  amount: string
+  sats: number
+  side: string
+  status: ReactNode
+}) {
+  return (
+    <li className="grid min-h-12 grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.5fr)_8.5rem] items-center gap-3 py-1.5 text-body">
+      <span className="truncate font-medium text-content-primary">
+        {side} {amount}
+      </span>
+      <span className="truncate tabular-nums text-content-primary">
+        {fmtSats(sats)} sats
+      </span>
+      <span className="flex flex-wrap items-center gap-x-2 text-caption">
+        {status}
+      </span>
+      {action ?? <span />}
+    </li>
+  )
+}
+
+function RowButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      className="min-h-9 justify-self-end rounded-lg bg-surface-raised px-3 text-caption font-medium text-content-primary transition-colors hover:bg-surface-high"
+      onClick={onClick}
+      type="button"
+    >
+      {label}
+    </button>
   )
 }

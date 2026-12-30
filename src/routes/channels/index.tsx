@@ -1,5 +1,5 @@
-import { Button, Icon, type IconName } from 'kaleido-ui'
-import { useEffect, useState } from 'react'
+import { Button, Icon } from 'kaleido-ui'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
@@ -10,13 +10,16 @@ import {
   SETTINGS_PATH,
 } from '../../app/router/paths'
 import { useAppSelector } from '../../app/store/hooks'
+import { BackupModal } from '../../components/BackupModal'
 import { InfoModal } from '../../components/ChannelCard'
 import { CloseChannelModal } from '../../components/CloseChannelModal'
 import { IssueAssetModal } from '../../components/IssueAssetModal'
 import { PeerManagementModal } from '../../components/PeerManagementModal'
 import { UTXOManagementModal } from '../../components/UTXOManagementModal'
 import { AssetIcon, BitcoinIcon } from '../../components/Wallet/AssetIcon'
+import { getNetworkDisplayName } from '../../constants'
 import { formatBitcoinAmount } from '../../helpers/number'
+import { useBackup } from '../../hooks/useBackup'
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard'
 import { useSettings } from '../../hooks/useSettings'
 import { type Channel, nodeApi } from '../../slices/nodeApi/nodeApi.slice'
@@ -26,15 +29,27 @@ import {
   rgbIconTicker,
   type WalletRgbAsset,
 } from '../../utils/rgbUtils'
-import { fmtUnits } from '../trade/nostr-p2p/format'
+import { fmtUnits, short } from '../trade/nostr-p2p/format'
 
-const card = 'rounded-2xl bg-surface-card p-6'
+import {
+  CHANNEL_SORTS,
+  type ChannelFilter,
+  type ChannelSort,
+  listedChannels,
+  matchesFilter,
+} from './list'
+
+const card = 'rounded-2xl bg-surface-card p-5'
 const POLL_MS = 15_000
 
 export const Component = () => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { bitcoinUnit } = useSettings()
-  const network = useAppSelector((state) => state.nodeSettings.data.network)
+  const account = useAppSelector((state) => state.nodeSettings.data)
+  const { network } = account
+  const reachable = useAppSelector(
+    (state) => state.node.reachability === 'reachable'
+  )
   const channelsQuery = nodeApi.useListChannelsQuery(undefined, {
     pollingInterval: POLL_MS,
     refetchOnMountOrArgChange: true,
@@ -42,13 +57,17 @@ export const Component = () => {
   const { data: assetList, refetch: refetchAssets } =
     nodeApi.endpoints.listAssets.useQuery()
   const { data: nodeInfo } = nodeApi.useNodeInfoQuery()
+  const { data: chain } = nodeApi.useNetworkInfoQuery(undefined, {
+    pollingInterval: 30_000,
+  })
+  const backup = useBackup({ nodeSettings: account })
   const [loadPeers, peers] = nodeApi.endpoints.listPeers.useLazyQuery()
   const { copied, copy } = useCopyToClipboard()
   const [details, setDetails] = useState<Channel | null>(null)
   const [closing, setClosing] = useState<Channel | null>(null)
-  const [tool, setTool] = useState<'node' | 'peers' | 'coins' | 'issue' | null>(
-    null
-  )
+  const [tool, setTool] = useState<'peers' | 'coins' | 'issue' | null>(null)
+  const [filter, setFilter] = useState<ChannelFilter>('all')
+  const [sort, setSort] = useState<ChannelSort>('capacityHighToLow')
 
   useEffect(() => {
     void loadPeers()
@@ -66,43 +85,20 @@ export const Component = () => {
     assets.find((asset) => asset.asset_id === channel.asset_id)
   const peerCount = peers.data?.peers?.length
 
-  const tools: {
-    id: 'node' | 'peers' | 'coins' | 'issue'
-    icon: IconName
-    title: string
-    hint: string
-  }[] = [
-    {
-      hint: t('lightningView.nodeHint'),
-      icon: 'hub',
-      id: 'node',
-      title: t('lightningView.node'),
-    },
-    {
-      hint:
-        peerCount === undefined
-          ? t('lightningView.peersHint')
-          : t('lightningView.peersConnected', { count: peerCount }),
-      icon: 'link',
-      id: 'peers',
-      title: t('lightningView.peers'),
-    },
-    {
-      hint: t('lightningView.coinsHint'),
-      icon: 'layers',
-      id: 'coins',
-      title: t('lightningView.coins'),
-    },
-    {
-      hint: t('lightningView.issueHint'),
-      icon: 'token',
-      id: 'issue',
-      title: t('lightningView.issue'),
-    },
+  const listed = listedChannels(channels, filter, sort)
+  const filters: [ChannelFilter, string][] = [
+    ['all', t('channels.all')],
+    ['bitcoin', t('channels.bitcoin')],
+    ['assets', t('marketNode.assetChannels')],
+    ['attention', t('marketNode.needAttention')],
+    ['public', t('channels.public')],
+    ['private', t('channels.private')],
   ]
+  const count = (id: ChannelFilter) =>
+    channels.filter((channel) => matchesFilter(channel, id)).length
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
       {channelsQuery.isError && (
         <div
           className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-status-warning-subtle px-6 py-4 text-sm text-content-primary"
@@ -136,144 +132,212 @@ export const Component = () => {
           ).map(([key, sats]) => (
             <div key={key}>
               <dt className="text-sm text-content-secondary">{t(key)}</dt>
-              <dd className="mt-1 text-3xl font-bold tabular-nums text-content-primary">
+              <dd className="mt-1 text-2xl font-bold tabular-nums text-content-primary">
                 {channelsQuery.data ? btc(sats) : '—'}{' '}
-                <span className="text-base">{unit}</span>
+                <span className="text-sm">{unit}</span>
               </dd>
             </div>
           ))}
         </dl>
-        <Button asChild size="lg">
-          <Link to={ORDER_CHANNEL_PATH}>
-            <Icon name="add" size="sm" />
-            {t('lightningView.addCapacity')}
-          </Link>
-        </Button>
-      </section>
-
-      <section aria-labelledby="lightning-channels" className={card}>
-        <h2
-          className="text-lg font-bold text-content-primary"
-          id="lightning-channels"
-        >
-          {t('lightningView.channels')}
-        </h2>
-        {!channelsQuery.data ? (
-          <p className="mt-3 text-sm text-content-secondary" role="status">
-            {channelsQuery.isError
-              ? t('ux.dataUnavailable')
-              : t('common.loading')}
-          </p>
-        ) : channels.length === 0 ? (
-          <p className="mt-3 text-sm text-content-secondary">
-            {t('lightningView.noChannels')}
-          </p>
-        ) : (
-          <ul className="mt-4 flex flex-col gap-3">
-            {channels.map((channel) => (
-              <ChannelRow
-                asset={assetOf(channel)}
-                btc={(sats) => `${btc(sats)} ${unit}`}
-                channel={channel}
-                iconTicker={
-                  channel.asset_id
-                    ? rgbIconTicker(
-                        channel.asset_id,
-                        assetOf(channel)?.ticker ?? '',
-                        network
-                      )
-                    : ''
-                }
-                key={channel.channel_id}
-                onClose={() => setClosing(channel)}
-                onDetails={() => setDetails(channel)}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section aria-labelledby="lightning-advanced" className={card}>
-        <h2
-          className="text-lg font-bold text-content-primary"
-          id="lightning-advanced"
-        >
-          {t('lightningView.advanced')}
-        </h2>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {tools.map((item) => (
-            <button
-              aria-expanded={item.id === 'node' ? tool === 'node' : undefined}
-              className="flex items-center gap-4 rounded-xl bg-surface-overlay px-5 py-4 text-left transition-colors hover:bg-surface-high"
-              key={item.id}
-              onClick={() =>
-                setTool(item.id === 'node' && tool === 'node' ? null : item.id)
-              }
-              type="button"
-            >
-              <Icon
-                className="text-content-secondary"
-                name={item.icon}
-                size="sm"
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium text-content-primary">
-                  {item.title}
-                </span>
-                <span className="block text-sm text-content-secondary">
-                  {item.hint}
-                </span>
-              </span>
-              <Icon
-                name={
-                  item.id === 'node' && tool === 'node'
-                    ? 'expand_more'
-                    : 'chevron_right'
-                }
-                size="sm"
-              />
-            </button>
-          ))}
+        <div className="flex flex-wrap gap-2.5">
+          <Button asChild variant="surface">
+            <Link to={CREATE_NEW_CHANNEL_PATH}>
+              {t('marketNode.openChannel')}
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link to={ORDER_CHANNEL_PATH}>
+              <Icon name="add" size="sm" />
+              {t('lightningView.addCapacity')}
+            </Link>
+          </Button>
         </div>
-        {tool === 'node' && (
-          <div className="mt-3 rounded-xl bg-surface-overlay px-5 py-4 text-sm">
-            <p className="text-content-secondary">
-              {t('lightningView.nodeId')}
+      </section>
+
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <section aria-labelledby="lightning-channels" className={card}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2
+              className="text-lg font-bold text-content-primary"
+              id="lightning-channels"
+            >
+              {t('lightningView.channels')}
+            </h2>
+            {channels.length > 1 && (
+              <label className="flex items-center gap-2 text-sm text-content-secondary">
+                {t('channels.sortBy')}
+                <select
+                  className="h-9 rounded-lg bg-surface-overlay px-2.5 text-sm text-content-primary"
+                  onChange={(event) =>
+                    setSort(event.target.value as ChannelSort)
+                  }
+                  value={sort}
+                >
+                  {CHANNEL_SORTS.map((id) => (
+                    <option key={id} value={id}>
+                      {t(`channels.${id}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          {channels.length > 0 && (
+            <div
+              aria-label={t('channels.filter')}
+              className="mt-3 flex flex-wrap gap-1.5"
+              role="group"
+            >
+              {filters
+                .filter(
+                  ([id]) => id === 'all' || id === filter || count(id) > 0
+                )
+                .map(([id, label]) => (
+                  <button
+                    aria-pressed={filter === id}
+                    className={`h-9 rounded-lg px-3 text-sm font-medium transition-colors ${
+                      filter === id
+                        ? 'bg-primary/15 text-brand'
+                        : 'bg-surface-overlay text-content-primary hover:bg-surface-high'
+                    }`}
+                    key={id}
+                    onClick={() => setFilter(id)}
+                    type="button"
+                  >
+                    {label}{' '}
+                    <span className="tabular-nums opacity-80">{count(id)}</span>
+                  </button>
+                ))}
+            </div>
+          )}
+          {!channelsQuery.data ? (
+            <p className="mt-3 text-sm text-content-secondary" role="status">
+              {channelsQuery.isError
+                ? t('ux.dataUnavailable')
+                : t('common.loading')}
             </p>
-            <p className="mt-1 break-all font-mono text-xs text-content-primary">
-              {nodeInfo?.pubkey ?? '—'}
+          ) : channels.length === 0 ? (
+            <p className="mt-3 text-sm text-content-secondary">
+              {t('lightningView.noChannels')}
             </p>
-            <div className="mt-3 flex flex-wrap gap-5">
-              {nodeInfo?.pubkey && (
+          ) : listed.length === 0 ? (
+            <p className="mt-3 text-sm text-content-secondary">
+              {t('channels.noChannelsMatchFilters')}
+            </p>
+          ) : (
+            <ul className="mt-4 flex flex-col gap-3">
+              {listed.map((channel) => (
+                <ChannelRow
+                  asset={assetOf(channel)}
+                  btc={(sats) => `${btc(sats)} ${unit}`}
+                  channel={channel}
+                  iconTicker={
+                    channel.asset_id
+                      ? rgbIconTicker(
+                          channel.asset_id,
+                          assetOf(channel)?.ticker ?? '',
+                          network
+                        )
+                      : ''
+                  }
+                  key={channel.channel_id}
+                  onClose={() => setClosing(channel)}
+                  onDetails={() => setDetails(channel)}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section
+          aria-labelledby="node-panel"
+          className={`${card} flex flex-col gap-3.5 text-sm`}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h2
+              className="text-lg font-bold text-content-primary"
+              id="node-panel"
+            >
+              {t('marketNode.yourNode')}
+            </h2>
+            <span
+              aria-hidden
+              className={`size-2.5 rounded-full ${reachable ? 'bg-status-success' : 'bg-status-warning'}`}
+            />
+          </div>
+          <dl className="flex flex-col gap-2.5">
+            {account.name && (
+              <Fact label={t('marketNode.name')}>{account.name}</Fact>
+            )}
+            <Fact label={t('marketNode.network')}>
+              {getNetworkDisplayName(network)}
+            </Fact>
+            <Fact label={t('lightningView.nodeId')}>
+              {nodeInfo?.pubkey ? (
                 <button
-                  className="font-medium text-brand hover:underline"
+                  aria-label={t('lightningView.copyId')}
+                  className="flex items-center gap-1.5 font-mono text-xs text-content-primary hover:text-brand"
                   onClick={() => void copy(nodeInfo.pubkey ?? '')}
+                  title={nodeInfo.pubkey}
                   type="button"
                 >
-                  {t(
-                    copied
-                      ? 'depositModal.step2.actions.copied'
-                      : 'lightningView.copyId'
-                  )}
+                  {short(nodeInfo.pubkey, 5)}
+                  <Icon name={copied ? 'check' : 'content_copy'} size="sm" />
                 </button>
+              ) : (
+                '—'
               )}
-              <Link
-                className="font-medium text-brand hover:underline"
-                to={SETTINGS_PATH}
-              >
-                {t('lightningView.nodeSettings')}
-              </Link>
-              <Link
-                className="font-medium text-brand hover:underline"
-                to={CREATE_NEW_CHANNEL_PATH}
-              >
-                {t('ia.openChannelManual')}
-              </Link>
-            </div>
+            </Fact>
+            <Fact label={t('marketNode.block')}>
+              {chain?.height
+                ? chain.height.toLocaleString(i18n.resolvedLanguage)
+                : '—'}
+            </Fact>
+          </dl>
+          <div className="flex flex-col gap-1.5">
+            <ToolButton onClick={() => setTool('peers')} value={peerCount}>
+              {t('lightningView.peers')}
+            </ToolButton>
+            <ToolButton onClick={() => setTool('coins')}>
+              {t('lightningView.coins')}
+            </ToolButton>
+            <ToolButton onClick={() => setTool('issue')}>
+              {t('lightningView.issue')}
+            </ToolButton>
           </div>
-        )}
-      </section>
+          <Link
+            className="font-medium text-brand hover:underline"
+            to={SETTINGS_PATH}
+          >
+            {t('lightningView.nodeSettings')}
+          </Link>
+          <div className="flex flex-col gap-2.5 border-t border-divider/15 pt-3.5">
+            <p className="text-content-secondary">
+              {t('marketNode.backupHint')}
+            </p>
+            <Button
+              onClick={() => backup.setShowBackupModal(true)}
+              size="sm"
+              type="button"
+              variant="surface"
+            >
+              {t('marketNode.backup')}
+            </Button>
+          </div>
+        </section>
+      </div>
 
+      <BackupModal
+        backupPath={backup.backupPath}
+        control={backup.control}
+        formState={backup.formState}
+        isBackupInProgress={backup.isBackupInProgress}
+        onClose={() => backup.setShowBackupModal(false)}
+        onSelectFolder={backup.selectBackupFolder}
+        onSubmit={backup.handleSubmit(backup.handleBackup)}
+        setValue={backup.control.setValue}
+        showModal={backup.showBackupModal}
+      />
       {details && (
         <InfoModal
           asset={assetOf(details)}
@@ -313,6 +377,41 @@ export const Component = () => {
         />
       )}
     </div>
+  )
+}
+
+function Fact({ children, label }: { children: ReactNode; label: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <dt className="text-content-secondary">{label}</dt>
+      <dd className="min-w-0 truncate font-medium tabular-nums text-content-primary">
+        {children}
+      </dd>
+    </div>
+  )
+}
+
+function ToolButton({
+  children,
+  onClick,
+  value,
+}: {
+  children: ReactNode
+  onClick: () => void
+  value?: number
+}) {
+  return (
+    <button
+      className="flex min-h-10 items-center justify-between gap-3 rounded-lg bg-surface-overlay px-3 text-left font-medium text-content-primary transition-colors hover:bg-surface-high"
+      onClick={onClick}
+      type="button"
+    >
+      {children}
+      <span className="flex items-center gap-1 tabular-nums text-content-secondary">
+        {value}
+        <Icon name="chevron_right" size="sm" />
+      </span>
+    </button>
   )
 }
 
@@ -361,7 +460,7 @@ function ChannelRow({
       : 'opening'
 
   return (
-    <li className="rounded-xl bg-surface-overlay p-5">
+    <li className="rounded-xl bg-surface-overlay px-4 py-3.5">
       <div className="flex flex-wrap items-center gap-3.5">
         {isAsset ? <AssetIcon ticker={iconTicker} /> : <BitcoinIcon />}
         <div className="min-w-0 flex-1">
@@ -393,7 +492,7 @@ function ChannelRow({
           <Icon name="chevron_right" size="sm" />
         </button>
       </div>
-      <div aria-hidden className="mt-4 flex h-2 gap-0.5">
+      <div aria-hidden className="mt-3 flex h-2 gap-0.5">
         <span
           className={`rounded-full ${isAsset ? 'bg-primary' : 'bg-network-lightning'}`}
           style={{ width: `${share}%` }}
