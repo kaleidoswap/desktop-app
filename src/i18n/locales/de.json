@@ -3492,7 +3492,7 @@
         "title": "Deine Orders & Trades",
         "noOrders": "Keine offenen Angebote",
         "noOrdersBody": "Gib ein Limit-Angebot auf, dann wartet es hier, bis jemand es annimmt.",
-        "buy": "Buy",
+        "buy": "Kaufen",
         "sell": "Verkaufen",
         "cancel": "Angebot stornieren",
         "noTrades": "Noch keine Trades",
@@ -3927,6 +3927,8 @@
     "guide": "Anleitung"
   },
   "p2pHome": {
+    "buy": "{{what}} kaufen",
+    "sell": "{{what}} verkaufen",
     "bought": "{{what}} gekauft",
     "sold": "{{what}} verkauft",
     "settled": "Abgeschlossen",

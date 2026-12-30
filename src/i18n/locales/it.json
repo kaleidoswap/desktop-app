@@ -3927,6 +3927,8 @@
     "guide": "Guida"
   },
   "p2pHome": {
+    "buy": "Acquisto di {{what}}",
+    "sell": "Vendita di {{what}}",
     "bought": "Comprati {{what}}",
     "sold": "Venduti {{what}}",
     "settled": "Completato",

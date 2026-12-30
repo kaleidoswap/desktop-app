@@ -3498,7 +3498,7 @@
         "title": "Tus órdenes y trades",
         "noOrders": "No hay órdenes abiertas",
         "noOrdersBody": "Publica una orden límite y se queda aquí hasta que alguien la tome.",
-        "buy": "Buy",
+        "buy": "Comprar",
         "sell": "Vender",
         "cancel": "Cancelar orden",
         "noTrades": "Aún no hay operaciones",
@@ -3933,6 +3933,8 @@
     "guide": "Guía"
   },
   "p2pHome": {
+    "buy": "Comprar {{what}}",
+    "sell": "Vender {{what}}",
     "bought": "Compraste {{what}}",
     "sold": "Vendiste {{what}}",
     "settled": "Completado",

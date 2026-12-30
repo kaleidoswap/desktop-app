@@ -50,6 +50,15 @@ export function SwapsHistory() {
           ? ['danger', t('p2pHome.failed', { defaultValue: 'Failed' })]
           : ['info', t('p2pHome.inProgress', { defaultValue: 'In progress' })]
 
+  const swapLabel = (tr: Trade, what: string) =>
+    tr.status === 'settled'
+      ? tr.side === 'buy'
+        ? t('p2pHome.bought', { defaultValue: 'Bought {{what}}', what })
+        : t('p2pHome.sold', { defaultValue: 'Sold {{what}}', what })
+      : tr.side === 'buy'
+        ? t('p2pHome.buy', { defaultValue: 'Buy {{what}}', what })
+        : t('p2pHome.sell', { defaultValue: 'Sell {{what}}', what })
+
   if (!trades.data) {
     return (
       <p className="py-8 text-center text-sm text-content-tertiary">
@@ -108,15 +117,7 @@ export function SwapsHistory() {
                 <td className="px-4 py-3">
                   <span className="flex flex-col">
                     <span className="font-medium text-content-primary">
-                      {tr.side === 'buy'
-                        ? t('p2pHome.bought', {
-                            defaultValue: 'Bought {{what}}',
-                            what,
-                          })
-                        : t('p2pHome.sold', {
-                            defaultValue: 'Sold {{what}}',
-                            what,
-                          })}
+                      {swapLabel(tr, what)}
                     </span>
                     <span className="text-xs text-content-tertiary">
                       {tr.role === 'maker'

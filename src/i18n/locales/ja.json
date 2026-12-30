@@ -3498,7 +3498,7 @@
         "title": "注文とトレード",
         "noOrders": "未約定の注文はありません",
         "noOrdersBody": "指値注文を出すと、誰かが応じるまでここに残ります。",
-        "buy": "Buy",
+        "buy": "買う",
         "sell": "売る",
         "cancel": "注文をキャンセル",
         "noTrades": "取引はまだありません",
@@ -3933,6 +3933,8 @@
     "guide": "ガイド"
   },
   "p2pHome": {
+    "buy": "{{what}} を買う",
+    "sell": "{{what}} を売る",
     "bought": "{{what}} を購入",
     "sold": "{{what}} を売却",
     "settled": "完了",

@@ -3489,7 +3489,7 @@
         "title": "你的订单与交易",
         "noOrders": "没有未成交订单",
         "noOrdersBody": "挂一个限价单，它会留在这里，直到有人成交。",
-        "buy": "Buy",
+        "buy": "买入",
         "sell": "卖出",
         "cancel": "取消订单",
         "noTrades": "还没有成交",
@@ -3924,6 +3924,8 @@
     "guide": "指南"
   },
   "p2pHome": {
+    "buy": "买入 {{what}}",
+    "sell": "卖出 {{what}}",
     "bought": "买入 {{what}}",
     "sold": "卖出 {{what}}",
     "settled": "已完成",

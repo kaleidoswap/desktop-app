@@ -18,6 +18,8 @@ import {
   type PrecisionSource,
 } from '../format'
 
+import { inFlight } from '../notices'
+
 import { CostBreakdown } from './CostBreakdown'
 import { useTr } from './hooks'
 import { SwapSteps } from './SwapSteps'
@@ -91,6 +93,12 @@ export function Activity({
     (o) => o.state === 'open' || o.state === 'matching'
   )
 
+  // A taken offer is already listed as its trade.
+  const takenIds = new Set(
+    trades.filter((t) => t.role === 'maker' && inFlight(t)).map((t) => t.id)
+  )
+  const untaken = live.filter((o) => !takenIds.has(o.order_id))
+
   const cancel = async (id: string) => {
     try {
       await marketApi.cancel(id, expectedNpub)
@@ -131,6 +139,15 @@ export function Activity({
         : t.status === 'failed'
           ? ['danger', tr('activity.failed', 'Failed')]
           : ['info', tr('activity.inProgress', 'In progress')]
+
+  const tradeSide = (t: Trade) =>
+    t.status === 'settled'
+      ? t.side === 'buy'
+        ? tr('activity.bought', 'Bought')
+        : tr('activity.sold', 'Sold')
+      : t.side === 'buy'
+        ? tr('activity.buy', 'Buy')
+        : tr('activity.sell', 'Sell')
 
   const tradeAmount = (t: Trade) => {
     const precision = tradePrecision(t, knownPrecision)
@@ -192,7 +209,7 @@ export function Activity({
       {!ordersLoading &&
         !tradesLoading &&
         tab === 'all' &&
-        (live.length + trades.length === 0 ? (
+        (untaken.length + trades.length === 0 ? (
           <EmptyState
             description={tr(
               'activity.noTradesBody',
@@ -202,7 +219,7 @@ export function Activity({
           />
         ) : (
           <ul className="flex flex-col divide-y divide-divider/15">
-            {live.map((o) => {
+            {untaken.map((o) => {
               const [tone, label] = orderTone(o.state)
               return (
                 <Row
@@ -249,11 +266,7 @@ export function Activity({
                     amount={tradeAmount(t).text}
                     key={`${t.id}-${t.role}`}
                     sats={t.price_sat}
-                    side={
-                      t.side === 'buy'
-                        ? tr('activity.bought', 'Bought')
-                        : tr('activity.sold', 'Sold')
-                    }
+                    side={tradeSide(t)}
                     status={
                       <>
                         <Pill tone={tone}>{label}</Pill>
@@ -346,21 +359,17 @@ export function Activity({
             {trades.map((t) => {
               const [tone, label] = tradeTone(t)
               const amount = tradeAmount(t)
-              const inFlight =
-                t.status === 'negotiating' || t.status === 'broadcast'
               return (
                 <li
                   className={cx(
                     'flex flex-col gap-2 rounded-xl bg-surface-inset px-3 py-2.5 text-caption',
-                    inFlight && 'ring-1 ring-primary/30'
+                    inFlight(t) && 'ring-1 ring-primary/30'
                   )}
                   key={`${t.id}-${t.role}`}
                 >
                   <div className="flex items-center gap-3">
                     <Pill tone={t.side === 'buy' ? 'success' : 'danger'}>
-                      {t.side === 'buy'
-                        ? tr('activity.bought', 'Bought')
-                        : tr('activity.sold', 'Sold')}
+                      {tradeSide(t)}
                     </Pill>
                     <span
                       className="min-w-0 flex-1 truncate font-medium tabular-nums text-content-primary"
@@ -459,17 +468,19 @@ function Row({
   status: ReactNode
 }) {
   return (
-    <li className="grid min-h-12 grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.5fr)_8.5rem] items-center gap-3 py-1.5 text-body">
-      <span className="truncate font-medium text-content-primary">
-        {side} {amount}
+    <li className="flex min-h-12 items-center gap-3 py-2 text-body">
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="break-words font-medium text-content-primary">
+          {side} {amount}
+        </span>
+        <span className="text-caption tabular-nums text-content-secondary">
+          {fmtSats(sats)} sats
+        </span>
       </span>
-      <span className="truncate tabular-nums text-content-primary">
-        {fmtSats(sats)} sats
-      </span>
-      <span className="flex flex-wrap items-center gap-x-2 text-caption">
+      <span className="flex shrink-0 flex-col items-end gap-0.5 text-caption">
         {status}
       </span>
-      {action ?? <span />}
+      <span className="flex min-w-[8.5rem] shrink-0 justify-end">{action}</span>
     </li>
   )
 }

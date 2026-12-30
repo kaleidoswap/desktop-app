@@ -3492,7 +3492,7 @@
         "title": "내 주문 및 거래",
         "noOrders": "미체결 주문 없음",
         "noOrdersBody": "지정가 주문을 내면 누군가 체결할 때까지 여기에 대기합니다.",
-        "buy": "Buy",
+        "buy": "매수",
         "sell": "매도",
         "cancel": "주문 취소",
         "noTrades": "아직 거래가 없습니다",
@@ -3927,6 +3927,8 @@
     "guide": "가이드"
   },
   "p2pHome": {
+    "buy": "{{what}} 매수",
+    "sell": "{{what}} 매도",
     "bought": "{{what}} 구매",
     "sold": "{{what}} 판매",
     "settled": "완료",
