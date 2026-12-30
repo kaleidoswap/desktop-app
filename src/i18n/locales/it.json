@@ -672,7 +672,10 @@
       "tryAgain": "Riprova",
       "goToChannels": "Vai alla Pagina Canali",
       "success": "Canale creato con successo!",
-      "successMessage": "Il canale è stato creato con successo, ora puoi iniziare a fare trading."
+      "successMessage": "Potrai usare i fondi tra circa un'ora, dopo 6 conferme.",
+      "openingTitle": "Canale in apertura",
+      "manage": "Vai ai canali",
+      "kind": "Apertura canale"
     },
     "toasts": {
       "capacityRequired": "Inserisci la capacità del canale"
@@ -758,7 +761,7 @@
   "closeChannelModal": {
     "title": "Chiudi Canale",
     "confirmMessage": "Sei sicuro di voler chiudere questo canale?",
-    "settleMessage": "La chiusura di un canale regolerà il saldo corrente sul tuo portafoglio on-chain.",
+    "settleMessage": "Quello che c'è nel canale torna nel tuo wallet on-chain, meno la commissione di rete.",
     "cooperativeClose": "Chiusura cooperativa",
     "forcedClose": "Chiusura forzata",
     "recommendedLabel": "Consigliata",
@@ -768,20 +771,22 @@
     "forceCloseCondition1": "Il peer è offline o non risponde",
     "forceCloseCondition2": "Il canale è bloccato o in uno stato problematico",
     "forceCloseCondition3": "Una chiusura cooperativa regolare è fallita",
-    "forceCloseWarning": "La chiusura forzata può comportare commissioni più elevate e tempi di conferma più lunghi. I tuoi fondi saranno bloccati in un contratto time-locked fino alla scadenza del timelock.",
-    "cooperativeCloseInfo": "La chiusura cooperativa (predefinita) è più veloce, più economica e restituisce i fondi al tuo portafoglio dopo la conferma on-chain.",
+    "forceCloseWarning": "Serve quando l'altro nodo non risponde. I fondi restano bloccati per circa un giorno, poi il tuo nodo li recupera: riapri l'app dopo quel momento.",
+    "cooperativeCloseInfo": "I due nodi sono d'accordo. I fondi tornano in circa un'ora.",
     "cannotCloseCooperatively": "Il canale non può essere chiuso in modo cooperativo",
     "forceCloseQuestion": "Vuoi invece chiudere forzatamente questo canale? La chiusura forzata:",
     "forceCloseReason1": "Non richiede che il tuo peer sia online",
-    "forceCloseReason2": "Bloccherà temporaneamente i tuoi fondi in un contratto timelock",
-    "forceCloseReason3": "Può comportare commissioni più elevate",
+    "forceCloseReason2": "Blocca i tuoi fondi per circa un giorno; poi il tuo nodo li recupera mentre l'app è aperta",
+    "forceCloseReason3": "Costa di più in commissioni di rete",
     "closingMessage": "Chiusura canale in corso... Attendere prego",
     "processing": "Elaborazione...",
     "forceCloseChannel": "Chiudi canale forzatamente",
     "closeChannel": "Chiudi canale in modo cooperativo",
     "cancel": "Annulla",
-    "successMessage": "Canale {{channelId}}... chiusura {{forceClose}} avviata con successo",
-    "errorMessage": "Impossibile chiudere il canale: {{error}}"
+    "errorMessage": "Impossibile chiudere il canale: {{error}}",
+    "started": "Il canale si sta chiudendo. I fondi tornano on-chain tra circa un'ora.",
+    "forcedStarted": "Il canale si sta chiudendo. I fondi tornano tra circa un giorno: riapri l'app dopo quel momento.",
+    "kind": "Chiusura canale"
   },
   "errorBoundary": {
     "pageNotFound": "Pagina Non Trovata",
@@ -2678,8 +2683,8 @@
         "fetchBalance": "Errore: Impossibile recuperare il saldo {{asset}}. Impossibile procedere con il prelievo.",
         "assetMissing": "Errore: Non possiedi questo asset. Impossibile procedere con il prelievo.",
         "fetchAssetBalance": "Errore: Impossibile recuperare il saldo per questo asset. Impossibile procedere con il prelievo.",
-        "invoiceAssetCapacity": "Errore: La fattura richiede {{requested}} dell'asset {{asset}}… ma la capacità massima del tuo canale è solo {{capacity}}. Impossibile procedere con il pagamento.",
-        "invoiceBtcCapacity": "Errore: La fattura richiede {{requested}} sats ma la capacità massima BTC del tuo canale è {{capacity}} sats. Impossibile procedere con il pagamento.",
+        "invoiceAssetCapacity": "Questa fattura chiede {{requested}} {{asset}}, ma su Lightning puoi inviare al massimo {{capacity}} {{asset}}.",
+        "invoiceBtcCapacity": "Questa fattura chiede {{requested}} sats, ma su Lightning puoi inviare al massimo {{capacity}} sats.",
         "invoiceExceedsBalance": "Errore: L'importo della fattura ({{amount}} sats) supera il saldo disponibile di {{balance}} {{unit}}. Impossibile procedere con il pagamento.",
         "invoiceExceedsCapacity": "Con Lightning puoi pagare al massimo {{capacity}} sats per volta e questa fattura ne chiede {{amount}}. Chiedi una fattura più piccola o un indirizzo on-chain.",
         "rgbAssetMissing": "Errore: Non possiedi l'asset richiesto {{asset}}…. Impossibile procedere con il pagamento.",
@@ -4596,7 +4601,7 @@
     "onchainCodeHint": "Chi ti paga usa un pagamento on-chain.",
     "assetCode": "Ricevi {{asset}}",
     "assetLightningHint": "Arriva subito. Chi paga deve avere un wallet Lightning con questo asset.",
-    "assetOnchainHint": "Arriva in circa 10 minuti. Usa ogni codice per un solo pagamento.",
+    "assetOnchainHint": "Arriva in circa 10 minuti. Ogni codice vale per un solo pagamento, entro un'ora.",
     "addAmount": "Aggiungi importo",
     "removeAmount": "Togli importo",
     "lightningLimit": "subito, fino a {{amount}}",
@@ -4699,5 +4704,20 @@
     "separateAction": "Portali qui",
     "seeLightning": "Vedi Lightning",
     "provider": "Canale con"
+  },
+  "setAside": {
+    "title": "Metti da parte bitcoin per gli asset",
+    "whyAsset": "Un asset RGB ha bisogno di un piccolo importo di bitcoin su cui appoggiarsi. Resta tuo, nel tuo wallet.",
+    "whyChannel": "Un canale con un asset RGB ha bisogno di un importo di bitcoin messo da parte. Resta tuo, nel tuo wallet.",
+    "fee": "Serve una transazione bitcoin, a circa {{rate}} sat/vB.",
+    "advanced": "Avanzate",
+    "count": "Quanti importi",
+    "size": "Sats in ognuno",
+    "setAside": "Da mettere da parte",
+    "available": "Disponibili",
+    "total": "{{amount}} sats, più la commissione di rete",
+    "notEnough": "Non hai abbastanza bitcoin on-chain. Ricevine altri o riduci gli importi in Avanzate.",
+    "action": "Metti da parte e continua",
+    "gift": "{{amount}} sats vanno all'altro nodo e non tornano indietro: un canale con un asset ha bisogno di bitcoin da entrambe le parti."
   }
 }

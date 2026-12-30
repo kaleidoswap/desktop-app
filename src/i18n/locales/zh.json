@@ -672,7 +672,10 @@
       "tryAgain": "重试",
       "goToChannels": "转到通道页面",
       "success": "通道创建成功！",
-      "successMessage": "通道已成功创建，您现在可以开始交易。"
+      "successMessage": "经过 6 次确认后，约一小时即可使用资金。",
+      "openingTitle": "通道正在开通",
+      "manage": "前往通道",
+      "kind": "开通通道"
     },
     "toasts": {
       "capacityRequired": "请输入通道容量"
@@ -758,7 +761,7 @@
   "closeChannelModal": {
     "title": "关闭通道",
     "confirmMessage": "您确定要关闭此通道吗？",
-    "settleMessage": "关闭通道将把当前余额结算到您的链上钱包。",
+    "settleMessage": "通道中的资金扣除网络手续费后会回到您的链上钱包。",
     "cooperativeClose": "协作关闭",
     "forcedClose": "强制关闭",
     "recommendedLabel": "推荐",
@@ -768,20 +771,22 @@
     "forceCloseCondition1": "对等节点离线或无响应",
     "forceCloseCondition2": "通道卡住或处于问题状态",
     "forceCloseCondition3": "常规合作关闭失败",
-    "forceCloseWarning": "强制关闭可能导致更高的费用和更长的确认时间。您的资金将被锁定在时间锁合约中，直到时间锁到期。",
-    "cooperativeCloseInfo": "合作关闭（默认）更快、更便宜，并在链上确认后将资金返还到您的钱包。",
+    "forceCloseWarning": "适用于对方节点无响应时。资金会锁定约一天，之后由您的节点取回：请在那之后重新打开应用。",
+    "cooperativeCloseInfo": "双方节点达成一致。资金约一小时后返回。",
     "cannotCloseCooperatively": "无法合作关闭通道",
     "forceCloseQuestion": "您想强制关闭此通道吗？强制关闭：",
     "forceCloseReason1": "不需要您的对等节点在线",
-    "forceCloseReason2": "将暂时将您的资金锁定在时间锁合约中",
-    "forceCloseReason3": "可能导致更高的费用",
+    "forceCloseReason2": "资金会锁定约一天；之后在应用打开时由您的节点取回",
+    "forceCloseReason3": "网络手续费更高",
     "closingMessage": "正在关闭通道... 请稍候",
     "processing": "处理中...",
     "forceCloseChannel": "强制关闭通道",
     "closeChannel": "协作关闭通道",
     "cancel": "取消",
-    "successMessage": "通道 {{channelId}}... 关闭 {{forceClose}} 已成功启动",
-    "errorMessage": "关闭通道失败：{{error}}"
+    "errorMessage": "关闭通道失败：{{error}}",
+    "started": "通道正在关闭。资金约一小时后回到链上。",
+    "forcedStarted": "通道正在关闭。资金约一天后返回：请在那之后重新打开应用。",
+    "kind": "关闭通道"
   },
   "errorBoundary": {
     "pageNotFound": "页面未找到",
@@ -2675,8 +2680,8 @@
         "fetchBalance": "错误：获取 {{asset}} 余额失败。无法继续提取。",
         "assetMissing": "错误：您没有此资产。无法继续提取。",
         "fetchAssetBalance": "错误：获取此资产余额失败。无法继续提取。",
-        "invoiceAssetCapacity": "错误：发票请求 {{requested}} 个资产 {{asset}}…，但您的最大通道容量仅为 {{capacity}}。无法继续付款。",
-        "invoiceBtcCapacity": "错误：发票需要 {{requested}} sats，但您的最大 BTC 通道容量为 {{capacity}} sats。无法继续付款。",
+        "invoiceAssetCapacity": "此发票要求 {{requested}} {{asset}}，但您通过 Lightning 最多只能发送 {{capacity}} {{asset}}。",
+        "invoiceBtcCapacity": "此发票要求 {{requested}} sats，但您通过 Lightning 最多只能发送 {{capacity}} sats。",
         "invoiceExceedsBalance": "错误：发票金额（{{amount}} sats）超过您的可用余额 {{balance}} {{unit}}。无法继续付款。",
         "invoiceExceedsCapacity": "闪电网络单次最多可支付 {{capacity}} sats，而这张发票需要 {{amount}} sats。请索取金额更小的发票或链上地址。",
         "rgbAssetMissing": "错误：您没有请求的资产 {{asset}}…。无法继续付款。",
@@ -4593,7 +4598,7 @@
     "onchainCodeHint": "付款方将使用链上支付。",
     "assetCode": "接收 {{asset}}",
     "assetLightningHint": "即时到账。付款方需要支持该资产的闪电钱包。",
-    "assetOnchainHint": "约 10 分钟到账。每个二维码仅用于一次付款。",
+    "assetOnchainHint": "约 10 分钟到账。每个收款码只能用一次，一小时内有效。",
     "addAmount": "添加金额",
     "removeAmount": "移除金额",
     "lightningLimit": "即时，最多 {{amount}}",
@@ -4696,5 +4701,20 @@
     "separateAction": "转到这里",
     "seeLightning": "查看闪电网络",
     "provider": "通道对方"
+  },
+  "setAside": {
+    "title": "为资产预留比特币",
+    "whyAsset": "RGB 资产需要依附在一小笔比特币上。这笔比特币仍归你所有，留在你的钱包里。",
+    "whyChannel": "RGB 资产通道需要预留一笔比特币。这笔比特币仍归你所有，留在你的钱包里。",
+    "fee": "需要一笔比特币交易，费率约 {{rate}} sat/vB。",
+    "advanced": "高级",
+    "count": "份数",
+    "size": "每份 sats",
+    "setAside": "预留金额",
+    "available": "可用",
+    "total": "{{amount}} sats，另加网络手续费",
+    "notEnough": "链上比特币不足。请先收款，或在高级中减少金额。",
+    "action": "预留并继续",
+    "gift": "{{amount}} sats 会归对方节点所有，不会退回：资产通道两端都需要有比特币。"
   }
 }

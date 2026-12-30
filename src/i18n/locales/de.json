@@ -672,7 +672,10 @@
       "tryAgain": "Erneut versuchen",
       "goToChannels": "Zur Kanalseite",
       "success": "Kanal erfolgreich erstellt!",
-      "successMessage": "Der Kanal wurde erstellt. Du kannst jetzt mit dem Handel beginnen."
+      "successMessage": "Das Guthaben ist in etwa einer Stunde nutzbar, nach 6 Bestätigungen.",
+      "openingTitle": "Kanal wird geöffnet",
+      "manage": "Zu den Kanälen",
+      "kind": "Kanaleröffnung"
     },
     "toasts": {
       "capacityRequired": "Gib eine Kanalkapazität ein"
@@ -758,7 +761,7 @@
   "closeChannelModal": {
     "title": "Kanal schließen",
     "confirmMessage": "Möchtest du diesen Kanal wirklich schließen?",
-    "settleMessage": "Beim Schließen wird der aktuelle Saldo auf dein On-Chain-Wallet übertragen.",
+    "settleMessage": "Der Inhalt des Kanals geht zurück in deine On-Chain-Wallet, abzüglich der Netzwerkgebühr.",
     "cooperativeClose": "Kooperatives Schließen",
     "forcedClose": "Erzwungenes Schließen",
     "recommendedLabel": "Empfohlen",
@@ -768,20 +771,22 @@
     "forceCloseCondition1": "Der Peer offline oder nicht erreichbar ist",
     "forceCloseCondition2": "Der Kanal festhängt oder Probleme hat",
     "forceCloseCondition3": "Eine kooperative Schließung fehlgeschlagen ist",
-    "forceCloseWarning": "Force-Close kann höhere Gebühren und längere Bestätigungen bedeuten. Mittel werden bis zum Ablauf des Timelocks gesperrt.",
-    "cooperativeCloseInfo": "Kooperative Schließung (Standard) ist schneller, günstiger und zahlt nach On-Chain-Bestätigung zurück.",
+    "forceCloseWarning": "Für den Fall, dass der andere Knoten nicht antwortet. Das Guthaben bleibt etwa einen Tag gesperrt, dann holt dein Knoten es zurück: Öffne die App danach wieder.",
+    "cooperativeCloseInfo": "Beide Knoten sind einverstanden. Das Guthaben ist in etwa einer Stunde zurück.",
     "cannotCloseCooperatively": "Kanal kann nicht kooperativ geschlossen werden",
     "forceCloseQuestion": "Möchtest du stattdessen Force-Close verwenden? Dies:",
     "forceCloseReason1": "erfordert keinen online Peer",
-    "forceCloseReason2": "sperrt deine Mittel vorübergehend im Timelock",
-    "forceCloseReason3": "kann höhere Gebühren verursachen",
+    "forceCloseReason2": "Sperrt dein Guthaben etwa einen Tag; danach holt dein Knoten es bei geöffneter App zurück",
+    "forceCloseReason3": "Kostet mehr Netzwerkgebühren",
     "closingMessage": "Kanal wird geschlossen... Bitte warten",
     "processing": "Verarbeitung...",
     "forceCloseChannel": "Kanal erzwungen schließen",
     "closeChannel": "Kanal kooperativ schließen",
     "cancel": "Abbrechen",
-    "successMessage": "Kanal {{channelId}}... Schließen {{forceClose}} erfolgreich gestartet",
-    "errorMessage": "Kanal konnte nicht geschlossen werden: {{error}}"
+    "errorMessage": "Kanal konnte nicht geschlossen werden: {{error}}",
+    "started": "Der Kanal wird geschlossen. Das Guthaben ist in etwa einer Stunde wieder on-chain.",
+    "forcedStarted": "Der Kanal wird geschlossen. Das Guthaben ist in etwa einem Tag zurück: Öffne die App danach wieder.",
+    "kind": "Kanalschließung"
   },
   "errorBoundary": {
     "pageNotFound": "Seite nicht gefunden",
@@ -2678,8 +2683,8 @@
         "fetchBalance": "Fehler: Guthaben für {{asset}} konnte nicht abgerufen werden. Auszahlung kann nicht fortgesetzt werden.",
         "assetMissing": "Fehler: Sie besitzen dieses Asset nicht. Auszahlung kann nicht fortgesetzt werden.",
         "fetchAssetBalance": "Fehler: Guthaben für dieses Asset konnte nicht abgerufen werden. Auszahlung kann nicht fortgesetzt werden.",
-        "invoiceAssetCapacity": "Fehler: Rechnung fordert {{requested}} von Asset {{asset}}…, aber Ihre maximale Kanalkapazität beträgt nur {{capacity}}. Zahlung kann nicht fortgesetzt werden.",
-        "invoiceBtcCapacity": "Fehler: Rechnung erfordert {{requested}} sats, aber Ihre maximale BTC-Kanalkapazität beträgt {{capacity}} sats. Zahlung kann nicht fortgesetzt werden.",
+        "invoiceAssetCapacity": "Diese Rechnung verlangt {{requested}} {{asset}}, über Lightning kannst du aber höchstens {{capacity}} {{asset}} senden.",
+        "invoiceBtcCapacity": "Diese Rechnung verlangt {{requested}} sats, über Lightning kannst du aber höchstens {{capacity}} sats senden.",
         "invoiceExceedsBalance": "Fehler: Rechnungsbetrag ({{amount}} sats) überschreitet Ihr verfügbares Guthaben von {{balance}} {{unit}}. Zahlung kann nicht fortgesetzt werden.",
         "invoiceExceedsCapacity": "Mit Lightning kannst du höchstens {{capacity}} sats auf einmal zahlen, diese Rechnung verlangt {{amount}}. Bitte um eine kleinere Rechnung oder eine On-Chain-Adresse.",
         "rgbAssetMissing": "Fehler: Sie besitzen das angeforderte Asset {{asset}}… nicht. Zahlung kann nicht fortgesetzt werden.",
@@ -4596,7 +4601,7 @@
     "onchainCodeHint": "Wer dich bezahlt, nutzt eine On-Chain-Zahlung.",
     "assetCode": "{{asset}} empfangen",
     "assetLightningHint": "Kommt sofort an. Der Zahler braucht eine Lightning-Wallet mit diesem Asset.",
-    "assetOnchainHint": "Kommt in etwa 10 Minuten an. Nutze jeden Code nur für eine Zahlung.",
+    "assetOnchainHint": "Kommt in etwa 10 Minuten an. Jeder Code gilt für eine Zahlung, innerhalb einer Stunde.",
     "addAmount": "Betrag hinzufügen",
     "removeAmount": "Betrag entfernen",
     "lightningLimit": "sofort, bis zu {{amount}}",
@@ -4699,5 +4704,20 @@
     "separateAction": "Hierher holen",
     "seeLightning": "Lightning ansehen",
     "provider": "Kanal mit"
+  },
+  "setAside": {
+    "title": "Bitcoin für Assets zurücklegen",
+    "whyAsset": "Ein RGB-Asset braucht einen kleinen Bitcoin-Betrag als Grundlage. Er bleibt deiner, in deiner Wallet.",
+    "whyChannel": "Ein Kanal mit einem RGB-Asset braucht einen zurückgelegten Bitcoin-Betrag. Er bleibt deiner, in deiner Wallet.",
+    "fee": "Dafür ist eine Bitcoin-Transaktion nötig, zu etwa {{rate}} sat/vB.",
+    "advanced": "Erweitert",
+    "count": "Anzahl der Beträge",
+    "size": "Sats pro Betrag",
+    "setAside": "Zurückgelegt",
+    "available": "Verfügbar",
+    "total": "{{amount}} sats, plus Netzwerkgebühr",
+    "notEnough": "Nicht genug Bitcoin on-chain. Empfange mehr oder verringere die Beträge unter Erweitert.",
+    "action": "Zurücklegen und weiter",
+    "gift": "{{amount}} sats gehen an den anderen Knoten und kommen nicht zurück: Ein Kanal mit Asset braucht Bitcoin auf beiden Seiten."
   }
 }

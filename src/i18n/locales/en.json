@@ -672,7 +672,10 @@
       "tryAgain": "Try Again",
       "goToChannels": "Go to Channels Page",
       "success": "Channel creation completed",
-      "successMessage": "The channel has been successfully created, you can now start trading."
+      "successMessage": "You can use the funds in about an hour, after 6 confirmations.",
+      "openingTitle": "Channel on its way",
+      "manage": "Go to channels",
+      "kind": "Channel opening"
     },
     "toasts": {
       "capacityRequired": "Enter a channel capacity"
@@ -758,7 +761,7 @@
   "closeChannelModal": {
     "title": "Close Channel",
     "confirmMessage": "Are you sure you want to close this channel?",
-    "settleMessage": "Closing a channel will settle the current balance to your on-chain wallet.",
+    "settleMessage": "What the channel holds goes back to your on-chain wallet, less the network fee.",
     "cooperativeClose": "Cooperative Closing",
     "forcedClose": "Forced Closing",
     "recommendedLabel": "Recommended",
@@ -768,20 +771,22 @@
     "forceCloseCondition1": "The peer is offline or unresponsive",
     "forceCloseCondition2": "The channel is stuck or in a problematic state",
     "forceCloseCondition3": "A regular cooperative close has failed",
-    "forceCloseWarning": "Force closing may result in higher fees and longer confirmation times. Your funds will be locked in a time-locked contract until the timelock expires.",
-    "cooperativeCloseInfo": "Cooperative closing (default) is faster, cheaper, and returns funds to your wallet after on-chain confirmation.",
+    "forceCloseWarning": "For when the other node does not answer. The funds stay locked for about a day, then your node recovers them: open the app again after that.",
+    "cooperativeCloseInfo": "Both nodes agree. The funds are back in about an hour.",
     "cannotCloseCooperatively": "Channel cannot be closed cooperatively",
     "forceCloseQuestion": "Would you like to force close this channel instead? Force closing:",
     "forceCloseReason1": "Does not require your peer to be online",
-    "forceCloseReason2": "Will lock your funds in a timelock contract temporarily",
-    "forceCloseReason3": "May result in higher fees",
+    "forceCloseReason2": "Locks your funds for about a day; then your node recovers them while the app is open",
+    "forceCloseReason3": "Costs more in network fees",
     "closingMessage": "Closing channel... Please wait",
     "processing": "Processing...",
     "forceCloseChannel": "Force Channel Closing",
     "closeChannel": "Cooperate to Close Channel",
     "cancel": "Cancel",
-    "successMessage": "Channel {{channelId}}... closing {{forceClose}} initiated successfully",
-    "errorMessage": "Failed to close channel: {{error}}"
+    "errorMessage": "Failed to close channel: {{error}}",
+    "started": "The channel is closing. The funds are back on-chain in about an hour.",
+    "forcedStarted": "The channel is closing. The funds are back in about a day: open the app again after that.",
+    "kind": "Channel closing"
   },
   "errorBoundary": {
     "pageNotFound": "Page Not Found",
@@ -2678,8 +2683,8 @@
         "fetchBalance": "Error: Failed to fetch {{asset}} balance. Cannot proceed with withdrawal.",
         "assetMissing": "Error: You don't have this asset. Cannot proceed with withdrawal.",
         "fetchAssetBalance": "Error: Failed to fetch balance for this asset. Cannot proceed with withdrawal.",
-        "invoiceAssetCapacity": "Error: Invoice requests {{requested}} of asset {{asset}}… but your max channel capacity is only {{capacity}}. Cannot proceed with payment.",
-        "invoiceBtcCapacity": "Error: Invoice requires {{requested}} sats but your max BTC channel capacity is {{capacity}} sats. Cannot proceed with payment.",
+        "invoiceAssetCapacity": "This invoice asks for {{requested}} {{asset}}, but you can send at most {{capacity}} {{asset}} over Lightning.",
+        "invoiceBtcCapacity": "This invoice asks for {{requested}} sats, but you can send at most {{capacity}} sats over Lightning.",
         "invoiceExceedsBalance": "Error: Invoice amount ({{amount}} sats) exceeds your available balance of {{balance}} {{unit}}. Cannot proceed with payment.",
         "invoiceExceedsCapacity": "Lightning can pay at most {{capacity}} sats at a time, and this invoice asks for {{amount}}. Ask for a smaller invoice or an on-chain address.",
         "rgbAssetMissing": "Error: You don't have the requested asset {{asset}}…. Cannot proceed with payment.",
@@ -4596,7 +4601,7 @@
     "onchainCodeHint": "Whoever pays you uses an on-chain payment.",
     "assetCode": "Receive {{asset}}",
     "assetLightningHint": "Arrives instantly. The payer needs a Lightning wallet that supports this asset.",
-    "assetOnchainHint": "Arrives in about 10 minutes. Use each code for one payment only.",
+    "assetOnchainHint": "Arrives in about 10 minutes. Each code is for one payment, within an hour.",
     "addAmount": "Add an amount",
     "removeAmount": "Remove the amount",
     "lightningLimit": "instantly, up to {{amount}}",
@@ -4699,5 +4704,20 @@
     "separateAction": "Bring them here",
     "seeLightning": "See Lightning",
     "provider": "Channel with"
+  },
+  "setAside": {
+    "title": "Set bitcoin aside for assets",
+    "whyAsset": "An RGB asset has to sit on a small amount of bitcoin. It stays yours, in your wallet.",
+    "whyChannel": "A channel with an RGB asset needs an amount of bitcoin set aside for it. It stays yours, in your wallet.",
+    "fee": "Setting it aside takes one bitcoin transaction, at about {{rate}} sat/vB.",
+    "advanced": "Advanced",
+    "count": "How many amounts",
+    "size": "Sats in each",
+    "setAside": "Set aside",
+    "available": "Available",
+    "total": "{{amount}} sats, plus the network fee",
+    "notEnough": "Not enough bitcoin on-chain. Receive some, or lower the amounts under Advanced.",
+    "action": "Set aside and continue",
+    "gift": "{{amount}} sats go to the other node, and do not come back: a channel with an asset needs bitcoin on both sides."
   }
 }

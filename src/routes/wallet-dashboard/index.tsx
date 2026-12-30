@@ -23,7 +23,11 @@ import {
   type WalletViewAsset,
 } from '../../components/Wallet/WalletView'
 import { BTC_ASSET_ID } from '../../constants'
-import { closingAccount, closingSats } from '../../helpers/closingChannels'
+import {
+  closingAccount,
+  closingAssetUnits,
+  closingSats,
+} from '../../helpers/closingChannels'
 import { nodeApi } from '../../slices/nodeApi/nodeApi.slice'
 import { uiSliceActions, uiSliceSeletors } from '../../slices/ui/ui.slice'
 import { logger } from '../../utils/logger'
@@ -132,7 +136,11 @@ function NodeWallet({ network }: { network: string }) {
     assetBalance,
   ])
 
-  const { movements, refresh: refreshMovements } = useMovements(
+  const {
+    movements,
+    refresh: refreshMovements,
+    transfers,
+  } = useMovements(
     assetsResponse.data && nodeAssets.map((asset) => asset.asset_id)
   )
   // Sending or receiving happens in a modal over this page.
@@ -180,7 +188,13 @@ function NodeWallet({ network }: { network: string }) {
         balance?.onchain == null
           ? balance?.onchain
           : balance.onchain + (separate?.total ?? 0),
-      pending: balance?.incoming,
+      pending:
+        (balance?.incoming ?? 0) +
+        closingAssetUnits(
+          closingAccount(account),
+          asset.asset_id,
+          transfers[asset.asset_id]
+        ),
       precision: asset.precision ?? 0,
       ticker: asset.ticker,
     }

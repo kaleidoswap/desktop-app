@@ -44,6 +44,7 @@ import {
   HTLCStatus,
   ValidationMessage,
 } from './types'
+import { formatAssetAmount } from '../../../../helpers/walletHistoryUtils'
 import {
   getAllRgbAssets,
   getAssignmentAmount,
@@ -486,12 +487,22 @@ export const WithdrawModalContent: React.FC<{
             const maxAssetAmount = maxAssetCapacities[decoded.asset_id] || 0
 
             // Check asset amount against channel capacity (only when invoice fixes the amount)
+            const invoiceAsset = getAllRgbAssets(assets.data).find(
+              (a) => a.asset_id === decoded.asset_id
+            )
+            const inWholeUnits = (units: number) =>
+              formatAssetAmount(
+                units,
+                false,
+                bitcoinUnit,
+                invoiceAsset?.precision ?? 0
+              )
             if (decoded.asset_amount && decoded.asset_amount > maxAssetAmount) {
               setValidationMessage({
                 message: t('withdrawModal.main.errors.invoiceAssetCapacity', {
-                  asset: decoded.asset_id.substring(0, 8),
-                  capacity: maxAssetAmount.toLocaleString(),
-                  requested: decoded.asset_amount.toLocaleString(),
+                  asset: invoiceAsset?.ticker ?? '',
+                  capacity: inWholeUnits(maxAssetAmount),
+                  requested: inWholeUnits(decoded.asset_amount),
                 }),
                 type: 'error',
               })
@@ -1023,7 +1034,7 @@ export const WithdrawModalContent: React.FC<{
       kind,
       reference,
       bitcoinUnit,
-      assets.data?.nia ?? []
+      getAllRgbAssets(assets.data)
     )
 
   const handleConfirmedSubmit = useCallback(async () => {

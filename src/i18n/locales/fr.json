@@ -672,7 +672,10 @@
       "tryAgain": "Réessayer",
       "goToChannels": "Aller à la page des canaux",
       "success": "Canal créé avec succès !",
-      "successMessage": "Le canal a été créé. Vous pouvez maintenant commencer à trader."
+      "successMessage": "Vous pourrez utiliser les fonds dans une heure environ, après 6 confirmations.",
+      "openingTitle": "Canal en cours d’ouverture",
+      "manage": "Voir les canaux",
+      "kind": "Ouverture de canal"
     },
     "toasts": {
       "capacityRequired": "Saisissez la capacité du canal"
@@ -758,7 +761,7 @@
   "closeChannelModal": {
     "title": "Fermer le canal",
     "confirmMessage": "Voulez-vous vraiment fermer ce canal ?",
-    "settleMessage": "La fermeture d'un canal versera le solde actuel sur votre portefeuille on-chain.",
+    "settleMessage": "Le contenu du canal revient dans votre wallet on-chain, moins les frais de réseau.",
     "cooperativeClose": "Fermeture coopérative",
     "forcedClose": "Fermeture forcée",
     "recommendedLabel": "Recommandé",
@@ -768,20 +771,22 @@
     "forceCloseCondition1": "Le pair est hors ligne ou ne répond pas",
     "forceCloseCondition2": "Le canal est bloqué ou dans un état problématique",
     "forceCloseCondition3": "Une fermeture coopérative classique a échoué",
-    "forceCloseWarning": "La fermeture forcée peut entraîner des frais plus élevés et des temps de confirmation plus longs. Vos fonds seront bloqués jusqu'à l'expiration du timelock.",
-    "cooperativeCloseInfo": "La fermeture coopérative (par défaut) est plus rapide, moins coûteuse et restitue les fonds après confirmation on-chain.",
+    "forceCloseWarning": "Quand l’autre nœud ne répond pas. Les fonds restent bloqués environ un jour, puis votre nœud les récupère : rouvrez l’app après ce délai.",
+    "cooperativeCloseInfo": "Les deux nœuds sont d’accord. Les fonds reviennent en une heure environ.",
     "cannotCloseCooperatively": "Impossible de fermer le canal de manière coopérative",
     "forceCloseQuestion": "Souhaitez-vous fermer ce canal de façon forcée ? La fermeture forcée :",
     "forceCloseReason1": "Ne nécessite pas que votre pair soit en ligne",
-    "forceCloseReason2": "Verrouille temporairement vos fonds dans un contrat à délai",
-    "forceCloseReason3": "Peut entraîner des frais plus élevés",
+    "forceCloseReason2": "Bloque vos fonds environ un jour ; votre nœud les récupère ensuite quand l’app est ouverte",
+    "forceCloseReason3": "Coûte plus cher en frais de réseau",
     "closingMessage": "Fermeture du canal... veuillez patienter",
     "processing": "Traitement...",
     "forceCloseChannel": "Fermer le canal de force",
     "closeChannel": "Fermer le canal en coopération",
     "cancel": "Annuler",
-    "successMessage": "Canal {{channelId}}... fermeture {{forceClose}} lancée avec succès",
-    "errorMessage": "Impossible de fermer le canal : {{error}}"
+    "errorMessage": "Impossible de fermer le canal : {{error}}",
+    "started": "Le canal se ferme. Les fonds reviennent on-chain dans une heure environ.",
+    "forcedStarted": "Le canal se ferme. Les fonds reviennent dans un jour environ : rouvrez l’app après ce délai.",
+    "kind": "Fermeture de canal"
   },
   "errorBoundary": {
     "pageNotFound": "Page introuvable",
@@ -2684,8 +2689,8 @@
         "fetchBalance": "Erreur : Échec de la récupération du solde {{asset}}. Impossible de poursuivre le retrait.",
         "assetMissing": "Erreur : Vous ne possédez pas cet actif. Impossible de poursuivre le retrait.",
         "fetchAssetBalance": "Erreur : Échec de la récupération du solde pour cet actif. Impossible de poursuivre le retrait.",
-        "invoiceAssetCapacity": "Erreur : La facture demande {{requested}} de l'actif {{asset}}… mais votre capacité maximale de canal n'est que de {{capacity}}. Impossible de poursuivre le paiement.",
-        "invoiceBtcCapacity": "Erreur : La facture nécessite {{requested}} sats mais votre capacité maximale de canal BTC est de {{capacity}} sats. Impossible de poursuivre le paiement.",
+        "invoiceAssetCapacity": "Cette facture demande {{requested}} {{asset}}, mais vous pouvez envoyer au maximum {{capacity}} {{asset}} via Lightning.",
+        "invoiceBtcCapacity": "Cette facture demande {{requested}} sats, mais vous pouvez envoyer au maximum {{capacity}} sats via Lightning.",
         "invoiceExceedsBalance": "Erreur : Le montant de la facture ({{amount}} sats) dépasse votre solde disponible de {{balance}} {{unit}}. Impossible de poursuivre le paiement.",
         "invoiceExceedsCapacity": "Lightning permet de payer au plus {{capacity}} sats à la fois et cette facture en demande {{amount}}. Demandez une facture plus petite ou une adresse on-chain.",
         "rgbAssetMissing": "Erreur : Vous ne possédez pas l'actif demandé {{asset}}…. Impossible de poursuivre le paiement.",
@@ -4602,7 +4607,7 @@
     "onchainCodeHint": "La personne qui vous paie utilise un paiement on-chain.",
     "assetCode": "Recevoir {{asset}}",
     "assetLightningHint": "Arrive instantanément. Le payeur a besoin d'un portefeuille Lightning avec cet actif.",
-    "assetOnchainHint": "Arrive en 10 minutes environ. Utilisez chaque code pour un seul paiement.",
+    "assetOnchainHint": "Arrive en 10 minutes environ. Chaque code sert à un seul paiement, dans l’heure.",
     "addAmount": "Ajouter un montant",
     "removeAmount": "Retirer le montant",
     "lightningLimit": "instantané, jusqu'à {{amount}}",
@@ -4705,5 +4710,20 @@
     "separateAction": "Les ramener ici",
     "seeLightning": "Voir Lightning",
     "provider": "Canal avec"
+  },
+  "setAside": {
+    "title": "Mettre du bitcoin de côté pour les actifs",
+    "whyAsset": "Un actif RGB doit reposer sur un petit montant de bitcoin. Il reste à vous, dans votre wallet.",
+    "whyChannel": "Un canal avec un actif RGB a besoin d’un montant de bitcoin mis de côté. Il reste à vous, dans votre wallet.",
+    "fee": "Il faut une transaction bitcoin, à environ {{rate}} sat/vB.",
+    "advanced": "Avancé",
+    "count": "Nombre de montants",
+    "size": "Sats dans chacun",
+    "setAside": "Mis de côté",
+    "available": "Disponible",
+    "total": "{{amount}} sats, plus les frais de réseau",
+    "notEnough": "Pas assez de bitcoin on-chain. Recevez-en ou réduisez les montants dans Avancé.",
+    "action": "Mettre de côté et continuer",
+    "gift": "{{amount}} sats vont à l’autre nœud et ne reviennent pas : un canal avec un actif a besoin de bitcoin des deux côtés."
   }
 }

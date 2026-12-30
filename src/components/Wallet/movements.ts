@@ -7,7 +7,7 @@ import {
   type SwapDetails,
   type Transfer,
 } from '../../slices/nodeApi/types'
-import { getAssignmentAmount } from '../../utils/rgbUtils'
+import { movesChannelFunds, transferAmount } from '../../utils/rgbUtils'
 import type { Route } from './RouteBadge'
 
 export interface Movement {
@@ -130,11 +130,14 @@ export function recentMovements(
     for (const row of rows) {
       const received = RECEIVED.has(row.kind)
       if (!received && row.kind !== TransferKind.Send) continue
-      if (row.status === 'Failed' || row.status === 'WaitingCounterparty')
+      if (movesChannelFunds(row)) continue
+      // A sent asset has already left the balance; an unpaid request is nothing.
+      if (
+        row.status === 'Failed' ||
+        (received && row.status === 'WaitingCounterparty')
+      )
         continue
-      const amount = row.requested_assignment
-        ? getAssignmentAmount(row.requested_assignment)
-        : 0
+      const amount = transferAmount(row)
       if (!amount) continue
       list.push({
         amount,

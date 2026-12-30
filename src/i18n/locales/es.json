@@ -672,7 +672,10 @@
       "tryAgain": "Intentar de Nuevo",
       "goToChannels": "Ir a la Página de Canales",
       "success": "¡Canal creado exitosamente!",
-      "successMessage": "El canal ha sido creado exitosamente, ahora puedes comenzar a operar."
+      "successMessage": "Podrás usar los fondos en aproximadamente una hora, tras 6 confirmaciones.",
+      "openingTitle": "Canal en camino",
+      "manage": "Ir a los canales",
+      "kind": "Apertura de canal"
     },
     "toasts": {
       "capacityRequired": "Introduce la capacidad del canal"
@@ -758,7 +761,7 @@
   "closeChannelModal": {
     "title": "Cerrar Canal",
     "confirmMessage": "¿Estás seguro de que quieres cerrar este canal?",
-    "settleMessage": "Cerrar un canal liquidará el saldo actual en tu billetera on-chain.",
+    "settleMessage": "Lo que hay en el canal vuelve a tu wallet on-chain, menos la comisión de red.",
     "cooperativeClose": "Cierre cooperativo",
     "forcedClose": "Cierre forzado",
     "recommendedLabel": "Recomendado",
@@ -768,20 +771,22 @@
     "forceCloseCondition1": "El peer está desconectado o no responde",
     "forceCloseCondition2": "El canal está atascado o en un estado problemático",
     "forceCloseCondition3": "Un cierre cooperativo regular ha fallado",
-    "forceCloseWarning": "El cierre forzado puede resultar en tarifas más altas y tiempos de confirmación más largos. Tus fondos se bloquearán en un contrato con timelock hasta que expire el timelock.",
-    "cooperativeCloseInfo": "El cierre cooperativo (predeterminado) es más rápido, más barato y devuelve los fondos a tu billetera después de la confirmación on-chain.",
+    "forceCloseWarning": "Para cuando el otro nodo no responde. Los fondos quedan bloqueados cerca de un día y luego tu nodo los recupera: vuelve a abrir la app después.",
+    "cooperativeCloseInfo": "Los dos nodos están de acuerdo. Los fondos vuelven en aproximadamente una hora.",
     "cannotCloseCooperatively": "El canal no puede cerrarse de forma cooperativa",
     "forceCloseQuestion": "¿Quieres cerrar forzadamente este canal en su lugar? El cierre forzado:",
     "forceCloseReason1": "No requiere que tu peer esté en línea",
-    "forceCloseReason2": "Bloqueará tus fondos temporalmente en un contrato timelock",
-    "forceCloseReason3": "Puede resultar en tarifas más altas",
+    "forceCloseReason2": "Bloquea tus fondos cerca de un día; luego tu nodo los recupera con la app abierta",
+    "forceCloseReason3": "Cuesta más en comisiones de red",
     "closingMessage": "Cerrando canal... Por favor espera",
     "processing": "Procesando...",
     "forceCloseChannel": "Cerrar canal forzadamente",
     "closeChannel": "Cerrar canal cooperativamente",
     "cancel": "Cancelar",
-    "successMessage": "Canal {{channelId}}... cierre {{forceClose}} iniciado exitosamente",
-    "errorMessage": "Error al cerrar el canal: {{error}}"
+    "errorMessage": "Error al cerrar el canal: {{error}}",
+    "started": "El canal se está cerrando. Los fondos vuelven on-chain en aproximadamente una hora.",
+    "forcedStarted": "El canal se está cerrando. Los fondos vuelven en cerca de un día: vuelve a abrir la app después.",
+    "kind": "Cierre de canal"
   },
   "errorBoundary": {
     "pageNotFound": "Página No Encontrada",
@@ -2684,8 +2689,8 @@
         "fetchBalance": "Error: No se pudo obtener el saldo de {{asset}}. No se puede proceder con el retiro.",
         "assetMissing": "Error: No tienes este asset. No se puede proceder con el retiro.",
         "fetchAssetBalance": "Error: No se pudo obtener el saldo de este asset. No se puede proceder con el retiro.",
-        "invoiceAssetCapacity": "Error: La factura solicita {{requested}} del asset {{asset}}… pero tu capacidad máxima de canal es solo {{capacity}}. No se puede proceder con el pago.",
-        "invoiceBtcCapacity": "Error: La factura requiere {{requested}} sats pero tu capacidad máxima de canal BTC es {{capacity}} sats. No se puede proceder con el pago.",
+        "invoiceAssetCapacity": "Esta factura pide {{requested}} {{asset}}, pero por Lightning puedes enviar como máximo {{capacity}} {{asset}}.",
+        "invoiceBtcCapacity": "Esta factura pide {{requested}} sats, pero por Lightning puedes enviar como máximo {{capacity}} sats.",
         "invoiceExceedsBalance": "Error: El monto de la factura ({{amount}} sats) excede tu saldo disponible de {{balance}} {{unit}}. No se puede proceder con el pago.",
         "invoiceExceedsCapacity": "Con Lightning puedes pagar como máximo {{capacity}} sats cada vez y esta factura pide {{amount}}. Pide una factura más pequeña o una dirección on-chain.",
         "rgbAssetMissing": "Error: No tienes el asset solicitado {{asset}}…. No se puede proceder con el pago.",
@@ -4602,7 +4607,7 @@
     "onchainCodeHint": "Quien te paga usa un pago on-chain.",
     "assetCode": "Recibir {{asset}}",
     "assetLightningHint": "Llega al instante. Quien paga necesita una billetera Lightning con este activo.",
-    "assetOnchainHint": "Llega en unos 10 minutos. Usa cada código para un solo pago.",
+    "assetOnchainHint": "Llega en unos 10 minutos. Cada código sirve para un solo pago, en una hora.",
     "addAmount": "Añadir importe",
     "removeAmount": "Quitar importe",
     "lightningLimit": "al instante, hasta {{amount}}",
@@ -4705,5 +4710,20 @@
     "separateAction": "Traerlos aquí",
     "seeLightning": "Ver Lightning",
     "provider": "Canal con"
+  },
+  "setAside": {
+    "title": "Reserva bitcoin para los activos",
+    "whyAsset": "Un activo RGB necesita apoyarse en una pequeña cantidad de bitcoin. Sigue siendo tuya, en tu wallet.",
+    "whyChannel": "Un canal con un activo RGB necesita una cantidad de bitcoin reservada. Sigue siendo tuya, en tu wallet.",
+    "fee": "Hace falta una transacción de bitcoin, a unos {{rate}} sat/vB.",
+    "advanced": "Avanzado",
+    "count": "Cuántas cantidades",
+    "size": "Sats en cada una",
+    "setAside": "Se reservan",
+    "available": "Disponibles",
+    "total": "{{amount}} sats, más la comisión de red",
+    "notEnough": "No tienes suficiente bitcoin on-chain. Recibe más o reduce las cantidades en Avanzado.",
+    "action": "Reservar y continuar",
+    "gift": "{{amount}} sats pasan al otro nodo y no vuelven: un canal con un activo necesita bitcoin en ambos lados."
   }
 }

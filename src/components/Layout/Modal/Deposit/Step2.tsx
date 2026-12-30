@@ -106,10 +106,17 @@ export const Step2 = ({ assetId, onClose, onPickAsset }: Props) => {
   const [noColorableUtxos, setNoColorableUtxos] = useState<boolean>(false)
   const [maxDepositAmount, setMaxDepositAmount] = useState<number>(0)
   const [usePrivacy, setUsePrivacy] = useState(defaultPrivacy)
+  // Set once the user picks a mode by hand: only the default may fall back.
+  const privacyPicked = useRef(false)
   const prevAmountRef = useRef<string>('')
 
-  const { showUtxoModal, setShowUtxoModal, utxoModalProps, handleApiError } =
-    useUtxoErrorHandler()
+  const {
+    showUtxoModal,
+    setShowUtxoModal,
+    utxoModalProps,
+    handleApiError,
+    isUtxoError,
+  } = useUtxoErrorHandler()
   const { t } = useTranslation()
 
   const { bitcoinUnit } = useSettings()
@@ -331,6 +338,7 @@ export const Step2 = ({ assetId, onClose, onPickAsset }: Props) => {
       setAmount('')
       setNoColorableUtxos(false)
       setUsePrivacy(defaultPrivacy)
+      privacyPicked.current = false
     }
   }, [network, isBtc, defaultPrivacy])
 
@@ -445,6 +453,12 @@ export const Step2 = ({ assetId, onClose, onPickAsset }: Props) => {
         const err = res.error as any
         const errorMessage =
           err.data && err.data.error ? err.data.error : 'Unknown error'
+
+        // The other mode needs nothing prepared, so receiving never stops here.
+        if (usePrivacy && !privacyPicked.current && isUtxoError(res.error)) {
+          setUsePrivacy(false)
+          return
+        }
 
         const wasHandled = handleApiError(res.error, 'issuance', 0, () =>
           generateRgbInvoice(amountValue)
@@ -1040,7 +1054,10 @@ export const Step2 = ({ assetId, onClose, onPickAsset }: Props) => {
                     aria-checked={usePrivacy}
                     aria-label={t('depositModal.step2.privacy.title')}
                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${usePrivacy ? 'bg-primary' : 'bg-surface-high'}`}
-                    onClick={() => setUsePrivacy(!usePrivacy)}
+                    onClick={() => {
+                      privacyPicked.current = true
+                      setUsePrivacy(!usePrivacy)
+                    }}
                     role="switch"
                     type="button"
                   >

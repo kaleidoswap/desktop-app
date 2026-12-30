@@ -1,4 +1,5 @@
 import { Assignment, NiaAsset } from '../slices/nodeApi/nodeApi.slice'
+import { TransferKind, type Transfer } from '../slices/nodeApi/types'
 import listings from '../constants/rgb-asset-listings.json'
 
 // Sources for the pinned on-chain BFA contracts:
@@ -39,6 +40,28 @@ export const getAssignmentAmount = (assignment: Assignment): number => {
     default:
       return 0
   }
+}
+
+/** Opens or closes a channel: the node moves the asset without an invoice. */
+export const movesChannelFunds = (transfer: Transfer): boolean =>
+  (transfer.kind === TransferKind.Send ||
+    transfer.kind === TransferKind.ReceiveWitness) &&
+  transfer.transport_endpoints?.length === 0
+
+/**
+ * What a transfer moved. `assignments` is what this wallet got, which on a send
+ * is only the change, so a send reads the amount it was asked for.
+ */
+export const transferAmount = (transfer: Transfer): number => {
+  const requested = transfer.requested_assignment
+    ? getAssignmentAmount(transfer.requested_assignment)
+    : 0
+  if (transfer.kind === TransferKind.Send) return requested
+  const received = (transfer.assignments ?? []).reduce(
+    (sum, assignment) => sum + getAssignmentAmount(assignment),
+    0
+  )
+  return received || requested
 }
 
 interface ListAssetsLike {

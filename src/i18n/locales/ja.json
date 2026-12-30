@@ -672,7 +672,10 @@
       "tryAgain": "もう一度試す",
       "goToChannels": "チャネルページに移動",
       "success": "チャネルが正常に作成されました！",
-      "successMessage": "チャネルが正常に作成されました。これで取引を開始できます。"
+      "successMessage": "6回の承認後、約1時間で資金を使えます。",
+      "openingTitle": "チャネルを開設中",
+      "manage": "チャネルへ",
+      "kind": "チャネル開設"
     },
     "toasts": {
       "capacityRequired": "チャネル容量を入力してください"
@@ -758,7 +761,7 @@
   "closeChannelModal": {
     "title": "チャネルを閉じる",
     "confirmMessage": "本当にこのチャネルを閉じますか？",
-    "settleMessage": "チャネルを閉じると、現在の残高がオンチェーンウォレットに決済されます。",
+    "settleMessage": "チャネルの残高は、ネットワーク手数料を引いてオンチェーンウォレットに戻ります。",
     "cooperativeClose": "協調クローズ",
     "forcedClose": "強制クローズ",
     "recommendedLabel": "推奨",
@@ -768,20 +771,22 @@
     "forceCloseCondition1": "ピアがオフラインまたは応答しない場合",
     "forceCloseCondition2": "チャネルがスタックしているか問題のある状態の場合",
     "forceCloseCondition3": "通常の協調クローズが失敗した場合",
-    "forceCloseWarning": "強制クローズは、より高い手数料とより長い確認時間をもたらす可能性があります。タイムロックが満了するまで、資金はタイムロック契約にロックされます。",
-    "cooperativeCloseInfo": "協調クローズ（デフォルト）はより速く、より安価で、オンチェーン確認後にウォレットに資金を返します。",
+    "forceCloseWarning": "相手のノードが応答しない場合に使います。資金は約1日ロックされ、その後あなたのノードが回収します。1日後にアプリを開き直してください。",
+    "cooperativeCloseInfo": "両方のノードが合意します。資金は約1時間で戻ります。",
     "cannotCloseCooperatively": "チャネルを協調的に閉じることができません",
     "forceCloseQuestion": "代わりにこのチャネルを強制クローズしますか？強制クローズ：",
     "forceCloseReason1": "ピアがオンラインである必要がありません",
-    "forceCloseReason2": "資金を一時的にタイムロック契約にロックします",
-    "forceCloseReason3": "より高い手数料が発生する可能性があります",
+    "forceCloseReason2": "資金が約1日ロックされ、その後アプリを開いている間にノードが回収します",
+    "forceCloseReason3": "ネットワーク手数料が高くなります",
     "closingMessage": "チャネルを閉じています... お待ちください",
     "processing": "処理中...",
     "forceCloseChannel": "チャネルを強制クローズ",
     "closeChannel": "協調してチャネルを閉じる",
     "cancel": "キャンセル",
-    "successMessage": "チャネル{{channelId}}... クローズ{{forceClose}}が正常に開始されました",
-    "errorMessage": "チャネルのクローズに失敗しました：{{error}}"
+    "errorMessage": "チャネルのクローズに失敗しました：{{error}}",
+    "started": "チャネルを閉じています。資金は約1時間でオンチェーンに戻ります。",
+    "forcedStarted": "チャネルを閉じています。資金は約1日で戻ります。1日後にアプリを開き直してください。",
+    "kind": "チャネル閉鎖"
   },
   "errorBoundary": {
     "pageNotFound": "ページが見つかりません",
@@ -2684,8 +2689,8 @@
         "fetchBalance": "エラー: {{asset}}残高の取得に失敗しました。出金を続行できません。",
         "assetMissing": "エラー: このアセットを保有していません。出金を続行できません。",
         "fetchAssetBalance": "エラー: このアセットの残高取得に失敗しました。出金を続行できません。",
-        "invoiceAssetCapacity": "エラー: インボイスはアセット{{asset}}…を{{requested}}要求していますが、最大チャネル容量は{{capacity}}のみです。支払いを続行できません。",
-        "invoiceBtcCapacity": "エラー: インボイスは{{requested}}サトシを要求していますが、最大BTCチャネル容量は{{capacity}}サトシのみです。支払いを続行できません。",
+        "invoiceAssetCapacity": "このインボイスは {{requested}} {{asset}} を求めていますが、Lightning で送れるのは最大 {{capacity}} {{asset}} です。",
+        "invoiceBtcCapacity": "このインボイスは {{requested}} sats を求めていますが、Lightning で送れるのは最大 {{capacity}} sats です。",
         "invoiceExceedsBalance": "エラー: インボイス金額({{amount}}サトシ)が利用可能残高{{balance}} {{unit}}を超えています。支払いを続行できません。",
         "invoiceExceedsCapacity": "Lightningで一度に支払えるのは最大{{capacity}} satsですが、このインボイスは{{amount}} satsです。より小さいインボイスかオンチェーンアドレスを依頼してください。",
         "rgbAssetMissing": "エラー: 要求されたアセット{{asset}}…を保有していません。支払いを続行できません。",
@@ -4602,7 +4607,7 @@
     "onchainCodeHint": "支払う側はオンチェーンで送金します。",
     "assetCode": "{{asset}} を受け取る",
     "assetLightningHint": "即時に着金します。支払う側にはこの資産に対応したLightningウォレットが必要です。",
-    "assetOnchainHint": "約10分で着金します。コードは1回の支払いにのみ使ってください。",
+    "assetOnchainHint": "約10分で届きます。各コードは1回の支払い用で、1時間有効です。",
     "addAmount": "金額を追加",
     "removeAmount": "金額を削除",
     "lightningLimit": "即時、最大 {{amount}}",
@@ -4705,5 +4710,20 @@
     "separateAction": "こちらへ移す",
     "seeLightning": "Lightningを見る",
     "provider": "チャネルの相手"
+  },
+  "setAside": {
+    "title": "アセット用にビットコインを確保",
+    "whyAsset": "RGBアセットには、土台となる少額のビットコインが必要です。ビットコインはあなたのウォレットに残ります。",
+    "whyChannel": "RGBアセットのチャネルには、確保されたビットコインが必要です。ビットコインはあなたのウォレットに残ります。",
+    "fee": "ビットコインの取引が1回必要です（約 {{rate}} sat/vB）。",
+    "advanced": "詳細設定",
+    "count": "確保する数",
+    "size": "1つあたりのsats",
+    "setAside": "確保する額",
+    "available": "利用可能",
+    "total": "{{amount}} sats とネットワーク手数料",
+    "notEnough": "オンチェーンのビットコインが足りません。受け取るか、詳細設定で額を減らしてください。",
+    "action": "確保して続ける",
+    "gift": "{{amount}} sats は相手のノードに渡り、戻りません。アセットのチャネルには両側にビットコインが必要です。"
   }
 }

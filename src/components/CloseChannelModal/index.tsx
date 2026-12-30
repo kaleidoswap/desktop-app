@@ -51,9 +51,10 @@ export const CloseChannelModal: React.FC<CloseChannelModalProps> = ({
     setSuggestForceClose(false)
 
     try {
-      const sats =
-        channelList?.channels?.find((item) => item.channel_id === channelId)
-          ?.local_balance_sat ?? 0
+      const channel = channelList?.channels?.find(
+        (item) => item.channel_id === channelId
+      )
+      const at = Math.floor(Date.now() / 1000)
       const response = await closeChannel({
         channel_id: channelId,
         force: forceClose,
@@ -74,15 +75,18 @@ export const CloseChannelModal: React.FC<CloseChannelModalProps> = ({
 
       rememberClosing({
         account: closingAccount(account),
-        at: Math.floor(Date.now() / 1000),
+        assetId: channel?.asset_id,
+        assetUnits: channel?.asset_local_amount ?? 0,
+        at,
         channelId,
-        sats,
+        sats: channel?.local_balance_sat ?? 0,
       })
       toast.success(
-        t('closeChannelModal.successMessage', {
-          channelId: channelId.substring(0, 8),
-          forceClose: forceClose ? '(force)' : '',
-        })
+        t(
+          forceClose
+            ? 'closeChannelModal.forcedStarted'
+            : 'closeChannelModal.started'
+        )
       )
 
       if (onSuccess) {

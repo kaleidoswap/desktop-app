@@ -8,7 +8,11 @@ import { recentMovements, type Movement } from './movements'
 export function useMovements(
   assetIds: string[] | undefined,
   enabled = true
-): { movements: Movement[] | null; refresh: () => Promise<void> } {
+): {
+  movements: Movement[] | null
+  refresh: () => Promise<void>
+  transfers: Record<string, Transfer[]>
+} {
   const [payments, paymentsResult] =
     nodeApi.endpoints.listPayments.useLazyQuery()
   const [transactions, transactionsResult] =
@@ -67,5 +71,5 @@ export function useMovements(
       transfers,
     ]
   )
-  return { movements, refresh }
+  return { movements, refresh, transfers }
 }

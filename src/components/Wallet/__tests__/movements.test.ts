@@ -84,3 +84,40 @@ it('counts a swap once, not also as its payment', () => {
     { amount: 60_000, id: 'swap:swap', kind: 'swapped', pending: false },
   ])
 })
+
+it('shows what an asset transfer really moved', () => {
+  const fungible = (value: number) => ({ type: 'Fungible', value })
+  const row = (idx: number, transfer: object) => ({
+    created_at: 10 - idx,
+    idx,
+    ...transfer,
+  })
+  expect(
+    kinds({
+      transfers: {
+        'rgb:usdt': [
+          row(1, {
+            assignments: [fungible(50)],
+            kind: 'ReceiveWitness',
+            requested_assignment: { type: 'Any' },
+            status: 'Settled',
+          }),
+          row(2, {
+            assignments: [fungible(38)],
+            kind: 'Send',
+            requested_assignment: fungible(12),
+            status: 'WaitingCounterparty',
+          }),
+          row(3, {
+            kind: 'ReceiveBlind',
+            requested_assignment: fungible(9),
+            status: 'WaitingCounterparty',
+          }),
+        ] as never,
+      },
+    })
+  ).toEqual([
+    { amount: 50, id: 'rgb:rgb:usdt:1', kind: 'received', pending: false },
+    { amount: 12, id: 'rgb:rgb:usdt:2', kind: 'sent', pending: true },
+  ])
+})

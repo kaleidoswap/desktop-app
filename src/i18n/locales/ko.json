@@ -672,7 +672,10 @@
       "tryAgain": "다시 시도",
       "goToChannels": "채널 페이지로 이동",
       "success": "채널 생성이 완료되었습니다",
-      "successMessage": "채널이 성공적으로 생성되었습니다. 이제 거래를 시작할 수 있습니다."
+      "successMessage": "6번 승인된 후 약 1시간 뒤에 자금을 사용할 수 있습니다.",
+      "openingTitle": "채널 여는 중",
+      "manage": "채널로 이동",
+      "kind": "채널 열기"
     },
     "toasts": {
       "capacityRequired": "채널 용량을 입력하세요"
@@ -758,7 +761,7 @@
   "closeChannelModal": {
     "title": "채널 닫기",
     "confirmMessage": "이 채널을 닫으시겠습니까?",
-    "settleMessage": "채널을 닫으면 현재 잔액이 온체인 지갑으로 정산됩니다.",
+    "settleMessage": "채널에 있는 금액은 네트워크 수수료를 뺀 후 온체인 지갑으로 돌아옵니다.",
     "cooperativeClose": "협력적 닫기",
     "forcedClose": "강제 닫기",
     "recommendedLabel": "권장",
@@ -768,20 +771,22 @@
     "forceCloseCondition1": "피어가 오프라인이거나 응답하지 않는 경우",
     "forceCloseCondition2": "채널이 멈췄거나 문제가 있는 상태인 경우",
     "forceCloseCondition3": "일반적인 협력적 닫기가 실패한 경우",
-    "forceCloseWarning": "강제 닫기는 더 높은 수수료와 더 긴 확인 시간을 초래할 수 있습니다. 자금은 타임락이 만료될 때까지 시간 잠금 계약에 잠깁니다.",
-    "cooperativeCloseInfo": "협력적 닫기(기본값)는 더 빠르고 저렴하며, 온체인 확인 후 자금을 지갑으로 반환합니다.",
+    "forceCloseWarning": "상대 노드가 응답하지 않을 때 사용합니다. 자금은 약 하루 동안 잠기고 이후 내 노드가 회수합니다. 하루가 지난 뒤 앱을 다시 여세요.",
+    "cooperativeCloseInfo": "두 노드가 합의합니다. 자금은 약 1시간 후 돌아옵니다.",
     "cannotCloseCooperatively": "채널을 협력적으로 닫을 수 없습니다",
     "forceCloseQuestion": "대신 이 채널을 강제로 닫으시겠습니까? 강제 닫기는:",
     "forceCloseReason1": "피어가 온라인 상태일 필요가 없습니다",
-    "forceCloseReason2": "자금을 타임락 계약에 일시적으로 잠급니다",
-    "forceCloseReason3": "더 높은 수수료가 발생할 수 있습니다",
+    "forceCloseReason2": "자금이 약 하루 동안 잠기며, 이후 앱이 열려 있을 때 노드가 회수합니다",
+    "forceCloseReason3": "네트워크 수수료가 더 듭니다",
     "closingMessage": "채널을 닫는 중... 잠시 기다려 주세요",
     "processing": "처리 중...",
     "forceCloseChannel": "채널 강제 닫기",
     "closeChannel": "협력하여 채널 닫기",
     "cancel": "취소",
-    "successMessage": "채널 {{channelId}}... {{forceClose}} 닫기가 성공적으로 시작되었습니다",
-    "errorMessage": "채널을 닫지 못했습니다: {{error}}"
+    "errorMessage": "채널을 닫지 못했습니다: {{error}}",
+    "started": "채널을 닫는 중입니다. 자금은 약 1시간 후 온체인으로 돌아옵니다.",
+    "forcedStarted": "채널을 닫는 중입니다. 자금은 약 하루 후 돌아옵니다. 그 후 앱을 다시 여세요.",
+    "kind": "채널 닫기"
   },
   "errorBoundary": {
     "pageNotFound": "페이지를 찾을 수 없음",
@@ -2678,8 +2683,8 @@
         "fetchBalance": "오류: {{asset}} 잔액을 가져오지 못했습니다. 출금을 진행할 수 없습니다.",
         "assetMissing": "오류: 이 자산을 보유하고 있지 않습니다. 출금을 진행할 수 없습니다.",
         "fetchAssetBalance": "오류: 이 자산의 잔액을 가져오지 못했습니다. 출금을 진행할 수 없습니다.",
-        "invoiceAssetCapacity": "오류: 인보이스가 자산 {{asset}}의 {{requested}}를 요청하지만… 최대 채널 용량은 {{capacity}}뿐입니다. 결제를 진행할 수 없습니다.",
-        "invoiceBtcCapacity": "오류: 인보이스에 {{requested}} sats가 필요하지만 최대 BTC 채널 용량은 {{capacity}} sats입니다. 결제를 진행할 수 없습니다.",
+        "invoiceAssetCapacity": "이 인보이스는 {{requested}} {{asset}}를 요청하지만 Lightning으로는 최대 {{capacity}} {{asset}}까지 보낼 수 있습니다.",
+        "invoiceBtcCapacity": "이 인보이스는 {{requested}} sats를 요청하지만 Lightning으로는 최대 {{capacity}} sats까지 보낼 수 있습니다.",
         "invoiceExceedsBalance": "오류: 인보이스 금액({{amount}} sats)이 사용 가능한 잔액 {{balance}} {{unit}}을(를) 초과합니다. 결제를 진행할 수 없습니다.",
         "invoiceExceedsCapacity": "라이트닝으로 한 번에 최대 {{capacity}} sats까지 결제할 수 있지만 이 인보이스는 {{amount}} sats입니다. 더 작은 인보이스나 온체인 주소를 요청하세요.",
         "rgbAssetMissing": "오류: 요청된 자산 {{asset}}을(를) 보유하고 있지 않습니다…. 결제를 진행할 수 없습니다.",
@@ -4596,7 +4601,7 @@
     "onchainCodeHint": "보내는 사람은 온체인으로 결제합니다.",
     "assetCode": "{{asset}} 받기",
     "assetLightningHint": "즉시 도착합니다. 보내는 사람에게 이 자산을 지원하는 라이트닝 지갑이 필요합니다.",
-    "assetOnchainHint": "약 10분 후 도착합니다. 각 코드는 한 번의 결제에만 사용하세요.",
+    "assetOnchainHint": "약 10분 후 도착합니다. 코드마다 한 번만, 1시간 안에 결제할 수 있습니다.",
     "addAmount": "금액 추가",
     "removeAmount": "금액 제거",
     "lightningLimit": "즉시, 최대 {{amount}}",
@@ -4699,5 +4704,20 @@
     "separateAction": "이쪽으로 옮기기",
     "seeLightning": "라이트닝 보기",
     "provider": "채널 상대"
+  },
+  "setAside": {
+    "title": "자산용 비트코인 따로 두기",
+    "whyAsset": "RGB 자산에는 바탕이 되는 소액의 비트코인이 필요합니다. 비트코인은 계속 내 지갑에 있습니다.",
+    "whyChannel": "RGB 자산 채널에는 따로 둔 비트코인이 필요합니다. 비트코인은 계속 내 지갑에 있습니다.",
+    "fee": "비트코인 거래가 한 번 필요합니다(약 {{rate}} sat/vB).",
+    "advanced": "고급",
+    "count": "개수",
+    "size": "하나당 sats",
+    "setAside": "따로 둘 금액",
+    "available": "사용 가능",
+    "total": "{{amount}} sats 및 네트워크 수수료",
+    "notEnough": "온체인 비트코인이 부족합니다. 더 받거나 고급에서 금액을 줄이세요.",
+    "action": "따로 두고 계속",
+    "gift": "{{amount}} sats는 상대 노드로 가며 돌아오지 않습니다. 자산 채널에는 양쪽 모두 비트코인이 필요합니다."
   }
 }

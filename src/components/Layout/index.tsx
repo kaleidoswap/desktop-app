@@ -52,6 +52,7 @@ import { useLimitOrderScheduler } from '../../hooks/useLimitOrderScheduler'
 import { useNwcAutostart } from '../../hooks/useNwcAutostart'
 import { useNodeReachabilityMonitor } from '../../hooks/useNodeReachabilityMonitor'
 import { useNodeReconnect } from '../../hooks/useNodeReconnect'
+import { useTransferSync } from '../../hooks/useTransferSync'
 import { LogoutModal } from '../LogoutModal'
 import { useNotification } from '../NotificationSystem'
 import { ShutdownAnimation } from '../ShutdownAnimation'
@@ -355,6 +356,8 @@ export const Layout = (props: Props) => {
     nodeLifecycle.status === 'Running' ||
     nodeLifecycle.status === 'Starting' ||
     nodeLifecycle.status === 'Stopping'
+
+  useTransferSync(shouldPoll)
 
   useNodeReachabilityMonitor({
     accountKey: nodeSettingsData?.name,

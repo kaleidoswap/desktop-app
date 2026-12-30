@@ -6,7 +6,7 @@ import {
   LayoutGrid,
   Calendar,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'react-toastify'
@@ -20,13 +20,21 @@ import {
   renderStatusBadge,
 } from '../../../components/ui/Table'
 import { formatDate } from '../../../helpers/date'
+import { formatAssetAmount } from '../../../helpers/walletHistoryUtils'
 import {
   nodeApi,
   Transfer,
   TransferKind,
 } from '../../../slices/nodeApi/nodeApi.slice'
-import { getAllRgbAssets, getAssignmentAmount } from '../../../utils/rgbUtils'
+import {
+  movesChannelFunds,
+  getAllRgbAssets,
+  transferAmount,
+} from '../../../utils/rgbUtils'
 import { logger } from '../../../utils/logger'
+
+// The node does not repeat the asset on each row.
+type AssetTransfer = Transfer & { asset_id?: string }
 
 // Cap simultaneous listTransfers calls: the RGB node serializes these, so an
 // unbounded Promise.all over every asset causes a thundering-herd on wallets
@@ -65,6 +73,19 @@ export const Component = () => {
   )
   const [getTransfers, transfersResponse] =
     nodeApi.endpoints.listTransfers.useLazyQuery()
+  const getAssetTransfers = useCallback(
+    async (asset_id: string) => {
+      const { data, error } = await getTransfers(asset_id)
+      return {
+        error,
+        rows: ((data?.transfers ?? []) as Transfer[]).map((row) => ({
+          ...row,
+          asset_id,
+        })),
+      }
+    },
+    [getTransfers]
+  )
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(
     urlAssetId
   )
@@ -74,7 +95,7 @@ export const Component = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [typeFilter, setTypeFilter] = useState<string>('all')
   const [showTxDetails, setShowTxDetails] = useState<string | null>(null)
-  const [allTransfers, setAllTransfers] = useState<Transfer[]>([])
+  const [allTransfers, setAllTransfers] = useState<AssetTransfer[]>([])
 
   useEffect(() => {
     const fetchAssets = async () => {
@@ -112,7 +133,7 @@ export const Component = () => {
             const results = await mapWithConcurrency(
               rgbAssets,
               TRANSFER_FETCH_CONCURRENCY,
-              (asset: any) => getTransfers(asset.asset_id)
+              (asset: any) => getAssetTransfers(asset.asset_id)
             )
             const failed = results.filter((r: any) => r.error).length
             if (failed > 0) {
@@ -125,9 +146,7 @@ export const Component = () => {
                 })
               )
             }
-            setAllTransfers(
-              results.flatMap((r: any) => r.data?.transfers || [])
-            )
+            setAllTransfers(results.flatMap((r) => r.rows))
           } else {
             setAllTransfers([])
           }
@@ -138,7 +157,7 @@ export const Component = () => {
     }
 
     fetchTransfers()
-  }, [selectedAssetId, getTransfers, rgbAssets])
+  }, [selectedAssetId, getAssetTransfers, getTransfers, rgbAssets])
 
   const refreshData = async () => {
     setIsRefreshing(true)
@@ -153,7 +172,7 @@ export const Component = () => {
         const results = await mapWithConcurrency(
           refreshed,
           TRANSFER_FETCH_CONCURRENCY,
-          (asset: any) => getTransfers(asset.asset_id)
+          (asset: any) => getAssetTransfers(asset.asset_id)
         )
         const failed = results.filter((r: any) => r.error).length
         if (failed > 0) {
@@ -166,7 +185,7 @@ export const Component = () => {
             })
           )
         }
-        setAllTransfers(results.flatMap((r: any) => r.data?.transfers || []))
+        setAllTransfers(results.flatMap((r) => r.rows))
       }
     } finally {
       setIsRefreshing(false)
@@ -248,7 +267,7 @@ export const Component = () => {
       })
   }
 
-  const activeTransfers = selectedAssetId
+  const activeTransfers: AssetTransfer[] = selectedAssetId
     ? transfersResponse.data?.transfers || []
     : allTransfers
 
@@ -294,21 +313,29 @@ export const Component = () => {
       return true
     }) || []
 
-  const getSelectedAsset = () => {
-    return rgbAssets.find((asset: any) => asset.asset_id === selectedAssetId)
+  const amountLabel = (transfer: AssetTransfer) => {
+    const asset = rgbAssets.find(
+      (item) => item.asset_id === (transfer.asset_id ?? selectedAssetId)
+    )
+    const amount = transferAmount(transfer)
+    if (!asset || !amount) return '—'
+    const sign = transfer.kind === TransferKind.Send ? '−' : '+'
+    return `${sign}${formatAssetAmount(amount, false, '', asset.precision ?? 0)} ${asset.ticker ?? ''}`
   }
 
-  const formatAmount = (amount: number) => {
-    const selectedAsset = getSelectedAsset()
-    if (!selectedAsset) return amount.toString()
+  const kindText = (kind: Transfer['kind'] | undefined) =>
+    ({
+      Issuance: t('assets.issuance'),
+      Received: t('assets.received'),
+      Sent: t('assets.sent'),
+    })[getKindLabel(kind) as string] ?? getKindLabel(kind)
 
-    const formattedAmount = amount / Math.pow(10, selectedAsset.precision ?? 8)
-    return formattedAmount.toLocaleString('en-US', {
-      maximumFractionDigits: selectedAsset.precision,
-      minimumFractionDigits: 0,
-      useGrouping: true,
-    })
-  }
+  const statusText = (status: string | undefined) =>
+    status === 'Settled'
+      ? t('deposits.completed')
+      : status === 'Failed'
+        ? t('deposits.failed')
+        : t('btcHistory.pending')
 
   // Get unique statuses for filter dropdown
   const uniqueStatuses = Array.from(
@@ -364,7 +391,7 @@ export const Component = () => {
             options={[
               { label: t('assets.allStatuses'), value: 'all' },
               ...uniqueStatuses.map((status) => ({
-                label: status,
+                label: statusText(status),
                 value: status,
               })),
             ]}
@@ -413,38 +440,39 @@ export const Component = () => {
         <Table
           columns={[
             {
-              accessor: (transfer: Transfer) => (
+              accessor: (transfer: AssetTransfer) => (
                 <Badge size="sm" variant={getKindBadgeVariant(transfer.kind)}>
-                  {getKindLabel(transfer.kind)}
+                  {movesChannelFunds(transfer)
+                    ? t(
+                        transfer.kind === TransferKind.Send
+                          ? 'createChannel.step4.kind'
+                          : 'closeChannelModal.kind'
+                      )
+                    : kindText(transfer.kind)}
                 </Badge>
               ),
               className: 'col-span-1',
               header: t('assets.type'),
             },
             {
-              accessor: (transfer: Transfer) => (
+              accessor: (transfer: AssetTransfer) => (
                 <span
                   className={`text-sm font-semibold ${getKindColor(transfer.kind)}`}
                 >
-                  {transfer.kind === TransferKind.Send ? '-' : '+'}
-                  {formatAmount(
-                    transfer.requested_assignment
-                      ? getAssignmentAmount(transfer.requested_assignment)
-                      : 0
-                  )}
+                  {amountLabel(transfer)}
                 </span>
               ),
               className: 'col-span-1',
               header: t('assets.amount'),
             },
             {
-              accessor: (transfer: Transfer) =>
+              accessor: (transfer: AssetTransfer) =>
                 renderDateField((transfer.created_at || 0) * 1000),
               className: 'col-span-1',
               header: t('assets.date'),
             },
             {
-              accessor: (transfer: Transfer) =>
+              accessor: (transfer: AssetTransfer) =>
                 renderCopyableField(
                   transfer.txid || '',
                   true,
@@ -455,9 +483,9 @@ export const Component = () => {
               header: t('assets.transactionId'),
             },
             {
-              accessor: (transfer: Transfer) =>
+              accessor: (transfer: AssetTransfer) =>
                 renderStatusBadge(
-                  transfer.status || 'Unknown',
+                  statusText(transfer.status),
                   getStatusBadgeVariant(transfer.status)
                 ),
               className: 'col-span-1',
@@ -567,13 +595,7 @@ export const Component = () => {
                     {t('assets.amountLabel')}
                   </span>
                   <span className={`text-xs ${getKindColor(transfer.kind)}`}>
-                    {transfer.kind === TransferKind.Send ? '-' : '+'}
-                    {formatAmount(
-                      transfer.requested_assignment
-                        ? getAssignmentAmount(transfer.requested_assignment)
-                        : 0
-                    )}{' '}
-                    {getSelectedAsset()?.ticker}
+                    {amountLabel(transfer)}
                   </span>
                 </div>
 
@@ -582,7 +604,13 @@ export const Component = () => {
                     {t('assets.typeLabel')}
                   </span>
                   <Badge variant={getKindBadgeVariant(transfer.kind)}>
-                    {getKindLabel(transfer.kind)}
+                    {movesChannelFunds(transfer)
+                      ? t(
+                          transfer.kind === TransferKind.Send
+                            ? 'createChannel.step4.kind'
+                            : 'closeChannelModal.kind'
+                        )
+                      : kindText(transfer.kind)}
                   </Badge>
                 </div>
 
@@ -591,7 +619,7 @@ export const Component = () => {
                     {t('assets.statusLabel')}
                   </span>
                   <Badge variant={getStatusBadgeVariant(transfer.status)}>
-                    {transfer.status}
+                    {statusText(transfer.status)}
                   </Badge>
                 </div>
 

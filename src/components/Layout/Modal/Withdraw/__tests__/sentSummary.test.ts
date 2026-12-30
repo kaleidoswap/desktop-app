@@ -47,6 +47,24 @@ describe('buildSentSummary', () => {
     expect(s.reference).toBeUndefined()
   })
 
+  it('shows the asset of an invoice in whole units', () => {
+    const s = buildSentSummary(
+      {
+        amount: 7_000_000,
+        decodedInvoice: {
+          amt_msat: 3_000_000,
+          asset_amount: 7_000_000,
+          asset_id: 'rgb:usdt',
+        },
+      },
+      'lightning',
+      'hash',
+      'SAT',
+      [{ asset_id: 'rgb:usdt', precision: 6, ticker: 'USDT' }]
+    )
+    expect(s.amountLabel).toBe('7 USDT')
+  })
+
   it('still reports the kind without send data', () => {
     expect(buildSentSummary(null, 'lightning', 'h', 'SAT', [])).toEqual({
       kind: 'lightning',

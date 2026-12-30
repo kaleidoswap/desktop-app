@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 import BitcoinLogo from '../../assets/bitcoin-logo.svg'
 import RgbLogo from '../../assets/rgb-logo.svg'
 import { Button, Card } from '../../components/ui'
+import { ASSET_CHANNEL_PUSH_SATS } from '../../constants'
 import { TNewChannelForm } from '../../slices/channel/channel.slice'
 import { nodeApi } from '../../slices/nodeApi/nodeApi.slice'
 import { logger } from '../../utils/logger'
@@ -20,7 +21,6 @@ interface Props {
   error?: string
   onBack: VoidFunction
   onNext: VoidFunction
-  feeRates: Record<string, number>
   formData: TNewChannelForm
   onFormUpdate: (updates: Partial<TNewChannelForm>) => void
 }
@@ -34,7 +34,7 @@ const formatPubKey = (pubKey: string) => {
   return `${pubKey.slice(0, 8)}...${pubKey.slice(-8)}`
 }
 
-export const Step3 = ({ error, onBack, onNext, feeRates, formData }: Props) => {
+export const Step3 = ({ error, onBack, onNext, formData }: Props) => {
   const { t } = useTranslation()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [assetPrecision, setAssetPrecision] = useState<number>(8)
@@ -154,6 +154,7 @@ export const Step3 = ({ error, onBack, onNext, feeRates, formData }: Props) => {
 
         {/* Liquidity */}
         {(() => {
+          const giftSats = isAssetChannel ? ASSET_CHANNEL_PUSH_SATS : 0
           const outPct = 100
           const inPct = 0
           return (
@@ -166,13 +167,13 @@ export const Step3 = ({ error, onBack, onNext, feeRates, formData }: Props) => {
                 <div className="grid grid-cols-3 items-center text-xs mb-1">
                   <span className="flex items-center gap-1 text-purple-400 font-medium">
                     <ArrowUpRight className="w-3 h-3" />
-                    {formatNumber(formData.capacitySat)} sat
+                    {formatNumber(formData.capacitySat - giftSats)} sat
                   </span>
                   <span className="text-center text-content-tertiary text-[10px] font-semibold uppercase tracking-wider">
                     BTC
                   </span>
                   <span className="flex items-center gap-1 text-emerald-400 font-medium justify-end">
-                    0 sat
+                    {formatNumber(giftSats)} sat
                     <ArrowDownRight className="w-3 h-3" />
                   </span>
                 </div>
@@ -188,13 +189,18 @@ export const Step3 = ({ error, onBack, onNext, feeRates, formData }: Props) => {
                   <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-px bg-surface-high/80" />
                 </div>
                 <div className="grid grid-cols-3 text-[10px] text-content-tertiary mt-1">
-                  <span className="text-purple-400/70">Outbound</span>
+                  <span className="text-purple-400/70">{t('ux.canSend')}</span>
                   <span />
                   <span className="text-right text-emerald-400/70">
-                    Inbound
+                    {t('ux.canReceive')}
                   </span>
                 </div>
               </div>
+              {giftSats > 0 && (
+                <p className="mt-2 text-xs text-content-secondary">
+                  {t('setAside.gift', { amount: formatNumber(giftSats) })}
+                </p>
+              )}
               {/* RGB asset row */}
               {isAssetChannel && (
                 <div className="mt-3">
@@ -223,10 +229,12 @@ export const Step3 = ({ error, onBack, onNext, feeRates, formData }: Props) => {
                     <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-px bg-surface-high/80" />
                   </div>
                   <div className="grid grid-cols-3 text-[10px] mt-1">
-                    <span className="text-purple-400/70">Outbound</span>
+                    <span className="text-purple-400/70">
+                      {t('ux.canSend')}
+                    </span>
                     <span />
                     <span className="text-right text-emerald-400/70">
-                      Inbound
+                      {t('ux.canReceive')}
                     </span>
                   </div>
                 </div>
@@ -278,28 +286,13 @@ export const Step3 = ({ error, onBack, onNext, feeRates, formData }: Props) => {
           )}
         </div>
 
-        {/* Fee */}
-        <div className="flex items-center justify-between py-4">
-          <span className="text-sm text-content-secondary">
-            {t('createChannel.step3.transactionFeeRate')}
-          </span>
-          <div className="flex items-center gap-2">
-            <span className="text-white capitalize">{formData.fee}</span>
-            <span className="text-content-secondary text-sm">
-              · {feeRates[formData.fee]} sat/vB
-            </span>
-          </div>
-        </div>
-
         {/* Privacy */}
         <div className="flex items-center justify-between py-4 last:pb-0">
           <span className="text-sm text-content-secondary">
             {t('createChannel.step3.channelPrivacy')}
           </span>
           <span className="text-white capitalize">
-            {formData.public
-              ? t('createChannel.step3.public')
-              : t('createChannel.step3.private')}
+            {t('createChannel.step3.public')}
           </span>
         </div>
       </Card>
