@@ -4611,7 +4611,9 @@
     "overLightning": "Lightning can receive up to {{amount}} at once. This amount can only arrive on-chain.",
     "copyInvoice": "Copy invoice",
     "copyAddress": "Copy address",
-    "details": "Details"
+    "details": "Details",
+    "lessPrivate": "This code shows the payer the bitcoin address where the asset will be. A private code needs some bitcoin set aside first.",
+    "usePrivate": "Use a private code"
   },
   "sendView": {
     "to": "To whom? Paste an address or an invoice",

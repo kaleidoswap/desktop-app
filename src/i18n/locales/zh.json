@@ -4608,7 +4608,9 @@
     "overLightning": "闪电网络单次最多可接收 {{amount}}。该金额只能通过链上接收。",
     "copyInvoice": "复制发票",
     "copyAddress": "复制地址",
-    "details": "详情"
+    "details": "详情",
+    "lessPrivate": "此代码会让付款人看到存放资产的比特币地址。使用私密代码需要先预留一些比特币。",
+    "usePrivate": "使用私密代码"
   },
   "sendView": {
     "to": "付给谁？粘贴地址或发票",

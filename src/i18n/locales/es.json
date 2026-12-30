@@ -4617,7 +4617,9 @@
     "overLightning": "Lightning puede recibir hasta {{amount}} por pago. Este importe solo puede llegar on-chain.",
     "copyInvoice": "Copiar factura",
     "copyAddress": "Copiar dirección",
-    "details": "Detalles"
+    "details": "Detalles",
+    "lessPrivate": "Este código muestra a quien paga la dirección bitcoin donde estará el activo. Un código privado requiere apartar antes algo de bitcoin.",
+    "usePrivate": "Usar un código privado"
   },
   "sendView": {
     "to": "¿A quién? Pega una dirección o una factura",

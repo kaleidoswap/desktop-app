@@ -108,6 +108,7 @@ export const Step2 = ({ assetId, onClose, onPickAsset }: Props) => {
   const [usePrivacy, setUsePrivacy] = useState(defaultPrivacy)
   // Set once the user picks a mode by hand: only the default may fall back.
   const privacyPicked = useRef(false)
+  const [lessPrivate, setLessPrivate] = useState(false)
   const prevAmountRef = useRef<string>('')
 
   const {
@@ -339,6 +340,7 @@ export const Step2 = ({ assetId, onClose, onPickAsset }: Props) => {
       setNoColorableUtxos(false)
       setUsePrivacy(defaultPrivacy)
       privacyPicked.current = false
+      setLessPrivate(false)
     }
   }, [network, isBtc, defaultPrivacy])
 
@@ -457,6 +459,7 @@ export const Step2 = ({ assetId, onClose, onPickAsset }: Props) => {
         // The other mode needs nothing prepared, so receiving never stops here.
         if (usePrivacy && !privacyPicked.current && isUtxoError(res.error)) {
           setUsePrivacy(false)
+          setLessPrivate(true)
           return
         }
 
@@ -743,6 +746,12 @@ export const Step2 = ({ assetId, onClose, onPickAsset }: Props) => {
           : 'receiveView.assetOnchainHint'
       )
 
+  const pickPrivacy = (on: boolean) => {
+    privacyPicked.current = true
+    setLessPrivate(false)
+    setUsePrivacy(on)
+  }
+
   const quietAction = (
     icon: ReactNode,
     label: string,
@@ -907,6 +916,21 @@ export const Step2 = ({ assetId, onClose, onPickAsset }: Props) => {
                 <p className="mx-auto mt-1 max-w-sm text-sm text-content-secondary">
                   {qrHint}
                 </p>
+                {lessPrivate && !isBtc && network !== 'lightning' && (
+                  <p
+                    className="mx-auto mt-3 max-w-sm rounded-xl bg-status-warning-subtle p-3 text-sm text-content-primary"
+                    role="status"
+                  >
+                    {t('receiveView.lessPrivate')}{' '}
+                    <button
+                      className="font-medium text-brand hover:underline"
+                      onClick={() => pickPrivacy(true)}
+                      type="button"
+                    >
+                      {t('receiveView.usePrivate')}
+                    </button>
+                  </p>
+                )}
               </div>
             </>
           ) : loading || isBtc || !noColorableUtxos ? (
@@ -1054,10 +1078,7 @@ export const Step2 = ({ assetId, onClose, onPickAsset }: Props) => {
                     aria-checked={usePrivacy}
                     aria-label={t('depositModal.step2.privacy.title')}
                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${usePrivacy ? 'bg-primary' : 'bg-surface-high'}`}
-                    onClick={() => {
-                      privacyPicked.current = true
-                      setUsePrivacy(!usePrivacy)
-                    }}
+                    onClick={() => pickPrivacy(!usePrivacy)}
                     role="switch"
                     type="button"
                   >
