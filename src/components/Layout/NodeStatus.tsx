@@ -22,11 +22,16 @@ export function NodeStatus({
     pollingInterval: 30_000,
     skip: !read || !live,
   })
-  const { data: list } = nodeApi.useConnectedNodeChannelsQuery(undefined, {
+  // While live, share the pages' own list so the two never disagree.
+  const { data: list } = nodeApi.useListChannelsQuery(undefined, {
     pollingInterval: 30_000,
-    skip: !read,
+    skip: !read || !live,
   })
-  const channels = read ? list?.channels : undefined
+  const { data: connectedList } = nodeApi.useConnectedNodeChannelsQuery(
+    undefined,
+    { pollingInterval: 30_000, skip: !read || live }
+  )
+  const channels = read ? (live ? list : connectedList)?.channels : undefined
   const height = read && live ? chain?.height : undefined
   const [label, dot] = !name
     ? ['none', 'bg-content-tertiary']

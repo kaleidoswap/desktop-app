@@ -55,6 +55,7 @@ export function useTradingBalance(networkKey: string) {
     activity: current?.activity,
     assets: current?.balance?.assets ?? NO_ASSETS,
     heldSats: current?.heldSats,
+    pendingSats: current?.balance?.btc_pending_sat ?? 0,
     sats: availableSats(current?.balance ?? undefined),
     state,
   }

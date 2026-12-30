@@ -3650,7 +3650,9 @@
         "nothingSpent": "何も消費されていません。トランザクションは双方が署名した後にのみ送信されます。",
         "copyTx": "トランザクションIDをコピー",
         "close": "閉じる",
-        "background": "バックグラウンドで続行"
+        "background": "バックグラウンドで続行",
+        "assetShort": "{{need}} を売却しますが、すぐに使えるのは {{have}} です。",
+        "assetConfirming": "残りは承認待ちです。少し待ってから再試行してください。"
       },
       "book": {
         "makersOnline": "メイカー {{all}} 人中 {{on}} 人がオンライン",
@@ -4684,7 +4686,8 @@
     "status": {
       "active": "有効",
       "offline": "ピアがオフライン",
-      "opening": "開設中"
+      "opening": "開設中",
+      "closing": "閉鎖中"
     },
     "close": "チャネルを閉じる",
     "advanced": "詳細設定",
@@ -4781,6 +4784,7 @@
     "sellAmount": "{{amount}} を売却",
     "waiting": "待機中",
     "negotiating": "交渉中",
-    "confirming": "承認中 {{have}}/{{need}}"
+    "confirming": "承認中 {{have}}/{{need}}",
+    "pending": "{{amount}} 承認待ち"
   }
 }

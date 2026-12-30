@@ -63,6 +63,9 @@ interface LiveChannel {
   asset_local_amount?: number | null
 }
 
+const isListed = (item: ClosingChannel, listed: LiveChannel[]) =>
+  listed.some((channel) => channel.channel_id === item.channelId)
+
 const SEEN_KEY = 'seenChannels'
 type Seen = Record<string, ClosingChannel[]>
 
@@ -112,18 +115,22 @@ export function noticeClosedChannels(
   return gone.length
 }
 
-/** Sats of closed channels that have not shown up on-chain yet. */
+/** Sats of closed channels that have not shown up on-chain yet. One still listed counts there. */
 export function closingSats(
   account: string,
   transactions: Transaction[] | undefined,
-  now = Date.now() / 1000
+  now = Date.now() / 1000,
+  listed: LiveChannel[] = []
 ): number {
   if (!transactions) return 0
   const arrivals = transactions.filter((tx) => tx.received && !tx.sent)
   return read()
     .filter(
       (item) =>
-        item.account === account && item.sats > 0 && now - item.at < MAX_AGE
+        item.account === account &&
+        item.sats > 0 &&
+        now - item.at < MAX_AGE &&
+        !isListed(item, listed)
     )
     .reduce((sum, item) => {
       // What arrives is the balance less the fees of closing and sweeping.
@@ -144,7 +151,8 @@ export function closingAssetUnits(
   account: string,
   assetId: string,
   transfers: Transfer[] | undefined,
-  now = Date.now() / 1000
+  now = Date.now() / 1000,
+  listed: LiveChannel[] = []
 ): number {
   if (!transfers) return 0
   const arrivals = transfers.filter(
@@ -155,7 +163,8 @@ export function closingAssetUnits(
       (item) =>
         item.account === account &&
         item.assetId === assetId &&
-        now - item.at < MAX_AGE
+        now - item.at < MAX_AGE &&
+        !isListed(item, listed)
     )
     .reduce((sum, item) => {
       const index = arrivals.findIndex(

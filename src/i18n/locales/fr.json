@@ -3650,7 +3650,9 @@
         "nothingSpent": "Rien n’a été dépensé : la transaction n’est envoyée qu’une fois les deux parties signées.",
         "copyTx": "Copier l’ID de transaction",
         "close": "Fermer",
-        "background": "Continuer en arrière-plan"
+        "background": "Continuer en arrière-plan",
+        "assetShort": "Vous vendez {{need}} et avez {{have}} disponibles.",
+        "assetConfirming": "Le reste est en cours de confirmation. Réessayez dans un instant."
       },
       "book": {
         "makersOnline": "{{on}} makers en ligne sur {{all}}",
@@ -4684,7 +4686,8 @@
     "status": {
       "active": "actif",
       "offline": "pair hors ligne",
-      "opening": "en cours d'ouverture"
+      "opening": "en cours d'ouverture",
+      "closing": "en cours de fermeture"
     },
     "close": "Fermer le canal",
     "advanced": "Avancé",
@@ -4781,6 +4784,7 @@
     "sellAmount": "Vente {{amount}}",
     "waiting": "En attente",
     "negotiating": "Négociation",
-    "confirming": "Confirmation {{have}}/{{need}}"
+    "confirming": "Confirmation {{have}}/{{need}}",
+    "pending": "{{amount}} en cours de confirmation"
   }
 }

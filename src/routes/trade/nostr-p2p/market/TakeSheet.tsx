@@ -42,6 +42,8 @@ interface Props {
   onDeposit?: () => void
   onClose: () => void
   onChanged: () => void
+  /** At least one maker was asked, so the offer is no longer up for review. */
+  onStarted?: () => void
 }
 
 const order = ['requested', 'signing', 'confirming', 'settled'] as const
@@ -58,6 +60,7 @@ export function TakeSheet({
   onDeposit,
   onClose,
   onChanged,
+  onStarted,
 }: Props) {
   const tr = useTr()
   const { t } = useTranslation()
@@ -104,6 +107,8 @@ export function TakeSheet({
     settlement?.reserveSat ?? null,
     balance ? availableSats(balance) : null
   )
+  const held = balance?.assets.find((a) => a.asset_id === first.asset_id)
+  const assetShort = !buying && (held?.spendable ?? 0) < assetBase
   const unverified = orders.some((o) => !o.verified)
   const imitation = orders.find((o) => o.impersonates)?.impersonates ?? null
   const away = orders.some((o) => o.away)
@@ -159,7 +164,8 @@ export function TakeSheet({
           : String(failed.reason)
       )
     // A refusal before any trade exists is not a swap in progress.
-    if (!results.some((r) => r.status === 'fulfilled')) setStartedAt(null)
+    if (results.some((r) => r.status === 'fulfilled')) onStarted?.()
+    else setStartedAt(null)
     setBusy(false)
     onChanged()
   }
@@ -388,6 +394,20 @@ export function TakeSheet({
                 )}
               </div>
             )}
+            {assetShort && balance && (
+              <p className="rounded-xl bg-status-warning-subtle p-3 text-caption text-content-primary">
+                {tr(
+                  'take.assetShort',
+                  'This sells {{need}} and you have {{have}} ready to use.',
+                  {
+                    have: `${fmtUnits(held?.spendable ?? 0, first.precision)} ${ticker}`,
+                    need: asset,
+                  }
+                )}
+                {(held?.total ?? 0) >= assetBase &&
+                  ` ${tr('take.assetConfirming', 'The rest is still confirming. Try again in a moment.')}`}
+              </p>
+            )}
             {funds === 'unknown' && (
               <p className="rounded-xl bg-status-warning-subtle p-3 text-caption text-content-primary">
                 {t('p2pUx.reserveUnknown', {
@@ -397,7 +417,9 @@ export function TakeSheet({
               </p>
             )}
             <Button
-              disabled={busy || (unverified && !checked) || funds !== 'ok'}
+              disabled={
+                busy || (unverified && !checked) || funds !== 'ok' || assetShort
+              }
               onClick={() => void confirm()}
               type="button"
             >

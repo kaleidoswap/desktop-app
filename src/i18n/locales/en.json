@@ -3644,7 +3644,9 @@
         "nothingSpent": "Nothing was spent: the transaction is only sent once both sides have signed.",
         "copyTx": "Copy transaction ID",
         "close": "Close",
-        "background": "Keep going in the background"
+        "background": "Keep going in the background",
+        "assetShort": "This sells {{need}} and you have {{have}} ready to use.",
+        "assetConfirming": "The rest is still confirming. Try again in a moment."
       },
       "book": {
         "makersOnline": "{{on}} of {{all}} makers online",
@@ -4678,7 +4680,8 @@
     "status": {
       "active": "active",
       "offline": "peer offline",
-      "opening": "opening"
+      "opening": "opening",
+      "closing": "closing"
     },
     "close": "Close channel",
     "advanced": "Advanced",
@@ -4775,6 +4778,7 @@
     "sellAmount": "Sell {{amount}}",
     "waiting": "Waiting",
     "negotiating": "Negotiating",
-    "confirming": "Confirming {{have}}/{{need}}"
+    "confirming": "Confirming {{have}}/{{need}}",
+    "pending": "{{amount}} confirming"
   }
 }

@@ -3644,7 +3644,9 @@
         "nothingSpent": "Non è stato speso nulla: la transazione viene inviata solo quando entrambe le parti hanno firmato.",
         "copyTx": "Copia l'ID della transazione",
         "close": "Chiudi",
-        "background": "Continua in background"
+        "background": "Continua in background",
+        "assetShort": "Qui vendi {{need}} e ne hai {{have}} pronti da usare.",
+        "assetConfirming": "Il resto è ancora in conferma. Riprova tra poco."
       },
       "book": {
         "makersOnline": "{{on}} maker online su {{all}}",
@@ -4678,7 +4680,8 @@
     "status": {
       "active": "attivo",
       "offline": "peer non collegato",
-      "opening": "in apertura"
+      "opening": "in apertura",
+      "closing": "in chiusura"
     },
     "close": "Chiudi canale",
     "advanced": "Avanzate",
@@ -4775,6 +4778,7 @@
     "sellAmount": "Vendi {{amount}}",
     "waiting": "In attesa",
     "negotiating": "In trattativa",
-    "confirming": "In conferma {{have}}/{{need}}"
+    "confirming": "In conferma {{have}}/{{need}}",
+    "pending": "{{amount}} in conferma"
   }
 }

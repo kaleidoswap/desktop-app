@@ -55,6 +55,11 @@ export function swapEntryPath(mainnet: boolean): string {
   return mainnet ? MAINNET_SWAP_PATH : P2P_SWAP_PATH
 }
 
+/** Like the swap entry, but an open trading wallet always lands on the book, even an empty one. */
+export function marketEntryPath(mainnet: boolean): string {
+  return `${swapEntryPath(mainnet)}?view=book`
+}
+
 /**
  * `init` on the Lightning node accepts a password and returns a new mnemonic.
  * It cannot take the on-chain wallet phrase, so a local node is always a second seed.

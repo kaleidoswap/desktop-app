@@ -13,7 +13,7 @@ import {
 import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
-import { homePath, makerPath, swapEntryPath } from '../../app/ia/routing'
+import { homePath, makerPath, marketEntryPath } from '../../app/ia/routing'
 import {
   CHANNELS_PATH,
   KALEIDO_MIND_PATH,
@@ -34,7 +34,10 @@ import {
   lastWalletContext,
   rememberWalletContext,
 } from '../../routes/p2p-home/navigation'
-import { rememberNodeWalletNetwork } from '../../routes/p2p-home/networks'
+import {
+  rememberNodeWalletNetwork,
+  useNodeConnected,
+} from '../../routes/p2p-home/networks'
 import { AppVersion } from '../AppVersion'
 import { SupportModal } from '../SupportModal'
 import { LanguagePicker } from './LanguagePicker'
@@ -112,11 +115,14 @@ export function DesktopFrame({
       : context
   const mainnet = walletContext === 'mainnet'
   const walletTo = hasNode ? WALLET_DASHBOARD_PATH : homePath(mainnet)
-  const nodeTo = hasNode
-    ? CHANNELS_PATH
-    : mainnet
-      ? MAINNET_NODE_PATH
-      : P2P_NODE_PATH
+  // From the market too, a connected node opens straight on its channels.
+  const nodeConnected = useNodeConnected(mainnet)
+  const nodeTo =
+    hasNode || nodeConnected
+      ? CHANNELS_PATH
+      : mainnet
+        ? MAINNET_NODE_PATH
+        : P2P_NODE_PATH
   const HeaderTitle =
     section === 'activity' || (section === 'wallet' && context !== 'node')
       ? 'h1'
@@ -132,7 +138,7 @@ export function DesktopFrame({
       icon: 'bar_chart',
       label: t('marketNode.market'),
       section: 'market',
-      to: swapEntryPath(mainnet),
+      to: marketEntryPath(mainnet),
     },
     {
       icon: 'hub',

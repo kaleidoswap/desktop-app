@@ -133,3 +133,41 @@ describe('take progress', () => {
     ).toBeInTheDocument()
   })
 })
+
+describe('selling into a buy offer', () => {
+  const open = (total: number, spendable: number) =>
+    render(
+      <TakeSheet
+        balance={{
+          ...balance(100_000),
+          assets: [
+            {
+              asset_id: 'rgb:demo',
+              name: 'Demo',
+              precision: 0,
+              spendable,
+              ticker: 'DEMO',
+              total,
+            } as Balance['assets'][number],
+          ],
+        }}
+        info={info()}
+        onChanged={vi.fn()}
+        onClose={vi.fn()}
+        orders={[{ ...order(), side: 'buy' }]}
+        trades={[]}
+      />
+    )
+
+  it('waits for an asset that is still confirming', () => {
+    open(1000, 0)
+    expect(screen.getByText(/still confirming/)).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Confirm sale' })).toBeDisabled()
+  })
+
+  it('allows the sale once enough is ready', () => {
+    open(1000, 1000)
+    expect(screen.queryByText(/ready to use/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Confirm sale' })).toBeEnabled()
+  })
+})

@@ -35,6 +35,7 @@ import {
   CHANNEL_SORTS,
   type ChannelFilter,
   type ChannelSort,
+  channelState,
   listedChannels,
   matchesFilter,
 } from './list'
@@ -61,7 +62,9 @@ export const Component = () => {
     pollingInterval: 30_000,
   })
   const backup = useBackup({ nodeSettings: account })
-  const [loadPeers, peers] = nodeApi.endpoints.listPeers.useLazyQuery()
+  const [loadPeers, peers] = nodeApi.endpoints.listPeers.useLazyQuery({
+    pollingInterval: 30_000,
+  })
   const { copied, copy } = useCopyToClipboard()
   const [details, setDetails] = useState<Channel | null>(null)
   const [closing, setClosing] = useState<Channel | null>(null)
@@ -453,11 +456,7 @@ function ChannelRow({
   const peer =
     channel.peer_alias ||
     (channel.peer_pubkey ? `${channel.peer_pubkey.slice(0, 10)}…` : '')
-  const status = channel.is_usable
-    ? 'active'
-    : channel.ready
-      ? 'offline'
-      : 'opening'
+  const status = channelState(channel)
 
   return (
     <li className="rounded-xl bg-surface-overlay px-4 py-3.5">
@@ -477,7 +476,8 @@ function ChannelRow({
           </p>
         </div>
         <button
-          className="rounded-lg px-3 py-1.5 text-sm text-content-secondary transition-colors hover:bg-surface-high hover:text-content-primary"
+          className="rounded-lg px-3 py-1.5 text-sm text-content-secondary transition-colors hover:bg-surface-high hover:text-content-primary disabled:hidden"
+          disabled={status === 'closing'}
           onClick={onClose}
           type="button"
         >

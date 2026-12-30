@@ -3644,7 +3644,9 @@
         "nothingSpent": "Es wurde nichts ausgegeben: Die Transaktion wird erst gesendet, wenn beide Seiten signiert haben.",
         "copyTx": "Transaktions-ID kopieren",
         "close": "Schließen",
-        "background": "Im Hintergrund weiterlaufen lassen"
+        "background": "Im Hintergrund weiterlaufen lassen",
+        "assetShort": "Du verkaufst {{need}} und hast {{have}} verfügbar.",
+        "assetConfirming": "Der Rest wird noch bestätigt. Versuche es gleich noch einmal."
       },
       "book": {
         "makersOnline": "{{on}} von {{all}} Makern online",
@@ -4678,7 +4680,8 @@
     "status": {
       "active": "aktiv",
       "offline": "Peer offline",
-      "opening": "wird geöffnet"
+      "opening": "wird geöffnet",
+      "closing": "wird geschlossen"
     },
     "close": "Kanal schließen",
     "advanced": "Erweitert",
@@ -4775,6 +4778,7 @@
     "sellAmount": "Verkauf {{amount}}",
     "waiting": "Wartet",
     "negotiating": "Verhandlung",
-    "confirming": "Bestätigung {{have}}/{{need}}"
+    "confirming": "Bestätigung {{have}}/{{need}}",
+    "pending": "{{amount}} in Bestätigung"
   }
 }

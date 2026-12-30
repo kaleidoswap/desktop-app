@@ -3641,7 +3641,9 @@
         "nothingSpent": "没有花费任何资金：只有双方都签名后，交易才会发出。",
         "copyTx": "复制交易 ID",
         "close": "关闭",
-        "background": "转入后台继续"
+        "background": "转入后台继续",
+        "assetShort": "此次卖出 {{need}},你目前可用 {{have}}。",
+        "assetConfirming": "其余部分仍在确认中。请稍后再试。"
       },
       "book": {
         "makersOnline": "{{all}} 位挂单者中有 {{on}} 位在线",
@@ -4675,7 +4677,8 @@
     "status": {
       "active": "活跃",
       "offline": "节点离线",
-      "opening": "开启中"
+      "opening": "开启中",
+      "closing": "关闭中"
     },
     "close": "关闭通道",
     "advanced": "高级",
@@ -4772,6 +4775,7 @@
     "sellAmount": "卖出 {{amount}}",
     "waiting": "等待中",
     "negotiating": "协商中",
-    "confirming": "确认中 {{have}}/{{need}}"
+    "confirming": "确认中 {{have}}/{{need}}",
+    "pending": "{{amount}} 确认中"
   }
 }

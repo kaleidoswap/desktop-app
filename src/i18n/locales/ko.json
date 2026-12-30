@@ -3644,7 +3644,9 @@
         "nothingSpent": "아무것도 사용되지 않았습니다. 트랜잭션은 양측이 서명한 후에만 전송됩니다.",
         "copyTx": "트랜잭션 ID 복사",
         "close": "닫기",
-        "background": "백그라운드에서 계속"
+        "background": "백그라운드에서 계속",
+        "assetShort": "{{need}}을(를) 판매하지만 바로 쓸 수 있는 것은 {{have}}입니다.",
+        "assetConfirming": "나머지는 아직 확인 중입니다. 잠시 후 다시 시도하세요."
       },
       "book": {
         "makersOnline": "메이커 {{all}}명 중 {{on}}명 온라인",
@@ -4678,7 +4680,8 @@
     "status": {
       "active": "활성",
       "offline": "피어 오프라인",
-      "opening": "여는 중"
+      "opening": "여는 중",
+      "closing": "닫는 중"
     },
     "close": "채널 닫기",
     "advanced": "고급",
@@ -4775,6 +4778,7 @@
     "sellAmount": "{{amount}} 판매",
     "waiting": "대기 중",
     "negotiating": "협상 중",
-    "confirming": "확인 중 {{have}}/{{need}}"
+    "confirming": "확인 중 {{have}}/{{need}}",
+    "pending": "{{amount}} 확인 중"
   }
 }

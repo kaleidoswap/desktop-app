@@ -21,6 +21,7 @@ const open = async (
         <MarketPanel
           activity={activity}
           heldSats={20_400}
+          pendingSats={21_200}
           readySats={412_300}
           to="/market"
         />
@@ -47,7 +48,9 @@ it('lists open offers and running trades, and leaves out finished ones', async (
   expect(screen.getAllByRole('listitem')).toHaveLength(2)
   expect(screen.getByText('Confirming 1/3')).toBeVisible()
   expect(screen.getByText('Sell 100 DEMO')).toBeVisible()
-  expect(screen.getByText(/412,300 sats/)).toHaveTextContent('20,400 sats')
+  expect(screen.getByText(/412,300 sats/)).toHaveTextContent(
+    'Ready to trade: 412,300 sats · 21,200 sats confirming · 20,400 sats more held with assets'
+  )
 })
 
 it('does not claim an empty market when the wallet is closed', async () => {

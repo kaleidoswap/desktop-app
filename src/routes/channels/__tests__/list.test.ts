@@ -1,7 +1,12 @@
 import { expect, it } from 'vitest'
 
 import type { Channel } from '../../../slices/nodeApi/nodeApi.slice'
-import { type ChannelFilter, type ChannelSort, listedChannels } from '../list'
+import {
+  type ChannelFilter,
+  type ChannelSort,
+  channelState,
+  listedChannels,
+} from '../list'
 
 const channel = (extra: Partial<Channel>) => extra as Channel
 const channels = [
@@ -20,6 +25,7 @@ const channels = [
     is_usable: false,
     outbound_balance_msat: 290,
     public: false,
+    ready: true,
   }),
   channel({
     asset_id: 'rgb:usdt',
@@ -43,6 +49,11 @@ it('filters channels', () => {
   expect(ids('private')).toEqual(['mostly-ours'])
 })
 
+it('does not flag a channel that is still opening', () => {
+  const opening = channel({ is_usable: false, ready: false })
+  expect(listedChannels([opening], 'attention', 'mostBalanced')).toEqual([])
+})
+
 it('sorts channels, judging an asset channel by its asset balance', () => {
   expect(ids('all', 'capacityLowToHigh')).toEqual([
     'even',
@@ -52,4 +63,14 @@ it('sorts channels, judging an asset channel by its asset balance', () => {
   expect(ids('all', 'inboundHighToLow')[0]).toBe('even')
   expect(ids('all', 'outboundHighToLow')[0]).toBe('mostly-ours')
   expect(ids('all', 'mostBalanced')).toEqual(['even', 'usdt', 'mostly-ours'])
+})
+
+it('does not take a closing channel for one that is opening', () => {
+  const closing = channel({
+    is_usable: false,
+    ready: false,
+    status: 'Closing' as Channel['status'],
+  })
+  expect(channelState(closing)).toBe('closing')
+  expect(listedChannels([closing], 'attention', 'mostBalanced')).toEqual([])
 })

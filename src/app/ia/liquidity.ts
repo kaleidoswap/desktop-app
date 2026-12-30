@@ -1,6 +1,7 @@
 export interface ChannelLiquidity {
   ready?: boolean
   is_usable?: boolean
+  status?: string
   inbound_balance_msat?: number
   local_balance_sat?: number
 }
@@ -39,7 +40,9 @@ export function largestPaymentSats(
 /** Own sats in channels that are still opening. */
 export function openingSats(channels: ChannelLiquidity[]): number {
   return lightningBalanceSats(
-    channels.filter((channel) => channel.ready === false)
+    channels.filter(
+      (channel) => channel.ready === false && channel.status !== 'Closing'
+    )
   )
 }
 

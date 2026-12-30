@@ -14,6 +14,16 @@ export const CHANNEL_SORTS = [
 ] as const
 export type ChannelSort = (typeof CHANNEL_SORTS)[number]
 
+export function channelState(channel: Channel) {
+  if (channel.status === 'Closing') return 'closing'
+  if (channel.is_usable) return 'active'
+  return channel.ready ? 'offline' : 'opening'
+}
+
+/** Open, but its peer cannot be reached. Opening or closing is not a problem. */
+export const needsAttention = (channel: Channel) =>
+  channelState(channel) === 'offline'
+
 export function matchesFilter(channel: Channel, filter: ChannelFilter) {
   switch (filter) {
     case 'bitcoin':
@@ -21,7 +31,7 @@ export function matchesFilter(channel: Channel, filter: ChannelFilter) {
     case 'assets':
       return !!channel.asset_id
     case 'attention':
-      return !channel.is_usable
+      return needsAttention(channel)
     case 'public':
       return channel.public === true
     case 'private':

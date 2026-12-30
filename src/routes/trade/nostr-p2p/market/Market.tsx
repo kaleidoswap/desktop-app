@@ -701,6 +701,7 @@ function SignedMarket({
             refreshAll()
           }}
           onDeposit={deposit}
+          onStarted={() => setOfferId(null)}
           onSwitch={(o) => setTaking([o])}
           orders={taking}
           trades={trades.data ?? []}

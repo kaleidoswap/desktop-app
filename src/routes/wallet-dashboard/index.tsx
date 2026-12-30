@@ -7,7 +7,7 @@ import {
   lightningBalanceSats,
   openingSats,
 } from '../../app/ia/liquidity'
-import { swapEntryPath } from '../../app/ia/routing'
+import { marketEntryPath, swapEntryPath } from '../../app/ia/routing'
 import {
   CHANNELS_PATH,
   MAINNET_WALLET_PATH,
@@ -195,7 +195,9 @@ function NodeWallet({ network }: { network: string }) {
         closingAssetUnits(
           closingAccount(account),
           asset.asset_id,
-          transfers[asset.asset_id]
+          transfers[asset.asset_id],
+          undefined,
+          channels
         ),
       precision: asset.precision ?? 0,
       ticker: asset.ticker,
@@ -231,7 +233,12 @@ function NodeWallet({ network }: { network: string }) {
           heldWithAssets: colored?.spendable ?? 0,
           incomingSats:
             Math.max(0, (vanilla?.future ?? 0) - (vanilla?.spendable ?? 0)) +
-            closingSats(closingAccount(account), history?.transactions),
+            closingSats(
+              closingAccount(account),
+              history?.transactions,
+              undefined,
+              channels
+            ),
           lightningLimitSats: largestPaymentSats(channels),
           lightningOpeningSats: openingSats(channels),
           lightningSats: channelsResponse.data
@@ -276,8 +283,9 @@ function NodeWallet({ network }: { network: string }) {
                 onOpen={
                   testWallet ? () => saveNetwork(testWallet.key) : undefined
                 }
+                pendingSats={trading.pendingSats}
                 readySats={trading.sats}
-                to={swapEntryPath(mainnet)}
+                to={marketEntryPath(mainnet)}
               />
             )}
           </>

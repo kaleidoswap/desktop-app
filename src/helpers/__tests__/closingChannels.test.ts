@@ -93,3 +93,9 @@ it('does not take other cases for a closed channel', () => {
   )
   expect(noticeClosedChannels('a', 'node', [], at + 90)).toBe(0)
 })
+
+it('leaves a closing channel to the list while the node still has it', () => {
+  rememberClosing({ account: 'a', at, channelId: 'one', sats: 1000 })
+  expect(closingSats('a', [], at + 5, [channel('one')])).toBe(0)
+  expect(closingSats('a', [], at + 60, [])).toBe(1000)
+})

@@ -6,6 +6,7 @@ import { formatBitcoinAmount } from '../../helpers/number'
 import { useSettings } from '../../hooks/useSettings'
 import type { Channel } from '../../slices/nodeApi/nodeApi.slice'
 import type { Order, Trade } from '../../routes/trade/nostr-p2p/api'
+import { needsAttention } from '../../routes/channels/list'
 import {
   fmtTradeAmount,
   fmtUnits,
@@ -37,7 +38,7 @@ export function NodePanel({
   const reachability = useAppSelector((state) => state.node.reachability)
   const usable = channels?.filter((channel) => channel.is_usable) ?? []
   const { inboundSat, outboundSat } = summarizeChannelBalances(usable)
-  const attention = (channels?.length ?? 0) - usable.length
+  const attention = channels?.filter(needsAttention).length ?? 0
   const [state, dot] =
     reachability === 'reachable'
       ? ['connected', 'bg-status-success']
@@ -98,6 +99,7 @@ export function MarketPanel({
   activity,
   heldSats,
   onOpen,
+  pendingSats = 0,
   readySats,
   to,
 }: {
@@ -105,6 +107,8 @@ export function MarketPanel({
   activity?: MarketActivity
   heldSats?: number
   onOpen?: () => void
+  /** On their way back from a swap or in from a deposit. */
+  pendingSats?: number
   readySats?: number
   to: string
 }) {
@@ -163,6 +167,8 @@ export function MarketPanel({
       {activity && readySats !== undefined && (
         <p className="mt-2 text-sm text-content-secondary">
           {t('marketNode.ready', { amount: sats(readySats) })}
+          {pendingSats > 0 &&
+            ` · ${t('marketNode.pending', { amount: sats(pendingSats) })}`}
           {!!heldSats &&
             ` · ${t('marketNode.held', { amount: sats(heldSats) })}`}
         </p>

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
-import { swapEntryPath } from '../../app/ia/routing'
+import { marketEntryPath, swapEntryPath } from '../../app/ia/routing'
 import {
   desktopPathname,
   MAINNET_ACTIVITY_PATH,
@@ -147,8 +147,9 @@ function OnchainOnly({ mainnet }: { mainnet: boolean }) {
           <MarketPanel
             activity={current?.activity}
             heldSats={current?.heldSats}
+            pendingSats={btc.pending}
             readySats={balance && btc.ready}
-            to={swapEntryPath(mainnet)}
+            to={marketEntryPath(mainnet)}
           />
         )
       }
