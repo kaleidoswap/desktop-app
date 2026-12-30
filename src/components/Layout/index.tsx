@@ -47,6 +47,7 @@ import { rememberProfile } from '../../routes/p2p-home/navigation'
 import { uiSliceActions } from '../../slices/ui/ui.slice'
 import { BackupModal } from '../BackupModal'
 import { useBackup } from '../../hooks/useBackup'
+import { useClosedChannels } from '../../hooks/useClosedChannels'
 import { useDcaScheduler } from '../../hooks/useDcaScheduler'
 import { useLimitOrderScheduler } from '../../hooks/useLimitOrderScheduler'
 import { useNwcAutostart } from '../../hooks/useNwcAutostart'
@@ -358,6 +359,7 @@ export const Layout = (props: Props) => {
     nodeLifecycle.status === 'Stopping'
 
   useTransferSync(shouldPoll)
+  useClosedChannels(shouldPoll)
 
   useNodeReachabilityMonitor({
     accountKey: nodeSettingsData?.name,

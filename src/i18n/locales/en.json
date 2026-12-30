@@ -786,7 +786,8 @@
     "errorMessage": "Failed to close channel: {{error}}",
     "started": "The channel is closing. The funds are back on-chain in about an hour.",
     "forcedStarted": "The channel is closing. The funds are back in about a day: open the app again after that.",
-    "kind": "Channel closing"
+    "kind": "Channel closing",
+    "closedElsewhere": "A channel was closed. Its funds go back to your on-chain wallet by themselves: until then you see them as incoming."
   },
   "errorBoundary": {
     "pageNotFound": "Page Not Found",

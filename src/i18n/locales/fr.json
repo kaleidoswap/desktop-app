@@ -786,7 +786,8 @@
     "errorMessage": "Impossible de fermer le canal : {{error}}",
     "started": "Le canal se ferme. Les fonds reviennent on-chain dans une heure environ.",
     "forcedStarted": "Le canal se ferme. Les fonds reviennent dans un jour environ : rouvrez l’app après ce délai.",
-    "kind": "Fermeture de canal"
+    "kind": "Fermeture de canal",
+    "closedElsewhere": "Un canal a été fermé. Ses fonds reviennent d’eux-mêmes dans votre wallet on-chain : d’ici là, ils apparaissent en attente."
   },
   "errorBoundary": {
     "pageNotFound": "Page introuvable",

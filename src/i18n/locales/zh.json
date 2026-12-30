@@ -786,7 +786,8 @@
     "errorMessage": "关闭通道失败：{{error}}",
     "started": "通道正在关闭。资金约一小时后回到链上。",
     "forcedStarted": "通道正在关闭。资金约一天后返回：请在那之后重新打开应用。",
-    "kind": "关闭通道"
+    "kind": "关闭通道",
+    "closedElsewhere": "一个通道已关闭。资金会自动回到您的链上钱包，在此之前显示为即将到账。"
   },
   "errorBoundary": {
     "pageNotFound": "页面未找到",

@@ -786,7 +786,8 @@
     "errorMessage": "Kanal konnte nicht geschlossen werden: {{error}}",
     "started": "Der Kanal wird geschlossen. Das Guthaben ist in etwa einer Stunde wieder on-chain.",
     "forcedStarted": "Der Kanal wird geschlossen. Das Guthaben ist in etwa einem Tag zurück: Öffne die App danach wieder.",
-    "kind": "Kanalschließung"
+    "kind": "Kanalschließung",
+    "closedElsewhere": "Ein Kanal wurde geschlossen. Das Guthaben kehrt von selbst in deine On-Chain-Wallet zurück: Bis dahin siehst du es als eingehend."
   },
   "errorBoundary": {
     "pageNotFound": "Seite nicht gefunden",

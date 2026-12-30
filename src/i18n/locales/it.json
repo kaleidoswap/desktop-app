@@ -786,7 +786,8 @@
     "errorMessage": "Impossibile chiudere il canale: {{error}}",
     "started": "Il canale si sta chiudendo. I fondi tornano on-chain tra circa un'ora.",
     "forcedStarted": "Il canale si sta chiudendo. I fondi tornano tra circa un giorno: riapri l'app dopo quel momento.",
-    "kind": "Chiusura canale"
+    "kind": "Chiusura canale",
+    "closedElsewhere": "Un canale è stato chiuso. I suoi fondi tornano da soli nel tuo wallet on-chain: fino ad allora li vedi in arrivo."
   },
   "errorBoundary": {
     "pageNotFound": "Pagina Non Trovata",

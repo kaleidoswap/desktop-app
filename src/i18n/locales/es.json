@@ -786,7 +786,8 @@
     "errorMessage": "Error al cerrar el canal: {{error}}",
     "started": "El canal se está cerrando. Los fondos vuelven on-chain en aproximadamente una hora.",
     "forcedStarted": "El canal se está cerrando. Los fondos vuelven en cerca de un día: vuelve a abrir la app después.",
-    "kind": "Cierre de canal"
+    "kind": "Cierre de canal",
+    "closedElsewhere": "Se ha cerrado un canal. Sus fondos vuelven solos a tu wallet on-chain: hasta entonces los ves como entrantes."
   },
   "errorBoundary": {
     "pageNotFound": "Página No Encontrada",
