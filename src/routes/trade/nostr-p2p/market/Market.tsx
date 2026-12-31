@@ -446,11 +446,11 @@ function SignedMarket({
           market && 'lg:grid-cols-[minmax(0,1fr)_21rem]'
         )}
       >
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="@container flex min-w-0 flex-col gap-4">
           <div
             className={cx(
               'grid min-w-0 items-start gap-4',
-              market && 'xl:grid-cols-[minmax(0,1fr)_13.5rem]'
+              market && '@min-[46rem]:grid-cols-[minmax(0,1fr)_13.5rem]'
             )}
           >
             <section className={cx(cardSurface.secondary, 'min-w-0')}>

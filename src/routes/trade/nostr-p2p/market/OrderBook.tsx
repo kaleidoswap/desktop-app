@@ -66,7 +66,7 @@ export function OrderBook({
         <button
           aria-pressed={o.order_id === selectedId}
           className={cx(
-            'group relative grid w-full grid-cols-[1fr_1fr_1.1fr_1.5fr] items-center gap-2 rounded-lg px-2.5 py-2 text-left text-caption tabular-nums transition-colors',
+            'group relative grid w-full grid-cols-[1.2fr_1.3fr_1.2fr_0.8fr] @min-[27rem]:grid-cols-[1fr_1fr_1.1fr_1.5fr] items-center gap-1.5 @min-[27rem]:gap-2 rounded-lg px-2.5 py-2 text-left text-caption tabular-nums transition-colors',
             !o.mine && 'hover:bg-surface-raised',
             o.mine && 'cursor-default',
             o.order_id === selectedId && 'ring-1 ring-inset ring-primary',
@@ -131,15 +131,24 @@ export function OrderBook({
           >
             {o.mine && (
               <span className="rounded-full bg-primary/15 px-1.5 text-tiny text-primary">
-                {pendingRelay?.has(o.order_id)
-                  ? tr('book.youLive', 'you · live')
-                  : tr('book.you', 'you')}
+                {pendingRelay?.has(o.order_id) ? (
+                  <>
+                    <span className="@min-[27rem]:hidden">
+                      {tr('book.you', 'you')}
+                    </span>
+                    <span className="hidden @min-[27rem]:inline">
+                      {tr('book.youLive', 'you · live')}
+                    </span>
+                  </>
+                ) : (
+                  tr('book.you', 'you')
+                )}
               </span>
             )}
             {!o.mine && (
               <>
                 <NostrAvatar npub={o.maker_npub ?? o.maker} size={18} />
-                <span className="truncate">
+                <span className="hidden truncate @min-[27rem]:inline">
                   {short(o.maker_npub ?? o.maker, 4)}
                 </span>
                 <span
@@ -171,7 +180,7 @@ export function OrderBook({
   return (
     <section
       aria-label={tr('book.title', 'Order book')}
-      className="flex min-w-0 flex-col p-3 sm:p-4"
+      className="@container flex min-w-0 flex-col p-3 sm:p-4"
     >
       <header className="flex flex-wrap items-baseline justify-between gap-3 px-2 pb-2">
         <div className="flex items-baseline gap-2.5">
@@ -225,7 +234,7 @@ export function OrderBook({
         />
       ) : (
         <div className="flex min-w-0 flex-col gap-1">
-          <div className="grid grid-cols-[1fr_1fr_1.1fr_1.5fr] gap-2 px-2.5 pb-1 text-caption text-content-secondary">
+          <div className="grid grid-cols-[1.2fr_1.3fr_1.2fr_0.8fr] @min-[27rem]:grid-cols-[1fr_1fr_1.1fr_1.5fr] gap-1.5 @min-[27rem]:gap-2 px-2.5 pb-1 text-caption text-content-secondary">
             <span>{tr('book.price', 'Price (sats)')}</span>
             <span className="text-right">
               {tr('book.size', 'Size ({{ticker}})', { ticker })}
