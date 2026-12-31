@@ -2,6 +2,7 @@ import { cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { closingSats } from '../../helpers/closingChannels'
+import { memoryWalletStore } from '../../routes/trade/nostr-p2p/__tests__/memoryWalletStore'
 import { useClosedChannels } from '../useClosedChannels'
 
 const mocks = vi.hoisted(() => ({
@@ -45,7 +46,7 @@ const run = async () => {
 }
 
 beforeEach(() => {
-  localStorage.clear()
+  vi.stubGlobal('localStorage', memoryWalletStore())
   vi.clearAllMocks()
   mocks.info.mockResolvedValue({ pubkey: 'node' })
 })

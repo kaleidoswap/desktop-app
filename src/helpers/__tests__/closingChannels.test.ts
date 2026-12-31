@@ -1,5 +1,6 @@
-import { beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 
+import { memoryWalletStore } from '../../routes/trade/nostr-p2p/__tests__/memoryWalletStore'
 import {
   closingAssetUnits,
   closingSats,
@@ -8,7 +9,9 @@ import {
 } from '../closingChannels'
 
 const at = 1_000_000
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  vi.stubGlobal('localStorage', memoryWalletStore())
+})
 
 it('counts a closed channel until its bitcoin is back on-chain', () => {
   rememberClosing({ account: 'a', at, channelId: 'one', sats: 280_956 })
