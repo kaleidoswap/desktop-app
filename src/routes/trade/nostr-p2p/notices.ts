@@ -13,7 +13,13 @@ export interface MakerNotice {
 interface Snap {
   trades: Map<string, TradeStatus>
   orders: Map<string, string>
+  /** Offers already announced as taken: orders and trades are polled apart, so both report it. */
+  started: Set<string>
 }
+
+/** A trade that has started and has neither settled nor failed. */
+export const inFlight = (t: Trade) =>
+  t.status === 'negotiating' || t.status === 'broadcast'
 
 const tradeKey = (t: Trade) => `${t.role}:${t.id}`
 
@@ -32,19 +38,31 @@ export function makerNotices(
         .filter((o) => o.mine)
         .map((o) => [o.order_id, o.state ?? ''] as const)
     ),
+    started: new Set(prev?.started),
     trades: new Map(
       trades
         .filter((t) => t.role === 'maker')
         .map((t) => [tradeKey(t), t.status] as const)
     ),
   }
-  if (!prev) return { events: [], next }
+  const { started } = next
+  if (!prev) {
+    for (const [id, state] of next.orders)
+      if (state === 'matching') started.add(id)
+    for (const t of trades)
+      if (t.role === 'maker' && inFlight(t)) started.add(t.id)
+    return { events: [], next }
+  }
 
   const events: MakerNotice[] = []
-  const started = new Set<string>()
   for (const [id, state] of next.orders) {
     const before = prev.orders.get(id)
-    if (before && before !== 'matching' && state === 'matching') {
+    if (
+      before &&
+      before !== 'matching' &&
+      state === 'matching' &&
+      !started.has(id)
+    ) {
       started.add(id)
       events.push({ id, kind: 'started' })
     }
@@ -53,8 +71,10 @@ export function makerNotices(
     if (t.role !== 'maker') continue
     const before = prev.trades.get(tradeKey(t))
     if (before === t.status) continue
-    const active = t.status === 'negotiating' || t.status === 'broadcast'
-    if (active && !started.has(t.id)) events.push({ id: t.id, kind: 'started' })
+    if (inFlight(t) && !started.has(t.id)) {
+      started.add(t.id)
+      events.push({ id: t.id, kind: 'started' })
+    }
     if (t.status === 'settled' && before !== 'settled')
       events.push({ id: t.id, kind: 'settled' })
   }

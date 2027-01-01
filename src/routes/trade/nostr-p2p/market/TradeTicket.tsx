@@ -13,7 +13,7 @@ import {
   type Order,
   type Side,
 } from '../api'
-import { planMarket, splitBook } from '../book'
+import { bookPosition, committedByOffers, planMarket, splitBook } from '../book'
 import {
   combineSettlements,
   makerEstimate,
@@ -40,6 +40,8 @@ interface Props {
   balance: Balance | undefined
   /** Every order in this market, the user's own included. */
   orders: Order[]
+  /** This wallet's own offers in every market. */
+  ownOffers?: readonly Order[]
   onReview: (orders: Order[]) => void
   onPlaced: () => void
   /** Opens the dialog that moves funds between the node and the trading wallet. */
@@ -64,6 +66,7 @@ export function TradeTicket({
   info,
   balance,
   orders,
+  ownOffers = [],
   onReview,
   onPlaced,
   onOpenFunds,
@@ -86,7 +89,11 @@ export function TradeTicket({
   const [busy, setBusy] = useState(false)
 
   const have = balance?.assets.find((a) => a.asset_id === asset.asset_id)
-  const btc = availableSats(balance)
+  const committed =
+    mode === 'limit'
+      ? committedByOffers(ownOffers, asset.asset_id)
+      : { asset: 0, sats: 0 }
+  const btc = Math.max(0, availableSats(balance) - committed.sats)
   const amountBase = toBase(amount, asset.precision)
   const { asks, bids } = useMemo(
     () => splitBook(orders.filter((o) => !o.mine)),
@@ -124,7 +131,21 @@ export function TradeTicket({
 
   const sideWord =
     side === 'buy' ? tr('ticket.buy', 'Buy') : tr('ticket.sell', 'Sell')
-  const spendable = have?.spendable ?? 0
+  const spendable = Math.max(0, (have?.spendable ?? 0) - committed.asset)
+  const position =
+    mode === 'limit' && unitPrice > 0
+      ? bookPosition(orders, side, unitPrice)
+      : null
+  const takenFees =
+    taken?.platformFeeSat == null || taken.networkFeeSat == null
+      ? null
+      : taken.platformFeeSat + taken.networkFeeSat
+  const takenTotal =
+    taken?.priceSat == null || takenFees === null
+      ? null
+      : side === 'buy'
+        ? taken.priceSat + takenFees
+        : taken.priceSat - takenFees
   const actionReserve =
     mode === 'market'
       ? plan.picks.length > 0
@@ -328,8 +349,34 @@ export function TradeTicket({
         </span>
       </div>
 
+      {(side === 'buy' ? committed.sats : committed.asset) > 0 && (
+        <p className="-mt-2 text-caption text-content-secondary">
+          {tr(
+            'ticket.committed',
+            '{{n}} is already set aside for your open offers.',
+            {
+              n:
+                side === 'buy'
+                  ? `${fmtSats(committed.sats)} sats`
+                  : `${fmtUnits(committed.asset, asset.precision)} ${asset.ticker}`,
+            }
+          )}
+        </p>
+      )}
+
       {mode === 'limit' && (
         <Field
+          hint={
+            position
+              ? position.position === 1
+                ? tr('ticket.bestPrice', 'Best price in the book')
+                : tr(
+                    'ticket.position',
+                    'Position {{n}} of {{total}} in the book',
+                    { n: position.position, total: position.total }
+                  )
+              : undefined
+          }
           id="p2p-price"
           label={tr('ticket.price', 'Price')}
           onChange={setPrice}
@@ -453,6 +500,16 @@ export function TradeTicket({
                   'A maker takes a few swaps from you at a time, so {{n}} more order(s) are left for next.',
                   { n: plan.tooManyFromMaker }
                 )}
+              </p>
+            )}
+            {taken && (
+              <p className="flex items-baseline justify-between gap-3 border-t border-divider/15 pt-2 text-body font-bold text-content-primary">
+                {side === 'buy'
+                  ? tr('cost.totalPay', 'You pay in total')
+                  : tr('cost.totalReceive', 'You receive after fees')}
+                <span className="whitespace-nowrap tabular-nums">
+                  {takenTotal === null ? '–' : `${fmtSats(takenTotal)} sats`}
+                </span>
               </p>
             )}
             {taken && (

@@ -6,8 +6,9 @@ import { toast } from 'react-toastify'
 import { useTranslation } from 'react-i18next'
 
 import { availableSats, marketApi, type Info, type Order } from '../api'
-import { heldWithAssets, useMakerNotices } from '../notices'
+import { useMakerNotices } from '../notices'
 import { NostrProfilesMenu } from '../NostrProfilesMenu'
+import { useHeldSats } from '../useHeldSats'
 import { ORIGINAL_WALLET_LABEL } from '../wallets'
 import { ordersAwaitingRelay, ordersOnScreen, splitBook } from '../book'
 import {
@@ -16,6 +17,7 @@ import {
   networkLabel,
   tickerOf,
   tradeUnitPrice,
+  units,
   type PrecisionSource,
 } from '../format'
 
@@ -114,6 +116,7 @@ function SignedMarket({
   const book = usePoll(marketApi.book, 2_500)
   const mine = usePoll(marketApi.orders, 2_500)
   const trades = usePoll(marketApi.trades, 1_500)
+  const held = useHeldSats(trades.data ?? [])
 
   const [selected, setSelected] = useState<string | null>(null)
   const [taking, setTaking] = useState<Order[] | null>(null)
@@ -257,7 +260,8 @@ function SignedMarket({
 
   const market = markets.find((m) => m.asset_id === current)
   const marketOrders = orders.filter((o) => o.asset_id === current)
-  const { asks, bids } = splitBook(marketOrders)
+  const { asks, bids } = splitBook(marketOrders.filter((o) => !o.mine))
+  const bestAsk = asks[0]
   const activeOffer = marketOrders.find(
     (o) => !o.mine && o.order_id === offerId
   )
@@ -292,20 +296,6 @@ function SignedMarket({
           {t('unified.market', { defaultValue: 'Nostr P2P market' })}
         </h1>
         <div className="flex flex-wrap items-center gap-2">
-          {market && (
-            <Button
-              onClick={(event) => {
-                setOfferId(null)
-                setCompose(true)
-                focusTicket(event.currentTarget)
-              }}
-              size="sm"
-              type="button"
-            >
-              <Plus aria-hidden size={16} />
-              {tr('offers.publish', 'Publish offer')}
-            </Button>
-          )}
           {onSimpleSwap && (
             <Button
               onClick={onSimpleSwap}
@@ -315,6 +305,21 @@ function SignedMarket({
             >
               <ArrowLeftRight aria-hidden size={15} />
               {tr('offers.simpleSwap', 'Simple swap')}
+            </Button>
+          )}
+          {market && (
+            <Button
+              onClick={(event) => {
+                setOfferId(null)
+                setCompose(true)
+                focusTicket(event.currentTarget)
+              }}
+              size="sm"
+              type="button"
+              variant="surface"
+            >
+              <Plus aria-hidden size={16} />
+              {tr('offers.publish', 'Publish offer')}
             </Button>
           )}
           {showNetwork && (
@@ -387,14 +392,14 @@ function SignedMarket({
               selected={current}
             />
             <MarketStats
-              bestAsk={asks[0]?.unit_price}
+              bestAsk={bestAsk?.unit_price}
               bestBid={bids[0]?.unit_price}
               last={
                 lastTrade
                   ? tradeUnitPrice(lastTrade, knownPrecision)
                   : undefined
               }
-              open={marketOrders.length}
+              ticker={market.ticker}
             />
           </div>
           {balance.data && (
@@ -438,99 +443,148 @@ function SignedMarket({
       <div
         className={cx(
           'grid min-w-0 items-start gap-4',
-          market && 'lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]'
+          market && 'lg:grid-cols-[minmax(0,1fr)_21rem]'
         )}
       >
-        <section className={cx(cardSurface.secondary, 'min-w-0')}>
-          {book.data === undefined && book.error ? (
-            <EmptyState
-              action={
-                <Button onClick={refreshAll} type="button" variant="outline">
-                  {t('p2pMarket.retry', { defaultValue: 'Try again' })}
-                </Button>
-              }
-              description={
-                <>
-                  {t('p2pUx.relaysDownBody', {
-                    defaultValue:
-                      'No configured relay completed a book read. Offers can’t be loaded until a relay answers.',
-                  })}
-                  {relayNames && (
-                    <span className="mt-2 block text-content-primary">
-                      {relayNames}
-                    </span>
-                  )}
-                </>
-              }
-              title={t('p2pUx.relaysDown', {
-                defaultValue: 'Relays unreachable',
-              })}
-            />
-          ) : market ? (
-            <OrderBook
-              loading={book.data === undefined && !book.error}
-              onPick={(order, trigger) => {
-                setOfferId(order.order_id)
-                setCompose(false)
-                focusTicket(trigger)
-              }}
-              orders={marketOrders}
-              pendingRelay={awaitingRelay}
-              selectedId={activeOffer?.order_id}
-              ticker={market.ticker}
-            />
-          ) : book.data === undefined ||
-            (balance.data === undefined && !balance.error) ? (
-            <EmptyState title={tr('book.loading', 'Loading the order book…')} />
-          ) : (
-            <EmptyState
-              action={
-                !book.error && deposit && !funded && !bought ? (
-                  <Button onClick={deposit} type="button">
-                    {tr('guide.s1Cta', 'Deposit now')}
-                  </Button>
-                ) : book.error ? (
-                  <Button onClick={refreshAll} type="button" variant="outline">
-                    {t('p2pMarket.retry', { defaultValue: 'Try again' })}
-                  </Button>
-                ) : undefined
-              }
-              description={
-                <>
-                  {book.error
-                    ? t('p2pUx.relaysDownBody', {
+        <div className="@container flex min-w-0 flex-col gap-4">
+          <div
+            className={cx(
+              'grid min-w-0 items-start gap-4',
+              market && '@min-[46rem]:grid-cols-[minmax(0,1fr)_13.5rem]'
+            )}
+          >
+            <section className={cx(cardSurface.secondary, 'min-w-0')}>
+              {book.data === undefined && book.error ? (
+                <EmptyState
+                  action={
+                    <Button
+                      onClick={refreshAll}
+                      type="button"
+                      variant="outline"
+                    >
+                      {t('p2pMarket.retry', { defaultValue: 'Try again' })}
+                    </Button>
+                  }
+                  description={
+                    <>
+                      {t('p2pUx.relaysDownBody', {
                         defaultValue:
                           'No configured relay completed a book read. Offers can’t be loaded until a relay answers.',
-                      })
-                    : t('p2pUx.nobodySellingBody', {
-                        defaultValue:
-                          'The relays answered and there are no offers. Check back soon, or publish one if you have an asset to sell.',
                       })}
-                  {relayNames && (
-                    <span className="mt-2 block text-content-primary">
-                      {relayNames}
-                    </span>
-                  )}
-                </>
-              }
-              title={
-                book.error
-                  ? t('p2pUx.relaysDown', {
-                      defaultValue: 'Relays unreachable',
-                    })
-                  : t('p2pUx.nobodySelling', {
-                      defaultValue: 'Nobody is selling right now.',
-                    })
-              }
+                      {relayNames && (
+                        <span className="mt-2 block text-content-primary">
+                          {relayNames}
+                        </span>
+                      )}
+                    </>
+                  }
+                  title={t('p2pUx.relaysDown', {
+                    defaultValue: 'Relays unreachable',
+                  })}
+                />
+              ) : market ? (
+                <OrderBook
+                  loading={book.data === undefined && !book.error}
+                  onPick={(order, trigger) => {
+                    setOfferId(order.order_id)
+                    setCompose(false)
+                    focusTicket(trigger)
+                  }}
+                  orders={marketOrders}
+                  pendingRelay={awaitingRelay}
+                  selectedId={activeOffer?.order_id}
+                  ticker={market.ticker}
+                />
+              ) : book.data === undefined ||
+                (balance.data === undefined && !balance.error) ? (
+                <EmptyState
+                  title={tr('book.loading', 'Loading the order book…')}
+                />
+              ) : (
+                <EmptyState
+                  action={
+                    !book.error && deposit && !funded && !bought ? (
+                      <Button onClick={deposit} type="button">
+                        {tr('guide.s1Cta', 'Deposit now')}
+                      </Button>
+                    ) : book.error ? (
+                      <Button
+                        onClick={refreshAll}
+                        type="button"
+                        variant="outline"
+                      >
+                        {t('p2pMarket.retry', { defaultValue: 'Try again' })}
+                      </Button>
+                    ) : undefined
+                  }
+                  description={
+                    <>
+                      {book.error
+                        ? t('p2pUx.relaysDownBody', {
+                            defaultValue:
+                              'No configured relay completed a book read. Offers can’t be loaded until a relay answers.',
+                          })
+                        : t('p2pUx.nobodySellingBody', {
+                            defaultValue:
+                              'The relays answered and there are no offers. Check back soon, or publish one if you have an asset to sell.',
+                          })}
+                      {relayNames && (
+                        <span className="mt-2 block text-content-primary">
+                          {relayNames}
+                        </span>
+                      )}
+                    </>
+                  }
+                  title={
+                    book.error
+                      ? t('p2pUx.relaysDown', {
+                          defaultValue: 'Relays unreachable',
+                        })
+                      : t('p2pUx.nobodySelling', {
+                          defaultValue: 'Nobody is selling right now.',
+                        })
+                  }
+                />
+              )}
+            </section>
+            {market && (
+              <Panel label={tr('market.depth', 'Market depth')}>
+                <h2 className="mb-2 text-sm font-medium">
+                  {tr('market.depthTitle', '{{ticker}} depth', {
+                    ticker: market.ticker,
+                  })}
+                </h2>
+                <DepthChart
+                  loading={book.data === undefined && !book.error}
+                  orders={marketOrders}
+                  ticker={market.ticker}
+                />
+              </Panel>
+            )}
+          </div>
+          <div ref={activityRef}>
+            <Activity
+              balance={balance.data}
+              expectedNpub={inf.nostr_profiles ? inf.npub : undefined}
+              focusTrades={focusTrades}
+              knownPrecision={knownPrecision}
+              onChanged={refreshAll}
+              onOpenFunds={deposit}
+              orders={mine.data ?? []}
+              ordersLoading={mine.data === undefined && !mine.error}
+              trades={trades.data ?? []}
+              tradesLoading={trades.data === undefined && !trades.error}
             />
-          )}
-        </section>
-        {(compose && market) || activeOffer ? (
+          </div>
+        </div>
+        {market && (
           <section
             aria-label={
               compose
                 ? tr('offers.new', 'New offer')
-                : tr('offers.summary', 'Offer summary')
+                : activeOffer
+                  ? tr('offers.summary', 'Offer summary')
+                  : undefined
             }
             className={cx(
               cardSurface.secondary,
@@ -568,48 +622,37 @@ function SignedMarket({
                   }}
                   onReview={setTaking}
                   orders={marketOrders}
+                  ownOffers={mine.data}
                 />
               </>
+            ) : activeOffer ? (
+              <OfferSummary
+                network={inf.network}
+                offer={activeOffer}
+                onClose={closeTicket}
+                onReview={(o) => setTaking([o])}
+                taker={inf.npub}
+              />
             ) : (
-              activeOffer && (
-                <OfferSummary
-                  network={inf.network}
-                  offer={activeOffer}
-                  onClose={closeTicket}
-                  onReview={(o) => setTaking([o])}
-                  taker={inf.npub}
-                />
-              )
+              <TradeTicket
+                asset={market}
+                balance={balance.data}
+                info={inf}
+                initialAmount={
+                  bestAsk
+                    ? String(units(bestAsk.amount, bestAsk.precision))
+                    : ''
+                }
+                key={`${market.asset_id}:${book.data === undefined}`}
+                onOpenFunds={deposit}
+                onPlaced={refreshAll}
+                onReview={setTaking}
+                orders={marketOrders}
+                ownOffers={mine.data}
+              />
             )}
           </section>
-        ) : market ? (
-          <Panel label={tr('market.depth', 'Market depth')}>
-            <h2 className="mb-2 text-sm font-medium">
-              {tr('market.depthTitle', '{{ticker}} depth', {
-                ticker: market.ticker,
-              })}
-            </h2>
-            <DepthChart
-              loading={book.data === undefined && !book.error}
-              orders={marketOrders}
-              ticker={market.ticker}
-            />
-          </Panel>
-        ) : null}
-      </div>
-      <div ref={activityRef}>
-        <Activity
-          balance={balance.data}
-          expectedNpub={inf.nostr_profiles ? inf.npub : undefined}
-          focusTrades={focusTrades}
-          knownPrecision={knownPrecision}
-          onChanged={refreshAll}
-          onOpenFunds={deposit}
-          orders={mine.data ?? []}
-          ordersLoading={mine.data === undefined && !mine.error}
-          trades={trades.data ?? []}
-          tradesLoading={trades.data === undefined && !trades.error}
-        />
+        )}
       </div>
       <details
         className="rounded-xl border border-divider/15 bg-surface-card p-4 text-content-primary"
@@ -622,7 +665,7 @@ function SignedMarket({
           <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
             <WalletCard
               balance={balance.data}
-              heldWithAssets={heldWithAssets(trades.data ?? [])}
+              heldWithAssets={held}
               info={inf}
               node={node}
               onIssueAsset={onIssueAsset}
@@ -658,6 +701,7 @@ function SignedMarket({
             refreshAll()
           }}
           onDeposit={deposit}
+          onStarted={() => setOfferId(null)}
           onSwitch={(o) => setTaking([o])}
           orders={taking}
           trades={trades.data ?? []}

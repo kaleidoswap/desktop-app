@@ -13,27 +13,19 @@ import {
 import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
-import {
-  homePath,
-  makerPath,
-  marketsSubtitleKey,
-  swapEntryPath,
-} from '../../app/ia/routing'
+import { homePath, makerPath, marketEntryPath } from '../../app/ia/routing'
 import {
   CHANNELS_PATH,
   KALEIDO_MIND_PATH,
   MAINNET_ACTIVITY_PATH,
   MAINNET_NODE_PATH,
   MAINNET_SETTINGS_PATH,
-  MAINNET_WALLET_PATH,
   P2P_ACTIVITY_PATH,
-  P2P_BALANCE_PATH,
   P2P_NODE_PATH,
   P2P_SETTINGS_PATH,
   SETTINGS_PATH,
   WALLET_DASHBOARD_PATH,
   WALLET_HISTORY_DEPOSITS_PATH,
-  WALLET_SETUP_PATH,
 } from '../../app/router/paths'
 import { useAppSelector } from '../../app/store/hooks'
 import type { BitcoinNetwork } from '../../constants'
@@ -46,20 +38,13 @@ import {
   rememberNodeWalletNetwork,
   useNodeConnected,
 } from '../../routes/p2p-home/networks'
-import { useSavedNodeAccountsQuery } from '../../slices/nodeAccounts'
 import { AppVersion } from '../AppVersion'
 import { SupportModal } from '../SupportModal'
 import { LanguagePicker } from './LanguagePicker'
+import { NodeStatus } from './NodeStatus'
 
 export type DesktopSection =
-  | 'home'
-  | 'wallet'
-  | 'market'
-  | 'maker'
-  | 'activity'
-  | 'node'
-  | 'settings'
-  | 'mind'
+  'wallet' | 'market' | 'maker' | 'activity' | 'node' | 'settings' | 'mind'
 type Context = 'mainnet' | 'test' | 'node'
 
 interface Props {
@@ -119,9 +104,6 @@ export function DesktopFrame({
   const menuButton = useRef<HTMLButtonElement>(null)
   const mobileOpen = !navigationLocked && openAt === location.key
   const account = useAppSelector((state) => state.nodeSettings.data)
-  const reachability = useAppSelector((state) => state.node.reachability)
-  const reachable = reachability === 'reachable'
-  const { data: savedAccounts = [] } = useSavedNodeAccountsQuery()
   const hasNode =
     context === 'node' && section !== 'mind' && Boolean(account.name)
   const walletContext = hasNode
@@ -132,41 +114,37 @@ export function DesktopFrame({
       ? lastWalletContext()
       : context
   const mainnet = walletContext === 'mainnet'
-  const walletPath = hasNode
-    ? WALLET_DASHBOARD_PATH
-    : mainnet
-      ? MAINNET_WALLET_PATH
-      : P2P_BALANCE_PATH
-  const nodeLive = useNodeConnected(mainnet)
-  const homeTo = homePath(mainnet)
+  const walletTo = hasNode ? WALLET_DASHBOARD_PATH : homePath(mainnet)
+  // From the market too, a connected node opens straight on its channels.
+  const nodeConnected = useNodeConnected(mainnet)
+  const nodeTo =
+    hasNode || nodeConnected
+      ? CHANNELS_PATH
+      : mainnet
+        ? MAINNET_NODE_PATH
+        : P2P_NODE_PATH
   const HeaderTitle =
     section === 'activity' || (section === 'wallet' && context !== 'node')
       ? 'h1'
       : 'strong'
   const primary: Entry[] = [
     {
-      icon: 'grid_view',
-      label: t('ia.home'),
-      section: 'home',
-      to: homeTo,
-    },
-    {
       icon: 'account_balance_wallet',
       label: t('p2pShell.wallet'),
       section: 'wallet',
-      to: walletPath,
+      to: walletTo,
     },
     {
-      icon: 'swap_horiz',
-      label: t('ia.swap'),
+      icon: 'bar_chart',
+      label: t('marketNode.market'),
       section: 'market',
-      to: swapEntryPath(mainnet),
+      to: marketEntryPath(mainnet),
     },
     {
-      icon: 'payments',
-      label: t('ia.maker'),
-      section: 'maker',
-      to: makerPath(mainnet),
+      icon: 'hub',
+      label: t('marketNode.node'),
+      section: 'node',
+      to: nodeTo,
     },
     {
       icon: 'history',
@@ -179,12 +157,17 @@ export function DesktopFrame({
           : P2P_ACTIVITY_PATH,
     },
   ]
-
-  const node: Entry = {
-    icon: 'bolt',
-    label: t('ia.lightning'),
-    section: 'node',
-    to: hasNode ? CHANNELS_PATH : mainnet ? MAINNET_NODE_PATH : P2P_NODE_PATH,
+  const maker: Entry = {
+    icon: 'payments',
+    label: t('ia.maker'),
+    section: 'maker',
+    to: makerPath(mainnet),
+  }
+  const mind: Entry = {
+    icon: 'smart_toy',
+    label: t('navigation.kaleidoMind'),
+    section: 'mind',
+    to: KALEIDO_MIND_PATH,
   }
   const settings: Entry = {
     icon: 'settings',
@@ -218,13 +201,6 @@ export function DesktopFrame({
               {t('unified.beta')}
             </ToneBadge>
           </span>
-        ) : entry.section === 'market' ? (
-          <span className="flex flex-col items-start gap-0.5">
-            {entry.label}
-            <span className="text-xs font-normal text-content-secondary">
-              {t(marketsSubtitleKey(nodeLive))}
-            </span>
-          </span>
         ) : (
           entry.label
         )
@@ -235,7 +211,7 @@ export function DesktopFrame({
         onClick={() => {
           if (entry.section === 'mind') rememberWalletContext(walletContext)
           follow(
-            ['home', 'wallet', 'market', 'maker', 'activity', 'mind'].includes(
+            ['wallet', 'market', 'maker', 'activity', 'mind'].includes(
               entry.section
             )
           )
@@ -250,7 +226,7 @@ export function DesktopFrame({
       aria-label={t('p2pShell.home')}
       className="rounded-md text-foreground focus-visible:outline-ring"
       onClick={() => follow(true)}
-      to={homeTo}
+      to={walletTo}
     >
       <KaleidoswapLogo className="h-7 w-auto" title="" />
     </Link>
@@ -295,65 +271,9 @@ export function DesktopFrame({
         >
           <DrawerSection className="px-3">
             {primary.map(renderEntry)}
-            <div aria-label={node.label} role="group">
-              {renderEntry(node)}
-              {savedAccounts.length > 0 && (
-                <ul
-                  className={
-                    collapsed
-                      ? 'mt-1 space-y-1'
-                      : 'ml-6 mt-1 space-y-0.5 border-l border-divider/40 pl-2'
-                  }
-                >
-                  {savedAccounts.map(({ name }) => {
-                    const connected = reachable && name === account.name
-                    return (
-                      <li key={name}>
-                        <DrawerNavItem
-                          aria-description={
-                            connected ? t('userProfile.connected') : undefined
-                          }
-                          asChild
-                          className={`${drawerLabelClass} gap-2 rounded-lg px-3 py-2 [&>span:last-child]:text-caption [&>span:last-child]:font-medium`}
-                          icon={
-                            collapsed ? (
-                              <span className="relative inline-flex items-center justify-center text-caption font-semibold">
-                                {Array.from(name).slice(0, 2).join('')}
-                                <span
-                                  aria-hidden
-                                  className={`absolute -bottom-1 -right-1.5 size-2 rounded-full ${connected ? 'bg-status-success' : 'border border-content-tertiary bg-surface-base'}`}
-                                />
-                              </span>
-                            ) : (
-                              <span
-                                className={`size-2 rounded-full ${connected ? 'bg-status-success' : 'border border-content-tertiary'}`}
-                              />
-                            )
-                          }
-                          label={name}
-                          title={collapsed ? name : undefined}
-                        >
-                          <Link
-                            onClick={() => follow(false)}
-                            state={{ selectNodeAccount: name, walletContext }}
-                            to={WALLET_SETUP_PATH}
-                          />
-                        </DrawerNavItem>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </div>
-            {renderEntry({
-              icon: 'smart_toy',
-              label: t('navigation.kaleidoMind'),
-              section: 'mind',
-              to: KALEIDO_MIND_PATH,
-            })}
           </DrawerSection>
           <DrawerFooter className="px-3 md:mt-auto">
-            {renderEntry(settings)}
+            {[maker, mind, settings].map(renderEntry)}
             <DrawerNavItem
               asChild
               className={drawerLabelClass}
@@ -370,6 +290,13 @@ export function DesktopFrame({
                 type="button"
               />
             </DrawerNavItem>
+            {!collapsed && !navigationLocked && !setupNetwork && (
+              <NodeStatus
+                live={hasNode}
+                onClick={() => follow(false)}
+                to={nodeTo}
+              />
+            )}
             {!collapsed && (
               <AppVersion className="relative mx-auto mt-2 hidden w-fit md:block" />
             )}

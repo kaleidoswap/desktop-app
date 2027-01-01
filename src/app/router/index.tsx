@@ -29,6 +29,7 @@ import {
   WALLET_SETUP_PATH,
   WALLET_RESTORE_PATH,
   WALLET_UNLOCK_PATH,
+  MOVE_FUNDS_PATH,
   WALLET_DASHBOARD_PATH,
   WALLET_HISTORY_DEPOSITS_PATH,
   WALLET_HISTORY_PATH,
@@ -187,6 +188,10 @@ export const router = createBrowserRouter([
       {
         lazy: () => import('../../routes/wallet-dashboard'),
         path: WALLET_DASHBOARD_PATH,
+      },
+      {
+        lazy: () => import('../../routes/move-funds'),
+        path: MOVE_FUNDS_PATH,
       },
       {
         children: [

@@ -8,6 +8,8 @@ import {
   getModalPortalTarget,
   getModalPositionClass,
 } from '../../helpers/modalPortal'
+import { useAppSelector } from '../../app/store/hooks'
+import { closingAccount, rememberClosing } from '../../helpers/closingChannels'
 import { nodeApi, NodeApiError } from '../../slices/nodeApi/nodeApi.slice'
 import { logger } from '../../utils/logger'
 
@@ -28,6 +30,8 @@ export const CloseChannelModal: React.FC<CloseChannelModalProps> = ({
 }) => {
   const { t } = useTranslation()
   const [closeChannel] = nodeApi.useCloseChannelMutation()
+  const account = useAppSelector((state) => state.nodeSettings.data)
+  const { data: channelList } = nodeApi.endpoints.listChannels.useQueryState()
   const [forceClose, setForceClose] = useState(false)
   const [isClosing, setIsClosing] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -47,6 +51,10 @@ export const CloseChannelModal: React.FC<CloseChannelModalProps> = ({
     setSuggestForceClose(false)
 
     try {
+      const channel = channelList?.channels?.find(
+        (item) => item.channel_id === channelId
+      )
+      const at = Math.floor(Date.now() / 1000)
       const response = await closeChannel({
         channel_id: channelId,
         force: forceClose,
@@ -65,11 +73,20 @@ export const CloseChannelModal: React.FC<CloseChannelModalProps> = ({
         return
       }
 
+      rememberClosing({
+        account: closingAccount(account),
+        assetId: channel?.asset_id,
+        assetUnits: channel?.asset_local_amount ?? 0,
+        at,
+        channelId,
+        sats: channel?.local_balance_sat ?? 0,
+      })
       toast.success(
-        t('closeChannelModal.successMessage', {
-          channelId: channelId.substring(0, 8),
-          forceClose: forceClose ? '(force)' : '',
-        })
+        t(
+          forceClose
+            ? 'closeChannelModal.forcedStarted'
+            : 'closeChannelModal.started'
+        )
       )
 
       if (onSuccess) {

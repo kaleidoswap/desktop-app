@@ -1,4 +1,5 @@
 import type { Order, Side } from './api'
+import { makerSettlement } from './costs'
 import { takerCost, units } from './format'
 
 const LIVE_ORDER = new Set(['open', 'matching'])
@@ -31,6 +32,31 @@ export function ordersAwaitingRelay(
   return own
     .filter((o) => LIVE_ORDER.has(o.state ?? '') && !ids.has(o.order_id))
     .map((o) => o.order_id)
+}
+
+/** What this wallet's open offers already promise. A matching one has left the spendable balance. */
+export function committedByOffers(own: readonly Order[], assetId: string) {
+  let asset = 0
+  let sats = 0
+  for (const o of own) {
+    if (o.state !== 'open') continue
+    if (o.side === 'buy') sats += makerSettlement(o).reserveSat ?? 0
+    else if (o.asset_id === assetId) asset += o.amount
+  }
+  return { asset, sats }
+}
+
+/** Where a new order would sit on its side of the book. Equal prices keep their turn. */
+export function bookPosition(
+  orders: readonly Order[],
+  side: Side,
+  unitPrice: number
+): { position: number; total: number } {
+  const rivals = orders.filter((o) => o.side === side)
+  const ahead = rivals.filter((o) =>
+    side === 'sell' ? o.unit_price <= unitPrice : o.unit_price >= unitPrice
+  )
+  return { position: ahead.length + 1, total: rivals.length + 1 }
 }
 
 export function splitBook(orders: Order[]) {

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { NodeApiWrapper } from '../../../api/node-api-wrapper'
@@ -47,19 +47,22 @@ const open = (path: string) =>
   render(
     <Provider store={store}>
       <MemoryRouter initialEntries={[path]}>
-        <Component />
+        <Routes>
+          <Route element={<p>Node wallet</p>} path="/wallet-dashboard" />
+          <Route element={<Component />} path="*" />
+        </Routes>
       </MemoryRouter>
     </Provider>
   )
 
-it('reads the node balance even while the trading wallet answers the node API', async () => {
+it('opens the node wallet, which shows both balances, when a node is connected', async () => {
   open('/p2p/home')
-  expect((await screen.findAllByText(/1,234 sats/)).length).toBeGreaterThan(0)
-  expect(screen.queryByText(/777,777/)).toBeNull()
+  expect(await screen.findByText('Node wallet')).toBeVisible()
 })
 
 it('leaves a test node out of the mainnet total', () => {
   open('/mainnet/home')
-  expect(screen.queryByText(/sats$/)).toBeNull()
+  expect(screen.queryByText('Node wallet')).toBeNull()
+  expect(screen.queryByText(/1,234/)).toBeNull()
   expect(NodeApiWrapper.prototype.getBtcBalance).not.toHaveBeenCalled()
 })

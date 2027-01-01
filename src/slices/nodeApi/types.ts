@@ -79,6 +79,9 @@ export interface Transfer {
   status?: string
   kind?: TransferKind
   requested_assignment?: Assignment | null
+  assignments?: Assignment[]
+  expiration_timestamp?: number | null
+  transport_endpoints?: unknown[]
   txid?: string | null
   idx?: number
   created_at?: number

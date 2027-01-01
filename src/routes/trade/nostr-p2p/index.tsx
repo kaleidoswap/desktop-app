@@ -48,7 +48,7 @@ const savedView = (): View => {
   } catch {
     // The view preference is optional.
   }
-  return 'swap'
+  return 'book'
 }
 
 type Tab = 'market' | 'assets' | 'deposits' | 'withdrawals'

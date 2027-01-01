@@ -1,3 +1,4 @@
+import { BTC_ASSET_ID } from '../../../constants'
 import { uiSliceSeletors } from '../../../slices/ui/ui.slice'
 
 import { DepositModalContent } from './Deposit'
@@ -10,7 +11,16 @@ interface Props {
 export const Content = (props: Props) => {
   switch (props.modal.type) {
     case 'deposit':
-      return <DepositModalContent onClose={props.onClose} />
+      return (
+        <DepositModalContent
+          initialAssetId={
+            props.modal.newAsset
+              ? undefined
+              : (props.modal.assetId ?? BTC_ASSET_ID)
+          }
+          onClose={props.onClose}
+        />
+      )
     case 'withdraw':
       return (
         <WithdrawModalContent

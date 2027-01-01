@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 
+import { homePath } from '../../app/ia/routing'
 import {
   desktopPathname,
   isNodeMarketPath,
@@ -18,8 +19,7 @@ import {
   KALEIDO_MIND_PATH,
   MAINNET_ACTIVITY_PATH,
   MAINNET_NODE_PATH,
-  MAINNET_WALLET_PATH,
-  P2P_BALANCE_PATH,
+  MOVE_FUNDS_PATH,
   WALLET_DASHBOARD_PATH,
   CREATEUTXOS_PATH,
   MAINNET_SETTINGS_PATH,
@@ -130,9 +130,11 @@ export function NetworkPicker({
       )
     } else if (
       node &&
-      (pathname === WALLET_DASHBOARD_PATH || pathname === CREATEUTXOS_PATH)
+      [WALLET_DASHBOARD_PATH, MOVE_FUNDS_PATH, CREATEUTXOS_PATH].includes(
+        pathname
+      )
     ) {
-      navigate(nextMainnet ? MAINNET_WALLET_PATH : P2P_BALANCE_PATH)
+      navigate(homePath(nextMainnet))
     } else if (
       node &&
       (pathname === WALLET_HISTORY_PATH ||

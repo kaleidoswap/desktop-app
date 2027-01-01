@@ -1,7 +1,8 @@
-import { Button, PageHeader } from 'kaleido-ui'
+import { Button, Icon, PageHeader } from 'kaleido-ui'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
+import { homePath } from '../../app/ia/routing'
 import {
   desktopPathname,
   MAINNET_ACTIVITY_PATH,
@@ -11,7 +12,9 @@ import {
   MAINNET_NODE_PATH,
   MAINNET_SETTINGS_PATH,
   MAINNET_SWAP_PATH,
+  MAINNET_WALLET_PATH,
   P2P_ACTIVITY_PATH,
+  P2P_BALANCE_PATH,
   P2P_HOME_PATH,
   P2P_MAKER_PATH,
   P2P_NODE_PATH,
@@ -44,14 +47,14 @@ import { EnableLightningCard } from '../../components/Lightning/EnableLightningC
 
 const sections: Record<string, DesktopSection> = {
   [MAINNET_ACTIVITY_PATH]: 'activity',
-  [MAINNET_HOME_PATH]: 'home',
+  [MAINNET_HOME_PATH]: 'wallet',
   [MAINNET_MAKER_PATH]: 'maker',
   [MAINNET_MARKET_PATH]: 'market',
   [MAINNET_NODE_PATH]: 'node',
   [MAINNET_SETTINGS_PATH]: 'settings',
   [MAINNET_SWAP_PATH]: 'market',
   [P2P_ACTIVITY_PATH]: 'activity',
-  [P2P_HOME_PATH]: 'home',
+  [P2P_HOME_PATH]: 'wallet',
   [P2P_MAKER_PATH]: 'maker',
   [P2P_NODE_PATH]: 'node',
   [P2P_SETTINGS_PATH]: 'settings',
@@ -60,11 +63,10 @@ const sections: Record<string, DesktopSection> = {
 }
 const labels = {
   activity: 'unified.activity',
-  home: 'ia.home',
   maker: 'ia.maker',
-  market: 'ia.swap',
+  market: 'marketNode.market',
   mind: 'navigation.kaleidoMind',
-  node: 'ia.lightning',
+  node: 'marketNode.node',
   settings: 'navigation.settings',
   wallet: 'p2pShell.wallet',
 }
@@ -129,12 +131,23 @@ function Shell({ mainnet = false }: { mainnet?: boolean }) {
           ) : undefined
         }
         section={section}
-        title={t(labels[section])}
+        title={t(
+          pathname === P2P_BALANCE_PATH || pathname === MAINNET_WALLET_PATH
+            ? 'unified.onchainWallet'
+            : labels[section]
+        )}
       >
         <div className="mx-auto w-full max-w-screen-xl px-4 py-5 sm:px-6 sm:py-6">
-          {(section === 'wallet' ||
-            section === 'activity' ||
-            section === 'settings') && (
+          {(pathname === P2P_BALANCE_PATH ||
+            pathname === MAINNET_WALLET_PATH) && (
+            <Button asChild className="mb-4 -ml-3" size="sm" variant="quiet">
+              <Link to={homePath(mainnet)}>
+                <Icon name="arrow_back" size="sm" />
+                {t('p2pShell.wallet')}
+              </Link>
+            </Button>
+          )}
+          {(section === 'activity' || section === 'settings') && (
             <WalletNodeSources
               section={section}
               source={mainnet ? 'mainnet' : 'trading'}

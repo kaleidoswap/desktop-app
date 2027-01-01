@@ -24,6 +24,8 @@ import {
   TRADE_NOSTR_P2P_PATH,
   CREATEUTXOS_PATH,
   WALLET_HISTORY_PATH,
+  CHANNELS_PATH,
+  MOVE_FUNDS_PATH,
   WALLET_DASHBOARD_PATH,
   SETTINGS_PATH,
   WALLET_SETUP_PATH,
@@ -42,15 +44,16 @@ import {
   isMindEnabled,
 } from '../../slices/settings/settings.slice'
 import { rememberProfile } from '../../routes/p2p-home/navigation'
-import { WalletNodeSources } from '../../routes/p2p-home/WalletNodeSources'
 import { uiSliceActions } from '../../slices/ui/ui.slice'
 import { BackupModal } from '../BackupModal'
 import { useBackup } from '../../hooks/useBackup'
+import { useClosedChannels } from '../../hooks/useClosedChannels'
 import { useDcaScheduler } from '../../hooks/useDcaScheduler'
 import { useLimitOrderScheduler } from '../../hooks/useLimitOrderScheduler'
 import { useNwcAutostart } from '../../hooks/useNwcAutostart'
 import { useNodeReachabilityMonitor } from '../../hooks/useNodeReachabilityMonitor'
 import { useNodeReconnect } from '../../hooks/useNodeReconnect'
+import { useTransferSync } from '../../hooks/useTransferSync'
 import { LogoutModal } from '../LogoutModal'
 import { useNotification } from '../NotificationSystem'
 import { ShutdownAnimation } from '../ShutdownAnimation'
@@ -275,7 +278,9 @@ export const Layout = (props: Props) => {
     pathname === WALLET_HISTORY_PATH ||
     pathname.startsWith(`${WALLET_HISTORY_PATH}/`)
   const isNodeWalletRoute =
-    pathname === WALLET_DASHBOARD_PATH || pathname === CREATEUTXOS_PATH
+    pathname === WALLET_DASHBOARD_PATH ||
+    pathname === MOVE_FUNDS_PATH ||
+    pathname === CREATEUTXOS_PATH
   const isSettingsRoute = pathname === SETTINGS_PATH
   const market = isNodeMarketPath(pathname)
   const section = market
@@ -304,11 +309,15 @@ export const Layout = (props: Props) => {
         ? t('unified.markets')
         : pathname === WALLET_DASHBOARD_PATH
           ? t('p2pShell.wallet')
-          : isActivityRoute
-            ? t('unified.activity')
-            : pathname === CREATEUTXOS_PATH
-              ? t('createUtxos.title')
-              : (activeLink?.label ?? t('unified.node'))
+          : pathname === MOVE_FUNDS_PATH
+            ? t('walletView.move')
+            : pathname === CHANNELS_PATH
+              ? t('marketNode.node')
+              : isActivityRoute
+                ? t('unified.activity')
+                : pathname === CREATEUTXOS_PATH
+                  ? t('createUtxos.title')
+                  : (activeLink?.label ?? t('unified.node'))
 
   const [lock] = nodeApi.endpoints.lock.useMutation()
 
@@ -348,6 +357,9 @@ export const Layout = (props: Props) => {
     nodeLifecycle.status === 'Running' ||
     nodeLifecycle.status === 'Starting' ||
     nodeLifecycle.status === 'Stopping'
+
+  useTransferSync(shouldPoll)
+  useClosedChannels(shouldPoll)
 
   useNodeReachabilityMonitor({
     accountKey: nodeSettingsData?.name,
@@ -730,28 +742,30 @@ export const Layout = (props: Props) => {
                       </Button>
                     )}
                   </nav>
-                  {!isMindRoute && nodeSettingsData?.name && (
-                    <div className="flex shrink-0 gap-1">
-                      <Button
-                        onClick={() => handleTransactionAction('deposit')}
-                        size="sm"
-                        type="button"
-                        variant="surface"
-                      >
-                        <Icon name="download" size="sm" />
-                        {t('ia.receive')}
-                      </Button>
-                      <Button
-                        onClick={() => handleTransactionAction('withdraw')}
-                        size="sm"
-                        type="button"
-                        variant="surface"
-                      >
-                        <Icon name="upload" size="sm" />
-                        {t('ia.send')}
-                      </Button>
-                    </div>
-                  )}
+                  {!isMindRoute &&
+                    pathname !== CHANNELS_PATH &&
+                    nodeSettingsData?.name && (
+                      <div className="flex shrink-0 gap-1">
+                        <Button
+                          onClick={() => handleTransactionAction('deposit')}
+                          size="sm"
+                          type="button"
+                          variant="surface"
+                        >
+                          <Icon name="download" size="sm" />
+                          {t('ia.receive')}
+                        </Button>
+                        <Button
+                          onClick={() => handleTransactionAction('withdraw')}
+                          size="sm"
+                          type="button"
+                          variant="surface"
+                        >
+                          <Icon name="upload" size="sm" />
+                          {t('ia.send')}
+                        </Button>
+                      </div>
+                    )}
                 </div>
               )
             )
@@ -854,11 +868,6 @@ export const Layout = (props: Props) => {
             <div
               className={`h-full min-h-0 ${isMindRoute ? 'overflow-hidden p-3' : 'overflow-y-auto p-4'}`}
             >
-              {isNodeWalletRoute && (
-                <div className="mx-auto max-w-screen-xl">
-                  <WalletNodeSources section="wallet" source="node" />
-                </div>
-              )}
               {props.children}
             </div>
           </div>

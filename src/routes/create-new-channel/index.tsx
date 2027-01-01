@@ -11,7 +11,10 @@ import { FormError } from '../../components/FormError'
 import { useAppDispatch } from '../../app/store/hooks'
 import { CreateUTXOModal } from '../../components/CreateUTXOModal'
 import { Spinner } from '../../components/Spinner'
-import { MIN_CHANNEL_CAPACITY } from '../../constants'
+import {
+  ERROR_NOT_ENOUGH_UNCOLORED,
+  MIN_CHANNEL_CAPACITY,
+} from '../../constants'
 import { useUtxoErrorHandler } from '../../hooks/useUtxoErrorHandler'
 import { TNewChannelForm } from '../../slices/channel/channel.slice'
 import { nodeApi } from '../../slices/nodeApi/nodeApi.slice'
@@ -23,11 +26,8 @@ import { Step3 } from './Step3'
 import { Step4 } from './Step4'
 import { logger } from '../../utils/logger'
 
-const DEFAULT_FEE_RATES = {
-  fast: 3,
-  medium: 2,
-  slow: 1,
-}
+// Leaves room for the network fee of the transaction that opens the channel.
+const FUNDING_FEE_MARGIN_SATS = 3_000
 
 const initialFormState: TNewChannelForm = {
   assetAmount: 0,
@@ -43,7 +43,6 @@ const initialFormState: TNewChannelForm = {
 export const Component = () => {
   const { t } = useTranslation()
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
-  const [feeRates, setFeeRates] = useState(DEFAULT_FEE_RATES)
   const [formError, setFormError] = useState<string | null>(null)
 
   const location = useLocation()
@@ -64,8 +63,6 @@ export const Component = () => {
 
   const [openChannel] = nodeApi.endpoints.openChannel.useMutation()
   const [getBtcBalance] = nodeApi.endpoints.btcBalance.useLazyQuery()
-  const [estimateFee] = nodeApi.endpoints.estimateFee.useLazyQuery()
-  const [getNetworkInfo] = nodeApi.endpoints.networkInfo.useLazyQuery()
 
   const [isLoading, setIsLoading] = useState(true)
   const [insufficientBalance, setInsufficientBalance] = useState(false)
@@ -81,38 +78,6 @@ export const Component = () => {
   useEffect(() => {
     setFormError(null)
   }, [step])
-
-  useEffect(() => {
-    const fetchFees = async () => {
-      try {
-        // Get network info first
-        const networkInfo = await getNetworkInfo().unwrap()
-        const network = networkInfo?.network?.toLowerCase()
-
-        // Use default fee rates for regtest
-        if (network === 'regtest') {
-          setFeeRates(DEFAULT_FEE_RATES)
-          return
-        }
-
-        // For other networks, fetch fee rates
-        const [slowFee, mediumFee, fastFee] = await Promise.all([
-          estimateFee({ blocks: 6 }).unwrap(),
-          estimateFee({ blocks: 3 }).unwrap(),
-          estimateFee({ blocks: 1 }).unwrap(),
-        ])
-        setFeeRates({
-          fast: Math.round(fastFee.fee_rate ?? DEFAULT_FEE_RATES.fast),
-          medium: Math.round(mediumFee.fee_rate ?? DEFAULT_FEE_RATES.medium),
-          slow: Math.round(slowFee.fee_rate ?? DEFAULT_FEE_RATES.slow),
-        })
-      } catch (e) {
-        setFormError(t('createChannel.errorFetchFeeRates'))
-      }
-    }
-
-    fetchFees()
-  }, [estimateFee, getNetworkInfo, t])
 
   useEffect(() => {
     const checkInitialBalance = async () => {
@@ -152,11 +117,6 @@ export const Component = () => {
       setFormError(
         t('createChannel.errorMinCapacity', { amount: MIN_CHANNEL_CAPACITY })
       )
-      return false
-    }
-
-    if (!formData.fee) {
-      setFormError(t('createChannel.errorFeeRequired'))
       return false
     }
 
@@ -200,10 +160,14 @@ export const Component = () => {
       logger.error('Failed to open channel:', error)
 
       // Check if it's a UTXO-related error
+      // An asset channel is funded only by bitcoin set aside for assets, so the
+      // node reports missing funds however much the wallet holds.
+      const needsSetAside =
+        !!formData.assetId && /Not enough funds/.test(error?.data?.error ?? '')
       const wasHandled = handleApiError(
-        error,
+        needsSetAside ? { data: { error: ERROR_NOT_ENOUGH_UNCOLORED } } : error,
         'channel',
-        formData.capacitySat,
+        formData.capacitySat + (formData.assetId ? FUNDING_FEE_MARGIN_SATS : 0),
         openChannelOperation
       )
 
@@ -216,7 +180,7 @@ export const Component = () => {
         setStep(4)
       }
     }
-  }, [openChannel, formData, feeRates, handleApiError, openChannelOperation])
+  }, [openChannel, formData, handleApiError, openChannelOperation])
 
   const handleFormUpdate = (updates: Partial<TNewChannelForm>) => {
     setFormData((prev) => ({
@@ -324,7 +288,6 @@ export const Component = () => {
 
             {step === 2 && (
               <Step2
-                feeRates={feeRates}
                 formData={formData}
                 onBack={() => setStep(1)}
                 onFormUpdate={handleFormUpdate}
@@ -335,7 +298,6 @@ export const Component = () => {
             {step === 3 && (
               <Step3
                 error={formError || undefined}
-                feeRates={feeRates}
                 formData={formData}
                 onBack={() => setStep(2)}
                 onFormUpdate={handleFormUpdate}

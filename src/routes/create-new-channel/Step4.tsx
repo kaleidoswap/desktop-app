@@ -51,7 +51,7 @@ export const Step4 = (props: Props) => {
               type="button"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Go Back
+              {t('createChannel.step3.back')}
             </button>
             <Button
               icon={<RefreshCw className="w-4 h-4" />}
@@ -104,7 +104,7 @@ export const Step4 = (props: Props) => {
         </div>
 
         <h3 className="text-2xl font-bold text-white mb-4">
-          Channel opening completed
+          {t('createChannel.step4.openingTitle')}
         </h3>
 
         <p className="text-content-secondary mb-8 text-sm">
@@ -119,7 +119,7 @@ export const Step4 = (props: Props) => {
           size="md"
           variant="primary"
         >
-          Go to Manage Channels
+          {t('createChannel.step4.manage')}
         </Button>
       </div>
     </div>

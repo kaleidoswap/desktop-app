@@ -62,6 +62,7 @@ import type {
   TakerRequest as WhitelistTradeRequest,
 } from '@kaleidoswap/rln-sdk'
 
+import { ASSET_CHANNEL_PUSH_SATS } from '../constants'
 import { ensureRefreshDefaults, ensureSkipSync } from './request-defaults'
 import { isEvmChainError, transformSdkError } from './errors'
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query'
@@ -243,7 +244,9 @@ export class NodeApiWrapper {
       ...request,
       // Protocol requirements — always enforced regardless of caller input
       public: true,
-      push_msat: 3100000,
+      // An asset channel needs bitcoin on the peer's side too; this is a gift
+      // to the peer, so a bitcoin channel does not make it.
+      push_msat: request.asset_id ? ASSET_CHANNEL_PUSH_SATS * 1000 : 0,
       with_anchors: true,
       // Floor asset_amount to an integer if provided
       ...(request.asset_amount != null && request.asset_amount > 0

@@ -66,6 +66,35 @@ describe('maker notices', () => {
     )
     expect(settled.events).toEqual([{ id: 't1', kind: 'settled' }])
   })
+
+  it.each([
+    ['the order changes first', 'matching', undefined],
+    ['the trade shows up first', 'open', 'negotiating'],
+  ] as const)('announces a taken offer once when %s', (_, state, status) => {
+    const same = (s: 'negotiating' | 'broadcast') =>
+      trade({ id: 'o1', status: s })
+    let snap = makerNotices(null, [], [order('open')]).next
+    const seen: string[] = []
+    const poll = (trades: Trade[], orders: Order[]) => {
+      const r = makerNotices(snap, trades, orders)
+      snap = r.next
+      seen.push(...r.events.map((e) => e.kind))
+    }
+    poll(status ? [same(status)] : [], [order(state)])
+    poll([same('negotiating')], [order('matching')])
+    poll([same('broadcast')], [])
+    expect(seen).toEqual(['started'])
+  })
+
+  it('does not announce a trade that was already running at the first poll', () => {
+    const first = makerNotices(null, [trade({ id: 'o1' })], [order('open')])
+    const next = makerNotices(
+      first.next,
+      [trade({ id: 'o1', status: 'broadcast' })],
+      [order('matching')]
+    )
+    expect(next.events).toEqual([])
+  })
 })
 
 describe('heldWithAssets', () => {

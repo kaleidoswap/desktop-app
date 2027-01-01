@@ -1,5 +1,5 @@
 import { AlertTriangle } from 'lucide-react'
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 
 import { NostrAvatar } from '../NostrParticipants'
 import type { Order } from '../api'
@@ -34,6 +34,13 @@ export function OrderBook({
   const bidRows = useMemo(() => withDepth(bids), [bids])
   const max = Math.max(1e-9, askRows.at(-1)?.cum ?? 0, bidRows.at(-1)?.cum ?? 0)
 
+  // the best sell price is the last row, next to the buys
+  const asksRef = useRef<HTMLUListElement>(null)
+  useLayoutEffect(() => {
+    if (asksRef.current)
+      asksRef.current.scrollTop = asksRef.current.scrollHeight
+  }, [asks.length])
+
   // who is around, counted by maker rather than by order
   const makers = useMemo(() => {
     const m = new Map<string, boolean>()
@@ -59,7 +66,7 @@ export function OrderBook({
         <button
           aria-pressed={o.order_id === selectedId}
           className={cx(
-            'group relative grid w-full grid-cols-[1.2fr_1fr_1fr] items-center gap-2 rounded-lg px-2 py-1 text-left text-caption tabular-nums transition-colors',
+            'group relative grid w-full grid-cols-[1.2fr_1.3fr_1.2fr_0.8fr] @min-[27rem]:grid-cols-[1fr_1fr_1.1fr_1.5fr] items-center gap-1.5 @min-[27rem]:gap-2 rounded-lg px-2.5 py-2 text-left text-caption tabular-nums transition-colors',
             !o.mine && 'hover:bg-surface-raised',
             o.mine && 'cursor-default',
             o.order_id === selectedId && 'ring-1 ring-inset ring-primary',
@@ -90,7 +97,7 @@ export function OrderBook({
             className={cx(
               'pointer-events-none absolute inset-y-0 rounded-lg',
               side === 'ask'
-                ? 'left-0 bg-status-danger-subtle'
+                ? 'right-0 bg-status-danger-subtle'
                 : 'right-0 bg-status-success-subtle'
             )}
             style={{ width: `${(r.cum / max) * 100}%` }}
@@ -101,36 +108,7 @@ export function OrderBook({
               side === 'ask' ? 'text-status-danger' : 'text-status-success'
             )}
           >
-            <span className="flex min-w-0 flex-col items-start">
-              <strong>{fmtPrice(o.unit_price)}</strong>
-              <span
-                className="flex max-w-full items-center gap-1 truncate text-tiny text-content-secondary"
-                title={o.maker_npub ?? o.maker}
-              >
-                {!o.mine && (
-                  <span
-                    aria-label={
-                      o.away
-                        ? tr('book.makerAway', 'Maker away')
-                        : tr('book.makerOnline', 'Maker online')
-                    }
-                    className={cx(
-                      'h-1.5 w-1.5 shrink-0 rounded-full',
-                      o.away ? 'bg-content-tertiary' : 'bg-status-success'
-                    )}
-                  />
-                )}
-                <NostrAvatar npub={o.maker_npub ?? o.maker} size={18} />
-                {short(o.maker_npub ?? o.maker, 5)}
-              </span>
-            </span>
-            {o.mine && (
-              <span className="rounded-full bg-primary/15 px-1.5 text-tiny text-primary">
-                {pendingRelay?.has(o.order_id)
-                  ? tr('book.youLive', 'you · live')
-                  : tr('book.you', 'you')}
-              </span>
-            )}
+            <strong>{fmtPrice(o.unit_price)}</strong>
             {!o.mine && o.impersonates && (
               <AlertTriangle
                 aria-label={tr(
@@ -144,10 +122,51 @@ export function OrderBook({
           <span className="relative text-right text-content-primary">
             {fmtUnits(o.amount, o.precision)}
           </span>
-          <span className="relative text-right text-content-secondary">
+          <span className="relative text-right text-content-primary">
             {fmtSats(o.price_sat)}
+          </span>
+          <span
+            className="relative flex min-w-0 items-center justify-end gap-1.5 text-content-secondary"
+            title={o.maker_npub ?? o.maker}
+          >
+            {o.mine && (
+              <span className="rounded-full bg-primary/15 px-1.5 text-tiny text-primary">
+                {pendingRelay?.has(o.order_id) ? (
+                  <>
+                    <span className="@min-[27rem]:hidden">
+                      {tr('book.you', 'you')}
+                    </span>
+                    <span className="hidden @min-[27rem]:inline">
+                      {tr('book.youLive', 'you · live')}
+                    </span>
+                  </>
+                ) : (
+                  tr('book.you', 'you')
+                )}
+              </span>
+            )}
+            {!o.mine && (
+              <>
+                <NostrAvatar npub={o.maker_npub ?? o.maker} size={18} />
+                <span className="hidden truncate @min-[27rem]:inline">
+                  {short(o.maker_npub ?? o.maker, 4)}
+                </span>
+                <span
+                  aria-label={
+                    o.away
+                      ? tr('book.makerAway', 'Maker away')
+                      : tr('book.makerOnline', 'Maker online')
+                  }
+                  className={cx(
+                    'h-1.5 w-1.5 shrink-0 rounded-full',
+                    o.away ? 'bg-content-tertiary' : 'bg-status-success'
+                  )}
+                  role="img"
+                />
+              </>
+            )}
             <small
-              className="block text-tiny text-content-secondary"
+              className="shrink-0 text-tiny"
               title={tr('offers.expires', 'Expires in')}
             >
               {timeLeft(o.expiry)}
@@ -214,51 +233,41 @@ export function OrderBook({
           })}
         />
       ) : (
-        <div className="grid gap-3 @lg:grid-cols-2">
-          {(['bid', 'ask'] as const).map((side) => {
-            const selling = side === 'ask'
-            const rows = selling ? askRows : bidRows
-            return (
-              <section
-                className="min-w-0 rounded-xl border border-divider/20 pb-1"
-                key={side}
-              >
-                <h3
-                  className={cx(
-                    'mb-2 flex items-baseline justify-between rounded-t-xl px-3 py-2 text-sm font-semibold',
-                    selling
-                      ? 'bg-status-danger-subtle text-status-danger'
-                      : 'bg-status-success-subtle text-status-success'
-                  )}
-                >
-                  {selling
-                    ? tr('book.sellOrders', 'Sell orders')
-                    : tr('book.buyOrders', 'Buy orders')}
-                  <span className="tabular-nums">{rows.length}</span>
-                </h3>
-                <div className="grid grid-cols-[1.2fr_1fr_1fr] gap-2 px-2 pb-1 text-tiny text-content-secondary">
-                  <span>{tr('book.price', 'Price (sats)')}</span>
-                  <span className="text-right">
-                    {tr('book.size', 'Size ({{ticker}})', { ticker })}
-                  </span>
-                  <span className="text-right">
-                    {tr('book.total', 'Total (sats)')}
-                  </span>
-                </div>
-                <ul className="max-h-72 overflow-y-auto px-1">
-                  {rows.length ? (
-                    rows.map((r) => row(r, side))
-                  ) : (
-                    <li className="px-2 py-3 text-caption text-content-secondary">
-                      {selling
-                        ? tr('book.noSellers', 'No sellers yet')
-                        : tr('book.noBuyers', 'No buyers yet')}
-                    </li>
-                  )}
-                </ul>
-              </section>
-            )
-          })}
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="grid grid-cols-[1.2fr_1.3fr_1.2fr_0.8fr] @min-[27rem]:grid-cols-[1fr_1fr_1.1fr_1.5fr] gap-1.5 @min-[27rem]:gap-2 px-2.5 pb-1 text-caption text-content-secondary">
+            <span>{tr('book.price', 'Price (sats)')}</span>
+            <span className="text-right">
+              {tr('book.size', 'Size ({{ticker}})', { ticker })}
+            </span>
+            <span className="text-right">
+              {tr('book.total', 'Total (sats)')}
+            </span>
+            <span className="text-right">{tr('book.maker', 'From')}</span>
+          </div>
+          <h3 className="sr-only">{tr('book.sellOrders', 'Sell orders')}</h3>
+          <ul
+            className="flex max-h-64 flex-col gap-1 overflow-y-auto"
+            ref={asksRef}
+          >
+            {askRows.length ? (
+              [...askRows].reverse().map((r) => row(r, 'ask'))
+            ) : (
+              <li className="px-2.5 py-2 text-caption text-content-secondary">
+                {tr('book.noSellers', 'No sellers yet')}
+              </li>
+            )}
+          </ul>
+          <div className="my-0.5 border-t border-divider/20" />
+          <h3 className="sr-only">{tr('book.buyOrders', 'Buy orders')}</h3>
+          <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto">
+            {bidRows.length ? (
+              bidRows.map((r) => row(r, 'bid'))
+            ) : (
+              <li className="px-2.5 py-2 text-caption text-content-secondary">
+                {tr('book.noBuyers', 'No buyers yet')}
+              </li>
+            )}
+          </ul>
         </div>
       )}
       {!!orders.length && (

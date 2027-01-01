@@ -78,17 +78,17 @@ describe('colored UTXOs inside the deposit modal', () => {
     portal.id = 'modal-portal'
     document.body.appendChild(portal)
     render(<LayoutModal />)
-    await user.click(screen.getByRole('button', { name: 'Advanced Settings' }))
-    expect(screen.getByText('Number of UTXOs')).toBeVisible()
+    await user.click(screen.getByText('setAside.advanced'))
+    expect(screen.getByText('setAside.count')).toBeVisible()
     expect(mocks.dispatch).not.toHaveBeenCalled()
     await waitFor(
       () =>
         expect(
-          screen.getByRole('button', { name: 'Create UTXOs' })
+          screen.getByRole('button', { name: 'setAside.action' })
         ).toBeEnabled(),
       { timeout: 10000 }
     )
-    await user.click(screen.getByRole('button', { name: 'Create UTXOs' }))
+    await user.click(screen.getByRole('button', { name: 'setAside.action' }))
     expect(mocks.dispatch).not.toHaveBeenCalled()
     expect(mocks.create).toHaveBeenCalledWith({
       fee_rate: 1,
@@ -102,15 +102,13 @@ describe('colored UTXOs inside the deposit modal', () => {
   it('shows zero spendable BTC and explains why creation is disabled', async () => {
     mocks.balance = 0
     render(<LayoutModal />)
-    expect(screen.getByText('Available BTC: 0 sats')).toBeVisible()
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Insufficient spendable BTC'
-    )
-    expect(screen.getByRole('button', { name: 'Create UTXOs' })).toBeDisabled()
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Advanced Settings' })
-    )
-    expect(screen.getByText('Number of UTXOs')).toBeVisible()
+    expect(screen.getByText('0 sats')).toBeVisible()
+    expect(screen.getByRole('alert')).toHaveTextContent('setAside.notEnough')
+    expect(
+      screen.getByRole('button', { name: 'setAside.action' })
+    ).toBeDisabled()
+    await userEvent.click(screen.getByText('setAside.advanced'))
+    expect(screen.getByText('setAside.count')).toBeVisible()
     expect(mocks.dispatch).not.toHaveBeenCalled()
     expect(mocks.create).not.toHaveBeenCalled()
   })
@@ -119,17 +117,19 @@ describe('colored UTXOs inside the deposit modal', () => {
     mocks.balance = 6000
     const user = userEvent.setup()
     render(<LayoutModal />)
-    await user.click(screen.getByRole('button', { name: 'Advanced Settings' }))
+    await user.click(screen.getByText('setAside.advanced'))
     const count = screen.getAllByRole('spinbutton')[0]
     await user.clear(count)
     await user.type(count, '3')
-    expect(screen.getByRole('button', { name: 'Create UTXOs' })).toBeDisabled()
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Insufficient spendable BTC'
-    )
+    expect(
+      screen.getByRole('button', { name: 'setAside.action' })
+    ).toBeDisabled()
+    expect(screen.getByRole('alert')).toHaveTextContent('setAside.notEnough')
     await user.clear(count)
-    expect(screen.getByRole('button', { name: 'Create UTXOs' })).toBeEnabled()
-    await user.click(screen.getByRole('button', { name: 'Create UTXOs' }))
+    expect(
+      screen.getByRole('button', { name: 'setAside.action' })
+    ).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: 'setAside.action' }))
     expect(mocks.create).toHaveBeenCalledWith({
       fee_rate: 1,
       num: 1,
@@ -147,22 +147,28 @@ describe('colored UTXOs inside the deposit modal', () => {
     })
     render(<LayoutModal />)
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Create UTXOs' })).toBeEnabled()
+      expect(
+        screen.getByRole('button', { name: 'setAside.action' })
+      ).toBeEnabled()
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Create UTXOs' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'setAside.action' })
+    )
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Insufficient bitcoins for transaction fees'
     )
     expect(mocks.retry).not.toHaveBeenCalled()
-    await userEvent.click(screen.getByRole('button', { name: 'Create UTXOs' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'setAside.action' })
+    )
     await waitFor(() => expect(mocks.retry).toHaveBeenCalledOnce())
   })
 
   it('closes deposit only when its own backdrop is clicked', async () => {
     render(<LayoutModal />)
-    await userEvent.click(screen.getByText('Create Colored UTXOs'))
+    await userEvent.click(screen.getByText('setAside.title'))
     expect(mocks.dispatch).not.toHaveBeenCalled()
-    const title = screen.getByText('Create Colored UTXOs')
+    const title = screen.getByText('setAside.title')
     const utxoBackdrop = title.parentElement!.parentElement!.parentElement!
     await userEvent.click(utxoBackdrop)
     expect(mocks.dispatch).not.toHaveBeenCalled()

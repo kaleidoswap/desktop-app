@@ -185,6 +185,13 @@ export const nodeApi = createApi({
       ),
     }),
 
+    connectedNodeInfo: builder.query<NodeInfoResponse, void>({
+      queryFn: queryFn(
+        (w, _: void) => w.getNodeInfo(),
+        getConnectedNodeApiWrapper
+      ),
+    }),
+
     createUtxos: builder.mutation<void, CreateUtxosInput>({
       queryFn: queryFn((w, args) => w.createUtxos(args)),
     }),

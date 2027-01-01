@@ -29,3 +29,6 @@ export const ERROR_INSUFFICIENT_UTXOs = [
   ERROR_NOT_ENOUGH_UNCOLORED,
   ERROR_INSUFFICIENT_ALLOCATION_SLOT,
 ]
+
+// Bitcoin the peer gets when an asset channel opens.
+export const ASSET_CHANNEL_PUSH_SATS = 3_100

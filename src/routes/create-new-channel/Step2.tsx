@@ -1,13 +1,5 @@
 import { CreateChannelStep2Schema } from '../../slices/channel/channelFormSchemas'
-import {
-  ArrowLeft,
-  ArrowRight,
-  ChevronDown,
-  Clock,
-  Rocket,
-  Settings,
-  Zap,
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronDown } from 'lucide-react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useRef, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
@@ -24,7 +16,6 @@ import {
   formatAssetAmountWithPrecision,
 } from '../../helpers/number'
 import { useAssetIcon } from '../../helpers/utils'
-import { ChannelDurationSelector } from '../../components/ChannelConfiguration'
 import { TNewChannelForm } from '../../slices/channel/channel.slice'
 import { nodeApi, NiaAsset } from '../../slices/nodeApi/nodeApi.slice'
 
@@ -35,19 +26,15 @@ import { getFungibleAssets } from '../../utils/rgbUtils'
 const AssetSliders = ({
   asset,
   assetAmountInput,
-  assetOutboundPct,
   maxAmount,
   bitcoinUnit,
   onAmountChange,
-  onOutboundChange,
 }: {
   asset: NiaAsset
   assetAmountInput: string
-  assetOutboundPct: number
   maxAmount: number
   bitcoinUnit: string
   onAmountChange: (raw: number) => void
-  onOutboundChange: (pct: number) => void
 }) => {
   const rawAmount = parseAssetAmountWithPrecision(
     assetAmountInput || '0',
@@ -59,8 +46,6 @@ const AssetSliders = ({
     maxAmount > 0
       ? Math.max(0, Math.min(100, (rawAmount / maxAmount) * 100))
       : 0
-  const outboundAmount = Math.round((rawAmount * assetOutboundPct) / 100)
-  const inboundAmount = Math.max(0, rawAmount - outboundAmount)
 
   if (rawAmount <= 0) return null
 
@@ -103,60 +88,6 @@ const AssetSliders = ({
           </span>
         </div>
       </div>
-
-      {/* Outbound Balance — percentage of the above capacity */}
-      <div className="mt-4 px-1">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-xs text-content-secondary">
-            Outbound Balance
-          </span>
-          <span className="text-xs font-medium text-white">
-            {assetOutboundPct}%
-          </span>
-        </div>
-        <div className="relative">
-          <div className="relative h-2 rounded-full bg-secondary/20 overflow-hidden">
-            <div
-              className="absolute left-0 top-0 h-full rounded-full bg-gradient-to-r from-primary/70 to-primary transition-all duration-200"
-              style={{ width: `${assetOutboundPct}%` }}
-            />
-          </div>
-          <input
-            className="absolute inset-0 w-full opacity-0 cursor-pointer h-2"
-            max={100}
-            min={0}
-            onChange={(e) => onOutboundChange(Number(e.target.value))}
-            step={1}
-            type="range"
-            value={assetOutboundPct}
-          />
-          <div
-            className="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-white border-2 border-primary shadow-lg shadow-primary/30 pointer-events-none transition-all duration-200"
-            style={{ left: `calc(${assetOutboundPct}% - 8px)` }}
-          />
-        </div>
-        <div className="flex justify-between text-xs text-content-tertiary mt-2">
-          <span>
-            ↑{' '}
-            {formatAssetAmountWithPrecision(
-              outboundAmount,
-              asset.ticker,
-              bitcoinUnit,
-              [asset]
-            )}{' '}
-            out
-          </span>
-          <span>
-            {formatAssetAmountWithPrecision(
-              inboundAmount,
-              asset.ticker,
-              bitcoinUnit,
-              [asset]
-            )}{' '}
-            in ↓
-          </span>
-        </div>
-      </div>
     </>
   )
 }
@@ -196,7 +127,6 @@ const AssetDropdownItem = ({
 interface Props {
   onBack: VoidFunction
   onNext: VoidFunction
-  feeRates: Record<string, number>
   formData: TNewChannelForm
   onFormUpdate: (updates: Partial<TNewChannelForm>) => void
 }
@@ -212,13 +142,7 @@ interface FormFields {
   public: boolean
 }
 
-export const Step2 = ({
-  onBack,
-  onNext,
-  feeRates,
-  formData,
-  onFormUpdate,
-}: Props) => {
+export const Step2 = ({ onBack, onNext, formData, onFormUpdate }: Props) => {
   const { t } = useTranslation()
   const [maxCapacity, setMaxCapacity] = useState<number>(MAX_CHANNEL_CAPACITY)
   const [addAsset, setAddAsset] = useState<boolean>(false)
@@ -227,9 +151,7 @@ export const Step2 = ({
   >({})
   const [selectedAsset, setSelectedAsset] = useState<NiaAsset | null>(null)
   const [assetAmountInput, setAssetAmountInput] = useState('')
-  const [customFeeRate, setCustomFeeRate] = useState<number>(1)
   const [isAssetDropdownOpen, setIsAssetDropdownOpen] = useState(false)
-  const [assetOutboundPct, setAssetOutboundPct] = useState<number>(50)
   const assetDropdownRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -291,10 +213,8 @@ export const Step2 = ({
     })
 
   const capacitySat = watch('capacitySat')
-  const selectedFee = watch('fee')
   const currentAssetAmount = watch('assetAmount')
   const currentAssetId = watch('assetId')
-  const isPublic = watch('public')
 
   useEffect(() => {
     takerAssets()
@@ -384,11 +304,6 @@ export const Step2 = ({
 
     setValue('capacitySat', sanitized, { shouldDirty: true })
     onFormUpdate({ capacitySat: numValue })
-  }
-
-  const handleFeeChange = (fee: 'slow' | 'medium' | 'fast' | 'custom') => {
-    setValue('fee', fee)
-    if (fee !== 'custom') onFormUpdate({ fee })
   }
 
   const handleAssetSelect = (assetId: string) => {
@@ -915,14 +830,10 @@ export const Step2 = ({
                               {selectedAsset.ticker}
                             </span>
                           </div>
-                          <div className="text-xs text-content-tertiary">
-                            Min: 1 {selectedAsset.ticker}
-                          </div>
 
                           <AssetSliders
                             asset={selectedAsset}
                             assetAmountInput={assetAmountInput}
-                            assetOutboundPct={assetOutboundPct}
                             bitcoinUnit={bitcoinUnit}
                             maxAmount={
                               maxAssetAmountMap[selectedAsset.asset_id] || 0
@@ -937,18 +848,6 @@ export const Step2 = ({
                               setAssetAmountInput(display)
                               setValue('assetAmount', raw)
                               onFormUpdate({ assetAmount: raw })
-                            }}
-                            onOutboundChange={(pct) => {
-                              setAssetOutboundPct(pct)
-                              const raw = parseAssetAmountWithPrecision(
-                                assetAmountInput || '0',
-                                selectedAsset.ticker,
-                                bitcoinUnit,
-                                [selectedAsset]
-                              )
-                              const outbound = Math.round((raw * pct) / 100)
-                              setValue('assetAmount', outbound)
-                              onFormUpdate({ assetAmount: outbound })
                             }}
                           />
 
@@ -1023,131 +922,6 @@ export const Step2 = ({
             </div>
           )}
         </div>
-
-        {/* Fee selection section */}
-        <div className="mb-12">
-          <label className="text-xs font-medium text-content-secondary">
-            Fee Rate
-          </label>
-          <div className="grid grid-cols-4 gap-2 mt-1">
-            {(
-              [
-                {
-                  icon: <Clock className="w-4 h-4" />,
-                  label: 'Slow',
-                  rate: `${feeRates['slow']} sat/vB`,
-                  value: 'slow',
-                },
-                {
-                  icon: <Zap className="w-4 h-4" />,
-                  label: 'Normal',
-                  rate: `${feeRates['medium']} sat/vB`,
-                  value: 'medium',
-                },
-                {
-                  icon: <Rocket className="w-4 h-4" />,
-                  label: 'Fast',
-                  rate: `${feeRates['fast']} sat/vB`,
-                  value: 'fast',
-                },
-                {
-                  icon: <Settings className="w-4 h-4" />,
-                  label: 'Custom',
-                  rate:
-                    selectedFee === 'custom'
-                      ? `${customFeeRate} sat/vB`
-                      : 'set rate',
-                  value: 'custom',
-                },
-              ] as const
-            ).map(({ value, label, icon, rate }) => (
-              <button
-                className={`py-1.5 px-2 flex flex-col items-center justify-center gap-0.5 rounded-lg transition-colors duration-200 border text-xs ${
-                  selectedFee === value
-                    ? 'bg-primary/10 border-primary text-primary'
-                    : 'border-border-default hover:border-primary/50 text-content-secondary'
-                }`}
-                key={value}
-                onClick={() => handleFeeChange(value)}
-                type="button"
-              >
-                {icon}
-                <span className="text-[10px]">{label}</span>
-                <span className="text-[9px]">{rate}</span>
-              </button>
-            ))}
-          </div>
-
-          {selectedFee === 'custom' && (
-            <div className="mt-2 space-y-1 animate-fade-in">
-              <label className="text-xs font-medium text-content-secondary">
-                Custom Fee Rate
-              </label>
-              <input
-                className="w-full px-3 py-2 bg-surface-overlay/50 rounded-xl border border-border-default focus:border-primary/60 focus:ring-1 focus:ring-primary/30 focus:outline-none text-white text-sm"
-                min={0.1}
-                onChange={(e) =>
-                  setCustomFeeRate(parseFloat(e.target.value) || 1)
-                }
-                step={0.1}
-                type="number"
-                value={customFeeRate}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Channel Lock Duration */}
-        <div className="mb-12">
-          <ChannelDurationSelector
-            containerClassName="border-0 p-0"
-            onChange={(v) => onFormUpdate({ channelExpireBlocks: v })}
-            value={formData.channelExpireBlocks ?? 12960}
-          />
-        </div>
-
-        {/* Channel Privacy */}
-        <div>
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="text-sm font-medium text-content-secondary">
-                {isPublic ? 'Public Channel' : 'Private Channel'}
-              </div>
-              {!isPublic && (
-                <p className="text-sm text-content-tertiary mt-1">
-                  Only known to the two parties and cannot be used for routing
-                </p>
-              )}
-              <p className="text-xs text-content-tertiary mt-2">
-                {t('components.createChannel.publicChannelsDesc')} route
-                payments for the network.{' '}
-                {t('components.createChannel.privateChannelsDesc')} without
-                network visibility.
-              </p>
-            </div>
-
-            <button
-              aria-checked={isPublic}
-              aria-label="Toggle channel privacy"
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none flex-shrink-0 ml-4 ${
-                isPublic ? 'bg-primary' : 'bg-surface-elevated'
-              }`}
-              onClick={() => {
-                const newValue = !isPublic
-                setValue('public', newValue)
-                onFormUpdate({ public: newValue })
-              }}
-              role="switch"
-              type="button"
-            >
-              <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                  isPublic ? 'translate-x-6' : 'translate-x-1'
-                }`}
-              />
-            </button>
-          </div>
-        </div>
       </div>
 
       <div className="flex justify-between mt-8">
@@ -1157,7 +931,7 @@ export const Step2 = ({
           type="button"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Back
+          {t('createChannel.step3.back')}
         </button>
 
         <Button
@@ -1167,7 +941,7 @@ export const Step2 = ({
           type="submit"
           variant="primary"
         >
-          Continue
+          {t('depositModal.common.continue')}
         </Button>
       </div>
 

@@ -1,13 +1,5 @@
-import {
-  ArrowLeft,
-  ArrowRight,
-  Clock,
-  Rocket,
-  Settings,
-  Upload,
-  X,
-  Zap,
-} from 'lucide-react'
+import { Button } from 'kaleido-ui'
+import { X } from 'lucide-react'
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -25,6 +17,7 @@ import {
   getAssetPrecision,
   msatToSat,
   BTCtoSatoshi,
+  satoshiToBTC,
 } from '../../../../helpers/number'
 import {
   nodeApi,
@@ -40,6 +33,7 @@ import { toMsat } from '../../../../helpers/btcUnits'
 
 import { WithdrawForm, ConfirmationModal } from './components'
 import { SentPanel, type SentSummary } from './components/SentPanel'
+import { readPaymentInput } from './paymentInput'
 import { buildSentSummary } from './sentSummary'
 import {
   AddressType,
@@ -50,6 +44,7 @@ import {
   HTLCStatus,
   ValidationMessage,
 } from './types'
+import { formatAssetAmount } from '../../../../helpers/walletHistoryUtils'
 import {
   getAllRgbAssets,
   getAssignmentAmount,
@@ -65,6 +60,8 @@ const isLightningAddress = (input: string): boolean => {
   const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
   return emailRegex.test(input)
 }
+
+const DUST_LIMIT_SATS = 546
 
 type AssetBalanceMode = 'spendable' | 'offchain_outbound'
 
@@ -165,7 +162,7 @@ export const WithdrawModalContent: React.FC<{
   const availableAssets = useMemo(
     () => [
       {
-        label: bitcoinUnit === 'SAT' ? 'SATS' : bitcoinUnit,
+        label: bitcoinUnit === 'SAT' ? 'sats' : bitcoinUnit,
         value: BTC_ASSET_ID,
       },
       ...((assets.data?.nia || []).map((asset: any) => ({
@@ -200,35 +197,21 @@ export const WithdrawModalContent: React.FC<{
   ]
 
   // Memoized balance fetching functions
-  const fetchBtcBalance = useCallback(async () => {
+  // On-chain bitcoin, always in sats. Lightning payments do not depend on it.
+  const fetchBtcBalance = useCallback(async (): Promise<number | null> => {
     try {
       const balance = await dispatch(
-        nodeApi.endpoints.btcBalance.initiate()
+        nodeApi.endpoints.btcBalance.initiate(undefined, { forceRefetch: true })
       ).unwrap()
-
-      const spendableBalance = balance?.vanilla?.spendable || 0
-      if (bitcoinUnit === 'SAT') {
-        setAssetBalance(spendableBalance)
-      } else {
-        setAssetBalance(spendableBalance / 100000000)
-      }
-
-      // Check if BTC balance is zero
-      if (spendableBalance === 0) {
-        setValidationMessage({
-          message: t('withdrawModal.main.errors.zeroBalance', { asset: 'BTC' }),
-          type: 'error',
-        })
-      }
+      const spendable = balance?.vanilla?.spendable || 0
+      setAssetBalance(spendable)
+      return spendable
     } catch (error) {
       logger.error('Error fetching BTC balance:', error)
       setAssetBalance(0)
-      setValidationMessage({
-        message: t('withdrawModal.main.errors.fetchBalance', { asset: 'BTC' }),
-        type: 'error',
-      })
+      return null
     }
-  }, [dispatch, bitcoinUnit, t])
+  }, [dispatch])
 
   const fetchAssetBalance = useCallback(
     async (
@@ -455,7 +438,13 @@ export const WithdrawModalContent: React.FC<{
 
   // Function to detect address type and update form accordingly
   const detectAddressType = useCallback(
-    async (input: string) => {
+    async (raw: string) => {
+      const { sats, target: input } = readPaymentInput(raw, (amount) =>
+        amount === undefined
+          ? maxLightningCapacity > 0
+          : amount * 1000 <= maxLightningCapacity
+      )
+      if (input !== raw) setValue('address', input)
       if (!input) {
         setAddressType('unknown')
         setDecodedInvoice(null)
@@ -498,12 +487,22 @@ export const WithdrawModalContent: React.FC<{
             const maxAssetAmount = maxAssetCapacities[decoded.asset_id] || 0
 
             // Check asset amount against channel capacity (only when invoice fixes the amount)
+            const invoiceAsset = getAllRgbAssets(assets.data).find(
+              (a) => a.asset_id === decoded.asset_id
+            )
+            const inWholeUnits = (units: number) =>
+              formatAssetAmount(
+                units,
+                false,
+                bitcoinUnit,
+                invoiceAsset?.precision ?? 0
+              )
             if (decoded.asset_amount && decoded.asset_amount > maxAssetAmount) {
               setValidationMessage({
                 message: t('withdrawModal.main.errors.invoiceAssetCapacity', {
-                  asset: decoded.asset_id.substring(0, 8),
-                  capacity: maxAssetAmount.toLocaleString(),
-                  requested: decoded.asset_amount.toLocaleString(),
+                  asset: invoiceAsset?.ticker ?? '',
+                  capacity: inWholeUnits(maxAssetAmount),
+                  requested: inWholeUnits(decoded.asset_amount),
                 }),
                 type: 'error',
               })
@@ -543,33 +542,15 @@ export const WithdrawModalContent: React.FC<{
           }
           // If this is a regular BTC invoice with an amount
           else if ((decoded.amt_msat || 0) > 0) {
-            // Get the amount in satoshis for display and validation
+            setValue('asset_id', BTC_ASSET_ID)
             const invoiceAmountSats = (decoded.amt_msat || 0) / 1000
-            const maxCapacitySats = maxLightningCapacity / 1000
-
-            // Check if we have enough balance for this payment (assuming BTC)
-            await fetchBtcBalance()
-            const amountInUnit =
-              bitcoinUnit === 'SAT'
-                ? invoiceAmountSats
-                : invoiceAmountSats / 100000000
-
-            if (amountInUnit > assetBalance) {
-              setValidationMessage({
-                message: t('withdrawModal.main.errors.invoiceExceedsBalance', {
-                  amount: invoiceAmountSats.toLocaleString(),
-                  balance: assetBalance.toLocaleString(),
-                  unit: bitcoinUnit,
-                }),
-                type: 'error',
-              })
-            }
-            // Check channel capacity after balance check - upgraded to Error from Warning
-            else if ((decoded.amt_msat || 0) > maxLightningCapacity) {
+            if ((decoded.amt_msat || 0) > maxLightningCapacity) {
               setValidationMessage({
                 message: t('withdrawModal.main.errors.invoiceExceedsCapacity', {
                   amount: invoiceAmountSats.toLocaleString(),
-                  capacity: maxCapacitySats.toLocaleString(),
+                  capacity: Math.floor(
+                    maxLightningCapacity / 1000
+                  ).toLocaleString(),
                 }),
                 type: 'error',
               })
@@ -577,9 +558,7 @@ export const WithdrawModalContent: React.FC<{
           }
           // Zero-amount invoice
           else {
-            // Fetch BTC balance for validation when user enters amount
-            await fetchBtcBalance()
-
+            setValue('asset_id', BTC_ASSET_ID)
             // Show info message that user needs to enter amount
             setValidationMessage({
               message: t('withdrawModal.main.info.zeroAmountInvoice'),
@@ -663,21 +642,25 @@ export const WithdrawModalContent: React.FC<{
                     assets.data?.nia
                   )
 
+                  setValue(
+                    'amount',
+                    formatAssetAmountWithPrecision(
+                      assignmentAmount,
+                      decodedRgb.asset_id,
+                      bitcoinUnit,
+                      assets.data?.nia,
+                      'en-US'
+                    ).replace(/,/g, '')
+                  )
                   if (assignmentAmount > rgbBalance) {
-                    setValue('amount', formattedBalanceStr)
                     setValidationMessage({
-                      message: t(
-                        'withdrawModal.main.warnings.invoiceAdjusted',
-                        {
-                          asset: ticker,
-                          balance: formattedBalanceStr,
-                          requested: formattedAmountStr,
-                        }
-                      ),
-                      type: 'warning',
+                      message: t('sendView.notEnoughAsset', {
+                        asset: ticker,
+                        balance: formattedBalanceStr,
+                        requested: formattedAmountStr,
+                      }),
+                      type: 'error',
                     })
-                  } else {
-                    setValue('amount', formattedAmountStr)
                   }
                 }
               }
@@ -709,15 +692,30 @@ export const WithdrawModalContent: React.FC<{
           setValue('network', 'on-chain')
           setValue('asset_id', BTC_ASSET_ID) // Force BTC asset for Bitcoin addresses
 
-          // Immediately fetch Bitcoin balance
-          await fetchBtcBalance()
+          if (sats) {
+            setValue(
+              'amount',
+              bitcoinUnit === 'SAT' ? String(sats) : satoshiToBTC(sats)
+            )
+          }
+          const spendable = await fetchBtcBalance()
+          if (!spendable) {
+            setValidationMessage({
+              message: t(
+                spendable === null
+                  ? 'withdrawModal.main.errors.fetchBalance'
+                  : 'withdrawModal.main.errors.zeroBalance',
+                { asset: 'BTC' }
+              ),
+              type: 'error',
+            })
+          }
         } else if (isLightningAddress(input)) {
-          // Lightning address (email format)
-          setAddressType('lightning-address')
-          setValue('network', 'lightning')
-          setValue('asset_id', BTC_ASSET_ID) // Default to BTC for lightning address
-          // For Lightning addresses, we'll fetch BTC balance by default
-          await fetchBtcBalance()
+          setAddressType('invalid')
+          setValidationMessage({
+            message: t('sendView.lightningAddress'),
+            type: 'error',
+          })
         } else if (input) {
           // Invalid input
           setAddressType('invalid')
@@ -743,16 +741,14 @@ export const WithdrawModalContent: React.FC<{
       setValue,
       assets.data?.nia,
       fetchAssetBalance,
-      getAssetBalanceMode,
       fetchBtcBalance,
       maxLightningCapacity,
       maxAssetCapacities,
       availableAssets,
       bitcoinUnit,
-      assetBalance,
       t,
     ]
-  ) // Added bitcoinUnit, assetBalance, and maxAssetCapacities dependencies
+  )
 
   const handlePasteFromClipboard = useCallback(async () => {
     try {
@@ -776,7 +772,7 @@ export const WithdrawModalContent: React.FC<{
   const getMinAmount = useCallback(() => {
     // Always consider fee and dust limit for on-chain btc transactions
     if (addressType === 'bitcoin' && assetId === BTC_ASSET_ID) {
-      return 546 // Dust limit in sats
+      return bitcoinUnit === 'SAT' ? DUST_LIMIT_SATS : DUST_LIMIT_SATS / 1e8
     }
 
     // For lightning payments, need to use a limit based on invoice or capacity
@@ -791,27 +787,22 @@ export const WithdrawModalContent: React.FC<{
       }
       if (decodedInvoice?.amt_msat) {
         // BTC Lightning invoice with amount: use that as the min
-        return msatToSat(decodedInvoice.amt_msat)
+        const sats = msatToSat(decodedInvoice.amt_msat)
+        return bitcoinUnit === 'SAT' ? sats : sats / 1e8
       }
-      // Return a reasonable min for lightning (1 sat)
-      return 1
+      return bitcoinUnit === 'SAT' ? 1 : 1 / 1e8
     }
 
-    // For other assets or address types, use 1 as minimum
-    return 1
-  }, [
-    addressType,
-    assetId,
-    decodedInvoice,
-    maxLightningCapacity,
-    assets.data?.nia,
-  ]) // Add missing dependency
+    return (
+      1 /
+      Math.pow(10, getAssetPrecision(assetId, bitcoinUnit, assets.data?.nia))
+    )
+  }, [addressType, assetId, bitcoinUnit, decodedInvoice, assets.data?.nia])
 
   const getMinAmountMessage = useCallback(() => {
     if (assetId === BTC_ASSET_ID) {
-      return bitcoinUnit === 'SAT'
-        ? t('withdrawModal.form.amount.minBitcoinSat')
-        : t('withdrawModal.form.amount.minBitcoinBtc')
+      const min = getMinAmount()
+      return bitcoinUnit === 'SAT' ? `${min} sats` : `${min.toFixed(8)} BTC`
     }
 
     const assetInfo = (assets.data?.nia || []).find(
@@ -825,20 +816,13 @@ export const WithdrawModalContent: React.FC<{
       amount: minAmount,
       ticker,
     })
-  }, [assetId, assets.data?.nia, bitcoinUnit, t])
+  }, [assetId, assets.data?.nia, bitcoinUnit, getMinAmount, t])
 
-  const getFeeIcon = useCallback((type: string) => {
-    switch (type) {
-      case 'slow':
-        return <Clock className="w-4 h-4" />
-      case 'fast':
-        return <Rocket className="w-4 h-4" />
-      case 'custom':
-        return <Settings className="w-4 h-4" />
-      default:
-        return <Zap className="w-4 h-4" />
-    }
-  }, [])
+  // Lightning spends channel money, not the on-chain balance.
+  const lightningBtc = addressType === 'lightning' && !decodedInvoice?.asset_id
+  const availableBalance = lightningBtc
+    ? Math.floor(maxLightningCapacity / 1000)
+    : assetBalance
 
   const onSubmit = useCallback(
     async (data: Fields) => {
@@ -861,7 +845,7 @@ export const WithdrawModalContent: React.FC<{
         }
       }
 
-      if (assetBalance === 0) {
+      if (availableBalance === 0) {
         const assetInfo =
           data.asset_id === BTC_ASSET_ID
             ? null
@@ -882,13 +866,43 @@ export const WithdrawModalContent: React.FC<{
         return
       }
 
-      if (data.network === 'on-chain' && data.asset_id !== BTC_ASSET_ID) {
-        const enteredAmount = Number(data.amount)
-        if (enteredAmount > assetBalance) {
+      const formattedData = { ...data }
+
+      if (addressType === 'rgb') {
+        if (data.asset_id === BTC_ASSET_ID) {
+          toast.error(t('withdrawModal.main.errors.assetMissing'), {
+            autoClose: 5000,
+          })
+          return
+        }
+        const display = (raw: number, locale?: string) =>
+          formatAssetAmountWithPrecision(
+            raw,
+            data.asset_id,
+            bitcoinUnit,
+            assets.data?.nia,
+            locale
+          )
+        // The invoice's own amount is what gets sent, whatever the asset.
+        const requested = decodedRgbInvoice?.assignment
+          ? getAssignmentAmount(decodedRgbInvoice.assignment)
+          : 0
+        if (requested)
+          formattedData.amount = display(requested, 'en-US').replace(
+            /,/g,
+            ''
+          ) as never
+        const raw = parseAssetAmountWithPrecision(
+          String(formattedData.amount ?? ''),
+          data.asset_id,
+          bitcoinUnit,
+          assets.data?.nia
+        )
+        if (raw > assetBalance) {
           toast.error(
             t('withdrawModal.main.errors.onchainExceedsBalance', {
-              amount: enteredAmount,
-              balance: assetBalance,
+              amount: display(raw),
+              balance: display(assetBalance),
             }),
             {
               autoClose: 5000,
@@ -921,8 +935,6 @@ export const WithdrawModalContent: React.FC<{
           }
         }
       }
-
-      const formattedData = { ...data }
 
       if (formattedData.network === 'lightning' && decodedInvoice) {
         // Set the decoded invoice in the formatted data
@@ -985,6 +997,9 @@ export const WithdrawModalContent: React.FC<{
     [
       validationMessage,
       assetBalance,
+      addressType,
+      availableBalance,
+      decodedRgbInvoice,
       BTC_ASSET_ID,
       decodedInvoice,
       bitcoinUnit,
@@ -1019,7 +1034,7 @@ export const WithdrawModalContent: React.FC<{
       kind,
       reference,
       bitcoinUnit,
-      assets.data?.nia ?? []
+      getAllRgbAssets(assets.data)
     )
 
   const handleConfirmedSubmit = useCallback(async () => {
@@ -1192,7 +1207,7 @@ export const WithdrawModalContent: React.FC<{
                 ? feeEstimations[
                     pendingData.fee_rate as keyof typeof feeEstimations
                   ]
-                : Math.round(customFee),
+                : Math.max(1, Math.round(customFee)),
           }).unwrap()
 
           let txid = (btcRes as { txid?: string } | undefined)?.txid
@@ -1248,6 +1263,9 @@ export const WithdrawModalContent: React.FC<{
             ) {
               assignmentAmount = decodedRgbInvoice.assignment.value
             }
+            // Never send an amount other than the one that was confirmed.
+            if (Math.round(rawAmount) !== assignmentAmount)
+              throw new Error(t('sendView.amountChanged'))
 
             // Check if recipient is witness type and provide witness_data
             let witnessData:
@@ -1289,7 +1307,7 @@ export const WithdrawModalContent: React.FC<{
                   ? feeEstimations[
                       pendingData.fee_rate as keyof typeof feeEstimations
                     ]
-                  : Math.round(customFee),
+                  : Math.max(1, Math.round(customFee)),
               min_confirmations: 1,
               recipient_map: { [targetAssetId]: [recipient] },
               ...(p2pWallet
@@ -1401,7 +1419,7 @@ export const WithdrawModalContent: React.FC<{
   // Effect to fetch fee estimations when necessary
   useEffect(() => {
     const fetchFees = async () => {
-      if (network !== 'on-chain' || assetId !== BTC_ASSET_ID) return
+      if (network !== 'on-chain') return
 
       try {
         const [slow, normal, fast] = await Promise.all([
@@ -1410,9 +1428,9 @@ export const WithdrawModalContent: React.FC<{
           estimateFee({ blocks: 1 }).unwrap(),
         ])
         setFeeEstimations({
-          fast: Math.round(fast?.fee_rate || 0),
-          normal: Math.round(normal?.fee_rate || 0),
-          slow: Math.round(slow?.fee_rate || 0),
+          fast: Math.max(1, Math.round(fast?.fee_rate || 0)),
+          normal: Math.max(1, Math.round(normal?.fee_rate || 0)),
+          slow: Math.max(1, Math.round(slow?.fee_rate || 0)),
         })
       } catch (error) {
         logger.error('Failed to fetch fee estimates:', error)
@@ -1420,7 +1438,7 @@ export const WithdrawModalContent: React.FC<{
     }
 
     fetchFees()
-  }, [network, assetId, estimateFee])
+  }, [network, estimateFee])
 
   // Effect to fetch initial balance for the selected asset
   useEffect(() => {
@@ -1441,17 +1459,17 @@ export const WithdrawModalContent: React.FC<{
   return (
     <>
       <div className="flex flex-col">
-        <div className="flex items-center gap-3 pb-4 border-b border-divider/10 mb-4">
-          <Upload className="w-6 h-6 text-primary" />
-          <h3 className="text-xl font-bold text-white flex-1">
+        <div className="mb-5 flex items-center gap-3">
+          <h3 className="flex-1 text-xl font-bold text-content-primary">
             {sent
               ? t('withdrawModal.sent.title', 'Payment sent')
               : showConfirmation
-                ? t('withdrawModal.main.title.confirm')
-                : t('p2pHome.send')}
+                ? t('sendView.check')
+                : t('ia.send')}
           </h3>
           <button
-            className="text-content-secondary hover:text-white p-1.5 rounded-lg hover:bg-surface-high/60 transition-colors"
+            aria-label={t('common.close')}
+            className="rounded-lg p-1.5 text-content-secondary transition-colors hover:bg-surface-high/60 hover:text-content-primary"
             onClick={onClose}
             type="button"
           >
@@ -1459,7 +1477,7 @@ export const WithdrawModalContent: React.FC<{
           </button>
         </div>
 
-        <div className="overflow-y-auto flex-1 pr-1 custom-scrollbar">
+        <div>
           {sent ? (
             <SentPanel
               onDone={() => dispatch(uiSliceActions.setModal({ type: 'none' }))}
@@ -1493,7 +1511,7 @@ export const WithdrawModalContent: React.FC<{
           ) : (
             <WithdrawForm
               addressType={addressType}
-              assetBalance={assetBalance}
+              assetBalance={availableBalance}
               assetId={assetId}
               assets={assets}
               availableAssets={availableAssets}
@@ -1505,9 +1523,7 @@ export const WithdrawModalContent: React.FC<{
               feeRate={feeRate}
               feeRates={feeRates}
               fetchAssetBalance={fetchAssetBalance}
-              fetchBtcBalance={fetchBtcBalance}
               form={form}
-              getFeeIcon={getFeeIcon}
               getMinAmount={getMinAmount}
               getMinAmountMessage={getMinAmountMessage}
               handleInvoiceChange={handleInvoiceChange}
@@ -1515,7 +1531,6 @@ export const WithdrawModalContent: React.FC<{
               isDecodingInvoice={isDecodingInvoice}
               isPollingStatus={isPollingStatus}
               maxAssetCapacities={maxAssetCapacities}
-              maxLightningCapacity={maxLightningCapacity}
               onSubmit={onSubmit}
               paymentStatus={paymentStatus}
               setCustomFee={setCustomFee}
@@ -1528,58 +1543,21 @@ export const WithdrawModalContent: React.FC<{
         </div>
 
         {!sent && !showConfirmation && (
-          <div className="flex justify-between items-center pt-4">
-            <button
-              className="px-3 py-2 text-content-secondary hover:text-white transition-colors
-                       flex items-center gap-1.5 hover:bg-surface-overlay/50 rounded-lg text-sm"
-              onClick={() => {
-                setShowConfirmation(false)
-                setIsConfirming(false)
-                setIsPollingStatus(false)
-                setPaymentStatus(null)
-                setValidationMessage(null)
-                dispatch(uiSliceActions.setModal({ type: 'none' }))
-              }}
-              type="button"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{t('withdrawModal.main.buttons.cancel')}</span>
-            </button>
-            <button
-              className="px-4 py-2 bg-primary hover:bg-primary-emphasis disabled:opacity-50 disabled:cursor-not-allowed
-                       text-primary-foreground rounded-lg font-semibold transition-colors duration-200
-                       flex items-center gap-2 text-sm"
-              disabled={
-                form.formState.isSubmitting ||
-                addressType === 'unknown' ||
-                addressType === 'invalid' ||
-                validationMessage?.type === 'error'
-              }
-              form="withdraw-form"
-              type="submit"
-            >
-              {form.formState.isSubmitting ? (
-                <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
-              ) : (
-                <>
-                  <span>
-                    {addressType === 'lightning' ||
-                    addressType === 'lightning-address'
-                      ? t('withdrawModal.form.submit.lightning')
-                      : addressType === 'rgb'
-                        ? t('withdrawModal.form.submit.rgb')
-                        : t('withdrawModal.form.submit.onchain')}
-                  </span>
-                  {addressType === 'lightning' ||
-                  addressType === 'lightning-address' ? (
-                    <Zap className="w-4 h-4" />
-                  ) : (
-                    <ArrowRight className="w-4 h-4" />
-                  )}
-                </>
-              )}
-            </button>
-          </div>
+          <Button
+            className="mt-5 w-full"
+            disabled={
+              form.formState.isSubmitting ||
+              isDecodingInvoice ||
+              addressType === 'unknown' ||
+              addressType === 'invalid' ||
+              validationMessage?.type === 'error'
+            }
+            form="withdraw-form"
+            size="lg"
+            type="submit"
+          >
+            {t('depositModal.common.continue')}
+          </Button>
         )}
       </div>
       <CreateUTXOModal
