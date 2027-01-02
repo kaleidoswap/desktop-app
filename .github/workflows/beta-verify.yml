@@ -115,21 +115,6 @@ jobs:
           python3 scripts/check-beta-signing.py
           xcrun notarytool history --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --output-format json > "$RUNNER_TEMP/beta-notary-auth.json"
           echo 'Notarization credentials accepted.'
-      - name: Prepare Associated Domains signing for the macOS beta
-        if: runner.os == 'macOS' && (github.ref_type == 'tag' || github.ref == 'refs/heads/dev')
-        id: passkeys
-        env:
-          APPLE_BETA_PASSKEY_PROFILE: ${{ secrets.APPLE_BETA_PASSKEY_PROFILE }}
-        run: |
-          if [[ -z "$APPLE_BETA_PASSKEY_PROFILE" ]]; then
-            echo 'Building the phrase-only beta because no Desktop passkey profile is configured.'
-            exit 0
-          fi
-          umask 077
-          profile="$RUNNER_TEMP/desktop-beta.provisionprofile"
-          printf '%s' "$APPLE_BETA_PASSKEY_PROFILE" | base64 --decode > "$profile"
-          python3 scripts/prepare-desktop-passkey-signing.py "$profile" com.kaleidoswap.beta
-          echo 'enabled=true' >> "$GITHUB_OUTPUT"
       - name: Verify private daemon access configuration
         if: runner.os != 'Windows'
         env:
@@ -157,6 +142,22 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
+      # After the cache step, which can empty src-tauri/target.
+      - name: Prepare Associated Domains signing for the macOS beta
+        if: runner.os == 'macOS' && (github.ref_type == 'tag' || github.ref == 'refs/heads/dev')
+        id: passkeys
+        env:
+          APPLE_BETA_PASSKEY_PROFILE: ${{ secrets.APPLE_BETA_PASSKEY_PROFILE }}
+        run: |
+          if [[ -z "$APPLE_BETA_PASSKEY_PROFILE" ]]; then
+            echo 'Building the phrase-only beta because no Desktop passkey profile is configured.'
+            exit 0
+          fi
+          umask 077
+          profile="$RUNNER_TEMP/desktop-beta.provisionprofile"
+          printf '%s' "$APPLE_BETA_PASSKEY_PROFILE" | base64 --decode > "$profile"
+          python3 scripts/prepare-desktop-passkey-signing.py "$profile" com.kaleidoswap.beta
+          echo 'enabled=true' >> "$GITHUB_OUTPUT"
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: |
